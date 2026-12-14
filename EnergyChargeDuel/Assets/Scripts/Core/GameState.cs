@@ -127,6 +127,8 @@ namespace EnergyCharge.Core
         public List<CardInstance> Energy = new List<CardInstance>();
         public List<CardInstance> Battle = new List<CardInstance>();
         public List<CardInstance> Graveyard = new List<CardInstance>();
+        /// <summary>解決中の呪文（Zone.Resolving）。解決完了で墓地へ移る。カード保存の照合対象。</summary>
+        public List<CardInstance> Resolving = new List<CardInstance>();
         public int ChargesUsed;
         public int ChargeAllowance = 1;
         /// <summary>このターンのチャージ回数を使い切ったか（互換用）。</summary>
@@ -198,6 +200,7 @@ namespace EnergyCharge.Core
             p.Energy = CloneList(Energy, map);
             p.Battle = CloneList(Battle, map);
             p.Graveyard = CloneList(Graveyard, map);
+            p.Resolving = CloneList(Resolving, map);
             p.Resonance = (int[])Resonance.Clone();
             p.UsedGenKeys = new HashSet<string>(UsedGenKeys);
             return p;
@@ -350,6 +353,7 @@ namespace EnergyCharge.Core
                 foreach (var c in p.Hand) if (c.Id == id) return c;
                 foreach (var c in p.Energy) if (c.Id == id) return c;
                 foreach (var c in p.Graveyard) if (c.Id == id) return c;
+                foreach (var c in p.Resolving) if (c.Id == id) return c;
                 foreach (var c in p.Deck) if (c.Id == id) return c;
             }
             return null;
