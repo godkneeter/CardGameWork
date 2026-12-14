@@ -41,6 +41,8 @@ namespace EnergyCharge.Core
         public int MultiColorCards;
         /// <summary>勢力ごとの枚数（複数勢力カードは各勢力に数える）。</summary>
         public Dictionary<Faction, int> FactionCounts = new Dictionary<Faction, int>();
+        /// <summary>無属性のみのカードの枚数（残響を生成できない色源）。</summary>
+        public int NeutralOnlyCards;
         /// <summary>長さ 7。[0]=コスト 1（コスト 0 も含む）… [5]=コスト 6、[6]=7 以上。</summary>
         public int[] CostCurve = new int[7];
         public int Units;
@@ -151,6 +153,7 @@ namespace EnergyCharge.Core
                 known += n; costSum += def.Cost * n;
                 foreach (var c in def.AllColors) r.ColorCounts[(int)c] += n;
                 if (def.IsMultiColor) r.MultiColorCards += n;
+                if (def.Color == CardColor.Neutral && !def.IsMultiColor) r.NeutralOnlyCards += n;
                 if (def.IsMultiColor)
                     foreach (var c in def.AllColors)
                         if (c != CardColor.Neutral) r.CompositeColorCards[(int)c] += n;
@@ -241,12 +244,13 @@ namespace EnergyCharge.Core
                     Text = "注意：" + cn + "を含む複合属性カードが" + r.CompositeColorCards[(int)c] + "枚ありますが、" + cn + "属性のカードは" + sources + "枚だけです。2属性のエネルギーをそろえにくくなります",
                 });
             }
-            // W5（MC-20261214-01）: 残響消費カードがあるのに生成札がない
-            if (r.ResonanceConsumeCards > 0 && r.ResonanceGenCards == 0)
+            // W5（MC-20261214-01）: 残響消費カードがあるのに、残響の供給源（生成札・追加チャージ・属性チャージ）が細い
+            int resonanceSources = r.Count - r.NeutralOnlyCards;
+            if (r.ResonanceConsumeCards > 0 && r.ResonanceGenCards == 0 && resonanceSources < 10)
                 r.Issues.Add(new DeckIssueItem
                 {
                     Code = DeckIssueCode.ResonanceGenMissing, IsError = false, Value = r.ResonanceConsumeCards,
-                    Text = "注意：残響を消費するカードが" + r.ResonanceConsumeCards + "枚ありますが、残響の生成を助けるカード（生成札・追加チャージ）がありません。チャージだけでは残響がたまりにくくなります",
+                    Text = "注意：残響を消費するカードが" + r.ResonanceConsumeCards + "枚ありますが、残響の供給源が細く（生成札・追加チャージなし、属性カード" + resonanceSources + "枚）、残響がたまりにくくなります",
                 });
             // W6（MC-20261214-01）: Boost が多い（配置は1ターン合計2枚まで）
             if (r.BoostCards >= 9)
@@ -255,10 +259,10 @@ namespace EnergyCharge.Core
                     Code = DeckIssueCode.BoostHeavy, IsError = false, Value = r.BoostCards,
                     Text = "注意：Boost を持つカードが" + r.BoostCards + "枚あります。Boost の配置は1ターン合計" + Rules.BoostCapPerTurn + "枚までなので、余ることがあります",
                 });
-            // W7（MC-20261214-01）: 勢力が1〜2枚だけ（シナジー切断）
+            // W7（MC-20261214-01）: 勢力が1〜2枚だけ（シナジー切断）。ノマドは汎用サポート勢力のため対象外。
             var thin = new List<string>();
             foreach (var kv in r.FactionCounts)
-                if (kv.Value >= 1 && kv.Value <= 2) thin.Add(Rules.FactionName(kv.Key) + "（" + kv.Value + "枚）");
+                if (kv.Key != Faction.Nomad && kv.Value >= 1 && kv.Value <= 2) thin.Add(Rules.FactionName(kv.Key) + "（" + kv.Value + "枚）");
             if (thin.Count > 0)
                 r.Issues.Add(new DeckIssueItem
                 {
