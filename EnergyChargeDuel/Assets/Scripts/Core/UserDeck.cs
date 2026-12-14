@@ -51,7 +51,7 @@ namespace EnergyCharge.Core
         public int SkippedLines;
         /// <summary>存在しないカード ID として捨てた枚数。</summary>
         public int DroppedUnknown;
-        /// <summary>41 以上を 40 に切り詰めた card 行の数（合算後の切り詰めも含む）。</summary>
+        /// <summary>上限（Rules.DeckSizeMax）を超えた枚数を切り詰めた card 行の数（合算後の切り詰めも含む）。</summary>
         public int ClampedCounts;
         /// <summary>上限（Rules.MaxUserDecks）を超えて捨てたデッキの数。</summary>
         public int DroppedDecks;
@@ -208,10 +208,10 @@ namespace EnergyCharge.Core
                         bool huge;
                         if (!TryParseCount(f[2], out n, out huge)) why = "枚数が数字でない card 行";
                         else if (!huge && n <= 0) why = "枚数が0以下の card 行";
-                        else if (huge || n > Rules.DeckSize)
+                        else if (huge || n > Rules.DeckSizeMax)
                         {
-                            n = Rules.DeckSize; r.ClampedCounts++;
-                            if (clampNotes++ < 5) r.Notes.Add((li + 1) + "行目: 枚数が多すぎるため" + Rules.DeckSize + "枚にしました");
+                            n = Rules.DeckSizeMax; r.ClampedCounts++;
+                            if (clampNotes++ < 5) r.Notes.Add((li + 1) + "行目: 枚数が多すぎるため" + Rules.DeckSizeMax + "枚にしました");
                         }
                     }
                     if (why != null)
@@ -257,7 +257,7 @@ namespace EnergyCharge.Core
                 int have;
                 if (!Counts.TryGetValue(id, out have)) Order.Add(id);
                 int sum = have + n;
-                if (sum > Rules.DeckSize) { sum = Rules.DeckSize; r.ClampedCounts++; }
+                if (sum > Rules.DeckSizeMax) { sum = Rules.DeckSizeMax; r.ClampedCounts++; }
                 Counts[id] = sum;
             }
         }
