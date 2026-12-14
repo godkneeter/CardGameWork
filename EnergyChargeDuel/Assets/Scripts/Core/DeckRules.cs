@@ -41,6 +41,8 @@ namespace EnergyCharge.Core
         public int MultiColorCards;
         /// <summary>勢力ごとの枚数（複数勢力カードは各勢力に数える）。</summary>
         public Dictionary<Faction, int> FactionCounts = new Dictionary<Faction, int>();
+        /// <summary>複数勢力カードで橋渡しされている勢力（シナジー切断の警告対象外）。</summary>
+        public HashSet<Faction> BridgedFactions = new HashSet<Faction>();
         /// <summary>無属性のみのカードの枚数（残響を生成できない色源）。</summary>
         public int NeutralOnlyCards;
         /// <summary>長さ 7。[0]=コスト 1（コスト 0 も含む）… [5]=コスト 6、[6]=7 以上。</summary>
@@ -170,6 +172,7 @@ namespace EnergyCharge.Core
                 foreach (var f in def.Factions)
                 {
                     int fc; r.FactionCounts.TryGetValue(f, out fc); r.FactionCounts[f] = fc + n;
+                    if (def.IsMultiFaction) r.BridgedFactions.Add(f);
                 }
                 int cost = def.Cost < 1 ? 1 : def.Cost;
                 r.CostCurve[cost >= 7 ? 6 : cost - 1] += n;
@@ -262,7 +265,7 @@ namespace EnergyCharge.Core
             // W7（MC-20261214-01）: 勢力が1〜2枚だけ（シナジー切断）。ノマドは汎用サポート勢力のため対象外。
             var thin = new List<string>();
             foreach (var kv in r.FactionCounts)
-                if (kv.Key != Faction.Nomad && kv.Value >= 1 && kv.Value <= 2) thin.Add(Rules.FactionName(kv.Key) + "（" + kv.Value + "枚）");
+                if (kv.Key != Faction.Nomad && kv.Value >= 1 && kv.Value <= 2 && !r.BridgedFactions.Contains(kv.Key)) thin.Add(Rules.FactionName(kv.Key) + "（" + kv.Value + "枚）");
             if (thin.Count > 0)
                 r.Issues.Add(new DeckIssueItem
                 {
