@@ -11,8 +11,10 @@ namespace EnergyCharge.Core
     }
 
     /// <summary>
-    /// ルールエンジン。状態は即時に更新し、View 用に GameEvent を返す。
+    /// ルールエンジン（ミラエス・クロニクル v2 基盤）。状態は即時に更新し、View 用に GameEvent を返す。
     /// 操作口は Apply(GameAction) だけ。合法性判定は Check* / GetLegalActions で UI と AI が共有する。
+    /// 残響・属性反応・境界融合を含む。選択待ち（残響消去・交錯・誘発順序・手札破壊の選択）は
+    /// GameState.Pending で表し、対応する Choose* 行動で解決するまで他の行動を受け付けない。
     /// </summary>
     public sealed class GameEngine
     {
@@ -20,45 +22,93 @@ namespace EnergyCharge.Core
         public string[] PlayerNames = { "プレイヤー1", "プレイヤー2" };
 
         List<GameEvent> ev = new List<GameEvent>();
-        readonly Queue<PendingTrigger> triggerQueue = new Queue<PendingTrigger>();
         int chainCount;
+        bool lastDiscardSucceeded;
+        int lastDamageDealtTotal;
 
-        struct PendingTrigger
+        /// <summary>解決待ちの作業 1 件（カード効果の続き・誘発効果）。</summary>
+        sealed class WorkItem
         {
             public int Owner;
             public int SourceId;
             public CardDefinition Def;
+            public int EffectIndex;          // 次に解決する効果の添字
+            public Trigger TriggerKind;      // 解決する効果のトリガー種別
+            public Target Target;
+            public Target Target2;
+            public List<Target> Targets;
+            public int PaidAmount;           // 実支払い（2 個生成判定用）
+            public GameAction Action;        // 選択情報（消費・捨てるカード等）
+            public bool IsTrigger;
         }
+
+        readonly List<WorkItem> workQueue = new List<WorkItem>();
 
         public GameEngine() { }
 
         GameEngine(GameState s, string[] names) { State = s; PlayerNames = (string[])names.Clone(); }
 
-        /// <summary>AI の先読み用の深いコピー。</summary>
+        /// <summary>AI の先読み用の深いコピー（誘発キュー・選択待ち・カウンタを含む）。</summary>
         public GameEngine CloneEngine() { return new GameEngine(State.Clone(), PlayerNames); }
+
+        /// <summary>CPU 用の複製（相手の手札の中身と山札の順序を伏せる）。</summary>
+        public GameEngine CloneForPlayer(int player) { return new GameEngine(State.CloneForPlayer(player), PlayerNames); }
 
         /// <summary>テスト用: 任意の状態を注入する。</summary>
         public static GameEngine FromState(GameState s) { return new GameEngine(s, new[] { "プレイヤー1", "プレイヤー2" }); }
+
+        /// <summary>プレイヤー視点の状態（隠匿情報を伏せた複製）。表示層と CPU はこれを使う。</summary>
+        public GameState GetPlayerView(int player) { return State.CloneForPlayer(player); }
+
+        /// <summary>リプレイ用ログ（シードと適用した行動の記録）。</summary>
+        public string ExportReplay()
+        {
+            return string.Join("\n", State.ActionLog.ToArray());
+        }
 
         // ------------------------------------------------------------------ 開始
 
         public List<GameEvent> StartGame(int seed, IList<string> deck0, IList<string> deck1, int firstPlayer = -1)
         {
+            return StartGame(seed, deck0, deck1, firstPlayer, null);
+        }
+
+        public List<GameEvent> StartGame(int seed, IList<string> deck0, IList<string> deck1, int firstPlayer, GameConfig config)
+        {
             var rng = new GameRng(seed);
             State = new GameState { Seed = seed };
+            if (config != null) State.Config = config.Clone();
             for (int i = 0; i < 2; i++) State.Players[i] = new PlayerState { Index = i };
             BuildDeck(State.Players[0], deck0, rng);
             BuildDeck(State.Players[1], deck1, rng);
             State.FirstPlayer = firstPlayer >= 0 ? firstPlayer : rng.Next(2);
+            State.RngState = GameState.InitialRngState(seed);
             ev = new List<GameEvent>();
+            State.ActionLog.Add("START seed=" + seed + " first=" + State.FirstPlayer
+                + " deck0=" + string.Join(",", ToArray(deck0)) + " deck1=" + string.Join(",", ToArray(deck1)));
             Emit(new GameEvent { Type = EventType.GameStarted, Player = State.FirstPlayer, Value = seed, Message = "対戦開始（seed " + seed + "）。先攻: " + PlayerNames[State.FirstPlayer] });
             for (int i = 0; i < 2; i++)
                 for (int k = 0; k < Rules.StartingHand; k++) DrawCard(i, false);
             State.Active = State.FirstPlayer;
             State.TurnNumber = 0;
-            State.RngState = GameState.InitialRngState(seed);
-            BeginTurn();
+            if (State.Config.MulliganEnabled)
+            {
+                State.InMulligan = true;
+            }
+            else
+            {
+                State.Players[0].MulliganDone = true;
+                State.Players[1].MulliganDone = true;
+                BeginTurn();
+            }
             return Flush();
+        }
+
+        static string[] ToArray(IList<string> l)
+        {
+            var a = new string[l.Count];
+            for (int i = 0; i < l.Count; i++) a[i] = l[i];
+            return a;
         }
 
         void BuildDeck(PlayerState p, IList<string> ids, GameRng rng)
@@ -71,18 +121,71 @@ namespace EnergyCharge.Core
             rng.Shuffle(p.Deck);
         }
 
+        void DoMulligan(int player, int[] ids)
+        {
+            var p = State.Players[player];
+            int returned = 0;
+            if (ids != null)
+            {
+                foreach (var id in ids)
+                {
+                    var c = FindIn(p.Hand, id);
+                    if (c == null) continue;
+                    p.Hand.Remove(c);
+                    c.Zone = Zone.Deck;
+                    p.Deck.Add(c);
+                    returned++;
+                }
+            }
+            // 戻したカードはシャッフルして山札に戻す（決定的乱数）
+            for (int i = p.Deck.Count - 1; i > 0; i--)
+            {
+                int j = State.NextRandom(i + 1);
+                var tmp = p.Deck[i]; p.Deck[i] = p.Deck[j]; p.Deck[j] = tmp;
+            }
+            for (int i = 0; i < returned; i++) DrawCard(player, false);
+            p.MulliganDone = true;
+            Emit(new GameEvent { Type = EventType.MulliganDone, Player = player, Amount = returned, Message = PlayerNames[player] + "：マリガン（" + returned + "枚引き直し）" });
+            if (State.Players[0].MulliganDone && State.Players[1].MulliganDone)
+            {
+                State.InMulligan = false;
+                BeginTurn();
+            }
+        }
+
         // ------------------------------------------------------------------ 判定 API
+
+        bool ChoicePendingFor(int player)
+        {
+            return State.Pending.Kind != PendingChoiceKind.None;
+        }
 
         public FailReason CheckCharge(int player, int cardId)
         {
             var s = State;
             if (s.IsOver) return FailReason.GameOver;
+            if (s.InMulligan) return FailReason.MulliganPhase;
+            if (ChoicePendingFor(player)) return FailReason.PendingChoice;
             if (s.Active != player) return FailReason.NotYourTurn;
             if (s.ActionsThisTurn >= Rules.ActionLimitPerTurn) return FailReason.ActionLimit;
             var p = s.Players[player];
             if (FindIn(p.Hand, cardId) == null) return FailReason.NotInHand;
             if (p.ChargesUsed >= p.ChargeAllowance) return FailReason.AlreadyCharged;
             return FailReason.None;
+        }
+
+        /// <summary>カード使用時のコスト軽減量（接触の -1 とカード固有の軽減）。接触枠は消費しない判定用。</summary>
+        public int CostReductionFor(int player, CardInstance c)
+        {
+            var p = State.Players[player];
+            int red = c.CostReductionThisTurn;
+            if (State.Stage >= FusionStage.Contact && c.Def.IsMultiFaction && !p.ContactDiscountUsed) red += 1;
+            return red;
+        }
+
+        public int EffectiveCostFor(int player, CardInstance c)
+        {
+            return EnergyPayment.EffectiveCost(State.Players[player], c.Def, CostReductionFor(player, c));
         }
 
         /// <summary>カードを使えるか（対象は問わない。対象必須の効果は有効対象の有無を見る）。</summary>
@@ -93,14 +196,20 @@ namespace EnergyCharge.Core
             shortage = 0;
             var s = State;
             if (s.IsOver) return FailReason.GameOver;
+            if (s.InMulligan) return FailReason.MulliganPhase;
+            if (ChoicePendingFor(player)) return FailReason.PendingChoice;
             if (s.Active != player) return FailReason.NotYourTurn;
             if (s.ActionsThisTurn >= Rules.ActionLimitPerTurn) return FailReason.ActionLimit;
             var p = s.Players[player];
             var c = FindIn(p.Hand, cardId);
             if (c == null) return FailReason.NotInHand;
-            var r = EnergyPayment.Check(p, c.Def, out shortage);
+            var r = EnergyPayment.Check(p, c.Def, CostReductionFor(player, c), out shortage);
             if (r != FailReason.None) return r;
-            if (c.Def.Type == CardType.Unit && p.Battle.Count >= Rules.BoardLimit) return FailReason.BoardFull;
+            // 必須の残響消費（消費型カード）
+            int needConsume = 0;
+            foreach (var e in c.Def.Effects)
+                if (e.Trigger != Trigger.OnDestroy && !e.ConsumeOptional) needConsume += e.ResonanceConsume;
+            if (p.ResonanceTotal < needConsume) return FailReason.NotEnoughResonance;
             if (c.Def.Type == CardType.Spell)
             {
                 var te = c.Def.PlayTargetEffect;
@@ -123,31 +232,45 @@ namespace EnergyCharge.Core
 
         void CollectTargets(int player, EffectSpec e, int sourceId, List<Target> list)
         {
+            CollectTargets(player, e.Target, e.Kind, e.Amount, e.DamagedOnly, sourceId, list);
+        }
+
+        void CollectTargets(int player, TargetRule rule, EffectKind kind, int amount, bool damagedOnly, int sourceId, List<Target> list)
+        {
             var me = State.Players[player];
             var opp = State.Opponent(player);
-            switch (e.Target)
+            switch (rule)
             {
                 case TargetRule.EnemyUnit:
-                    foreach (var u in opp.Battle) AddUnitTarget(e, u, list);
+                case TargetRule.EnemyUnitsUpTo:
+                    foreach (var u in opp.Battle) AddUnitTarget(kind, amount, damagedOnly, player, u, list);
                     break;
                 case TargetRule.FriendlyUnit:
-                    foreach (var u in me.Battle) AddUnitTarget(e, u, list);
+                case TargetRule.FriendlyUnitsUpTo:
+                    foreach (var u in me.Battle) AddUnitTarget(kind, amount, damagedOnly, player, u, list);
                     break;
                 case TargetRule.AnyUnit:
                 case TargetRule.AnyOtherUnit:
-                    foreach (var u in me.Battle) if (!(e.Target == TargetRule.AnyOtherUnit && u.Id == sourceId)) AddUnitTarget(e, u, list);
-                    foreach (var u in opp.Battle) if (!(e.Target == TargetRule.AnyOtherUnit && u.Id == sourceId)) AddUnitTarget(e, u, list);
+                    foreach (var u in me.Battle) if (!(rule == TargetRule.AnyOtherUnit && u.Id == sourceId)) AddUnitTarget(kind, amount, damagedOnly, player, u, list);
+                    foreach (var u in opp.Battle) if (!(rule == TargetRule.AnyOtherUnit && u.Id == sourceId)) AddUnitTarget(kind, amount, damagedOnly, player, u, list);
                     break;
                 case TargetRule.EnemyUnitOrPlayer:
-                    foreach (var u in opp.Battle) AddUnitTarget(e, u, list);
+                    foreach (var u in opp.Battle) AddUnitTarget(kind, amount, damagedOnly, player, u, list);
                     list.Add(Target.ToPlayer(opp.Index));
+                    break;
+                case TargetRule.GraveyardUnit:
+                    foreach (var u in me.Graveyard) if (u.Def.Type == CardType.Unit) list.Add(Target.ToUnit(u.Id, u.Owner));
                     break;
             }
         }
 
-        static void AddUnitTarget(EffectSpec e, CardInstance u, List<Target> list)
+        void AddUnitTarget(EffectKind kind, int amount, bool damagedOnly, int effectOwner, CardInstance u, List<Target> list)
         {
-            if (e.Kind == EffectKind.DestroyAtkLE && u.Atk > e.Amount) return;
+            if (kind == EffectKind.DestroyAtkLE && u.Atk > amount) return;
+            if (damagedOnly && u.Damage <= 0) return;
+            if (kind == EffectKind.DelayUnit && u.ActionsUsed > 0) return; // 行動済みには宣言できない
+            // 相手の効果からは保護・隠匿の対象にならない
+            if (u.Owner != effectOwner && (u.HasProtection || u.HasStealth)) return;
             list.Add(Target.ToUnit(u.Id, u.Owner));
         }
 
@@ -161,19 +284,24 @@ namespace EnergyCharge.Core
         {
             var s = State;
             if (s.IsOver) return FailReason.GameOver;
+            if (s.InMulligan) return FailReason.MulliganPhase;
+            if (ChoicePendingFor(player)) return FailReason.PendingChoice;
             if (s.Active != player) return FailReason.NotYourTurn;
             if (s.ActionsThisTurn >= Rules.ActionLimitPerTurn) return FailReason.ActionLimit;
             var a = FindIn(s.Players[player].Battle, attackerId);
             if (a == null) return FailReason.NotOnBattle;
-            if (a.Tapped) return FailReason.AlreadyAttacked;
+            if (a.DelayedUntilTurn == s.TurnNumber) return FailReason.CannotAttack;
+            int allowance = a.ExtraActionUsed ? 2 : 1;
+            if (a.ActionsUsed >= allowance) return FailReason.AlreadyAttacked;
             if (a.Sick && !a.Has(Keyword.Haste)) return FailReason.SummoningSick;
             if (a.Atk <= 0) return FailReason.CannotAttack;
             return FailReason.None;
         }
 
+        /// <summary>相手に攻撃誘引（隠匿でない）ユニットがいるか。</summary>
         public bool OpponentHasGuard(int player)
         {
-            foreach (var u in State.Opponent(player).Battle) if (u.Has(Keyword.Guard)) return true;
+            foreach (var u in State.Opponent(player).Battle) if (u.IsAttackLure) return true;
             return false;
         }
 
@@ -192,7 +320,8 @@ namespace EnergyCharge.Core
             {
                 var d = FindIn(opp.Battle, t.UnitId);
                 if (d == null) return FailReason.InvalidTarget;
-                if (guard && !d.Has(Keyword.Guard)) return FailReason.MustAttackGuard;
+                if (d.HasStealth) return FailReason.InvalidTarget;
+                if (guard && !d.IsAttackLure) return FailReason.MustAttackGuard;
                 return FailReason.None;
             }
             return FailReason.InvalidTarget;
@@ -204,9 +333,128 @@ namespace EnergyCharge.Core
             if (CheckAttacker(player, attackerId) != FailReason.None) return list;
             var opp = State.Opponent(player);
             bool guard = OpponentHasGuard(player);
-            foreach (var u in opp.Battle) if (!guard || u.Has(Keyword.Guard)) list.Add(Target.ToUnit(u.Id, u.Owner));
+            foreach (var u in opp.Battle)
+            {
+                if (u.HasStealth) continue;
+                if (!guard || u.IsAttackLure) list.Add(Target.ToUnit(u.Id, u.Owner));
+            }
             if (!guard) list.Add(Target.ToPlayer(opp.Index));
             return list;
+        }
+
+        // ------------------------------------------------------------------ 反応の判定 API
+
+        /// <summary>反応スロットの有効対象一覧（FromSlot は slot0 の選択済み対象で絞る）。</summary>
+        public List<Target> GetValidReactionTargets(int player, ReactionDefinition r, int slotIndex, List<Target> slot0Chosen)
+        {
+            var list = new List<Target>();
+            if (r == null || slotIndex < 0 || slotIndex >= r.Slots.Count) return list;
+            var slot = r.Slots[slotIndex];
+            if (slot.FromSlot >= 0)
+            {
+                if (slot0Chosen == null) return list;
+                foreach (var t in slot0Chosen)
+                {
+                    var u = State.FindOnBattle(t.UnitId);
+                    if (u != null) list.Add(t);
+                }
+                return list;
+            }
+            var kind = SlotStepKind(r, slotIndex);
+            CollectTargets(player, slot.Rule, kind, 0, slot.DamagedOnly, 0, list);
+            return list;
+        }
+
+        static EffectKind SlotStepKind(ReactionDefinition r, int slotIndex)
+        {
+            foreach (var s in r.Steps)
+            {
+                if (s.Slot != slotIndex) continue;
+                switch (s.Kind)
+                {
+                    case ReactionStepKind.Delay: return EffectKind.DelayUnit;
+                    case ReactionStepKind.Damage: return EffectKind.Damage;
+                    case ReactionStepKind.ReviveToHand: return EffectKind.ReviveToHand;
+                    default: return EffectKind.Buff;
+                }
+            }
+            return EffectKind.Buff;
+        }
+
+        bool ReactionMainSatisfiable(int player, ReactionDefinition r)
+        {
+            if (r.RequiresEnemyUnit && State.Opponent(player).Battle.Count == 0) return false;
+            if (r.RequiresHand && State.Players[player].Hand.Count == 0) return false;
+            foreach (var slot in r.Slots)
+            {
+                if (!slot.Main) continue;
+                if (GetValidReactionTargets(player, r, r.Slots.IndexOf(slot), null).Count == 0) return false;
+            }
+            return true;
+        }
+
+        bool ReactionIndependentSatisfiable(int player, ReactionDefinition r)
+        {
+            foreach (var s in r.Steps)
+            {
+                if (!s.Independent) continue;
+                if (s.Kind == ReactionStepKind.RevealHand && State.Opponent(player).Hand.Count > 0) return true;
+            }
+            return false;
+        }
+
+        /// <summary>単独反応を宣言できるか（残響と対象の有無）。</summary>
+        public FailReason CheckReact(int player, CardColor a, CardColor b)
+        {
+            var s = State;
+            if (s.IsOver) return FailReason.GameOver;
+            if (s.InMulligan) return FailReason.MulliganPhase;
+            if (ChoicePendingFor(player)) return FailReason.PendingChoice;
+            if (s.Active != player) return FailReason.NotYourTurn;
+            if (s.ActionsThisTurn >= Rules.ActionLimitPerTurn) return FailReason.ActionLimit;
+            var r = Reactions.Get(a, b);
+            if (r == null) return FailReason.ReactionNotDeclarable;
+            var p = s.Players[player];
+            if (a == b) { if (p.ResonanceOf(a) < 2) return FailReason.NotEnoughResonance; }
+            else if (p.ResonanceOf(a) < 1 || p.ResonanceOf(b) < 1) return FailReason.NotEnoughResonance;
+            if (!ReactionMainSatisfiable(player, r) && !ReactionIndependentSatisfiable(player, r))
+                return FailReason.ReactionNotDeclarable;
+            return FailReason.None;
+        }
+
+        /// <summary>スロット対象を決定的に自動選択する（合法手列挙と既定値用）。</summary>
+        List<Target>[] AutoFillReactionTargets(int player, ReactionDefinition r)
+        {
+            var result = new List<Target>[r.Slots.Count];
+            for (int i = 0; i < r.Slots.Count; i++)
+            {
+                var valid = GetValidReactionTargets(player, r, i, i > 0 ? result[0] : null);
+                var picked = new List<Target>();
+                foreach (var t in valid)
+                {
+                    if (picked.Count >= r.Slots[i].Max) break;
+                    bool dup = false;
+                    foreach (var q in picked) if (q.SameAs(t)) dup = true;
+                    if (!dup) picked.Add(t);
+                }
+                result[i] = picked;
+            }
+            return result;
+        }
+
+        GameAction MakeReactAction(int player, ReactionDefinition r)
+        {
+            var a = GameAction.React(player, r.A, r.B);
+            var filled = AutoFillReactionTargets(player, r);
+            if (filled.Length > 0) a.Targets = filled[0];
+            if (filled.Length > 1) a.Targets2 = filled[1];
+            // 捨てるカードの既定選択（コスト最小→ID最小）
+            var p = State.Players[player];
+            CardInstance best = null;
+            foreach (var c in p.Hand)
+                if (best == null || c.Def.Cost < best.Def.Cost || (c.Def.Cost == best.Def.Cost && c.Id < best.Id)) best = c;
+            a.DiscardId = best != null ? best.Id : 0;
+            return a;
         }
 
         /// <summary>合法手の列挙（AI とテストで使用）。EndTurn は常に含む。</summary>
@@ -214,26 +462,146 @@ namespace EnergyCharge.Core
         {
             var list = new List<GameAction>();
             var s = State;
-            if (s.IsOver || s.Active != player) return list;
+            if (s.IsOver) return list;
+            if (s.InMulligan)
+            {
+                if (!s.Players[player].MulliganDone)
+                {
+                    list.Add(GameAction.Mulligan(player, new int[0]));
+                    foreach (var c in s.Players[player].Hand)
+                        list.Add(GameAction.Mulligan(player, new[] { c.Id }));
+                }
+                return list;
+            }
+            if (s.Pending.Kind != PendingChoiceKind.None)
+            {
+                if (s.Pending.Player != player) return list;
+                switch (s.Pending.Kind)
+                {
+                    case PendingChoiceKind.ResonanceErase:
+                        foreach (var c in Rules.ColorOrder)
+                        {
+                            int have = s.Players[player].ResonanceOf(c) + (c == s.Pending.PendingGenColor ? s.Pending.PendingGenAmount : 0);
+                            if (have >= s.Pending.EraseCount)
+                            {
+                                var a = GameAction.EndTurn(player);
+                                a.Type = ActionType.ChooseErase;
+                                var er = new int[s.Pending.EraseCount];
+                                for (int i = 0; i < er.Length; i++) er[i] = (int)c;
+                                a.EraseColors = er;
+                                list.Add(a);
+                            }
+                        }
+                        break;
+                    case PendingChoiceKind.Draft:
+                        foreach (var id in s.Pending.OfferedDefIds)
+                        {
+                            var a = GameAction.EndTurn(player);
+                            a.Type = ActionType.ChooseDraft; a.DraftDefId = id;
+                            list.Add(a);
+                        }
+                        break;
+                    case PendingChoiceKind.TriggerOrder:
+                        for (int i = 0; i < s.TriggerQueue.Count; i++)
+                        {
+                            var a = GameAction.EndTurn(player);
+                            a.Type = ActionType.ChooseTrigger; a.TriggerIndex = i;
+                            list.Add(a);
+                        }
+                        break;
+                    case PendingChoiceKind.DiscardChoice:
+                        foreach (var c in s.Players[player].Hand)
+                        {
+                            var a = GameAction.EndTurn(player);
+                            a.Type = ActionType.ChooseDiscard; a.DiscardId = c.Id;
+                            list.Add(a);
+                        }
+                        break;
+                }
+                return list;
+            }
+            if (s.Active != player) return list;
             var p = s.Players[player];
             foreach (var c in p.Hand)
             {
-                if (CheckCharge(player, c.Id) == FailReason.None) list.Add(GameAction.Charge(player, c.Id));
+                if (CheckCharge(player, c.Id) == FailReason.None)
+                {
+                    var genColors = GenColorChoices(c.Def);
+                    if (genColors.Count == 0)
+                    {
+                        list.Add(GameAction.Charge(player, c.Id));
+                    }
+                    else
+                    {
+                        foreach (var gc in genColors)
+                        {
+                            var a = GameAction.Charge(player, c.Id);
+                            a.ColorChoice = (int)gc;
+                            if (p.ResonanceTotal >= Rules.ResonanceCap)
+                            {
+                                foreach (var ec in Rules.ColorOrder)
+                                {
+                                    if (p.ResonanceOf(ec) + (ec == gc ? 1 : 0) <= 0) continue;
+                                    var a2 = a; a2.EraseColors = new[] { (int)ec };
+                                    list.Add(a2);
+                                }
+                            }
+                            else list.Add(a);
+                        }
+                    }
+                }
                 if (CheckPlay(player, c.Id) == FailReason.None)
                 {
                     var te = c.Def.PlayTargetEffect;
-                    if (te == null) list.Add(GameAction.Play(player, c.Id, Target.None));
+                    var bases = new List<GameAction>();
+                    if (te == null) bases.Add(GameAction.Play(player, c.Id, Target.None));
                     else
                     {
                         var ts = GetValidTargets(player, c.Id);
-                        foreach (var t in ts) list.Add(GameAction.Play(player, c.Id, t));
-                        if (c.Def.Type == CardType.Unit) list.Add(GameAction.Play(player, c.Id, Target.None)); // 登場時の不発
+                        foreach (var t in ts) bases.Add(GameAction.Play(player, c.Id, t));
+                        if (c.Def.Type == CardType.Unit) bases.Add(GameAction.Play(player, c.Id, Target.None)); // 登場時の不発
+                    }
+                    foreach (var b in bases)
+                    {
+                        list.Add(b);
+                        // 連動反応の候補
+                        foreach (var lc in GenColorChoices(c.Def))
+                        {
+                            foreach (var other in Rules.NonNeutralColors)
+                            {
+                                if (p.ResonanceOf(other) < 1) continue;
+                                var r = Reactions.Get(lc, other);
+                                if (r == null) continue;
+                                if (!ReactionMainSatisfiable(player, r) && !ReactionIndependentSatisfiable(player, r)) continue;
+                                var la = b;
+                                la.LinkedA = (int)lc; la.LinkedB = (int)other; la.ColorChoice = (int)lc;
+                                var filled = AutoFillReactionTargets(player, r);
+                                la.LinkedTargets = filled.Length > 0 ? filled[0] : new List<Target>();
+                                if (filled.Length > 1) la.Targets2 = filled[1];
+                                list.Add(la);
+                            }
+                        }
                     }
                 }
             }
             foreach (var u in p.Battle)
                 foreach (var t in GetAttackTargets(player, u.Id)) list.Add(GameAction.Attack(player, u.Id, t));
+            // 単独反応
+            foreach (var r in Reactions.All)
+            {
+                if (CheckReact(player, r.A, r.B) == FailReason.None)
+                    list.Add(MakeReactAction(player, r));
+            }
             list.Add(GameAction.EndTurn(player));
+            return list;
+        }
+
+        /// <summary>生成属性として選択できる属性（無以外）。</summary>
+        static List<CardColor> GenColorChoices(CardDefinition def)
+        {
+            var list = new List<CardColor>();
+            foreach (var c in def.AllColors)
+                if (c != CardColor.Neutral && !list.Contains(c)) list.Add(c);
             return list;
         }
 
@@ -251,6 +619,24 @@ namespace EnergyCharge.Core
                 Emit(new GameEvent { Type = EventType.TurnEnded, Player = a.Player, Message = PlayerNames[a.Player] + "は降参した" });
                 EndGame(1 - a.Player, GameOverReason.Concede);
                 res.Ok = true;
+                LogAction(a);
+                return res;
+            }
+            if (s.InMulligan)
+            {
+                if (a.Type != ActionType.Mulligan || s.Players[a.Player].MulliganDone)
+                { res.Reason = FailReason.MulliganPhase; return res; }
+                DoMulligan(a.Player, a.MulliganIds);
+                res.Ok = true;
+                LogAction(a);
+                return res;
+            }
+            if (s.Pending.Kind != PendingChoiceKind.None)
+            {
+                var pr = ApplyPendingChoice(a);
+                res.Reason = pr;
+                res.Ok = pr == FailReason.None;
+                if (res.Ok) LogAction(a);
                 return res;
             }
             if (a.Player != s.Active) { res.Reason = FailReason.NotYourTurn; return res; }
@@ -260,16 +646,18 @@ namespace EnergyCharge.Core
             {
                 case ActionType.Charge:
                     r = CheckCharge(a.Player, a.CardId);
+                    if (r == FailReason.None) r = CheckChargeChoice(a);
                     if (r != FailReason.None) { res.Reason = r; return res; }
                     s.ActionsThisTurn++;
-                    DoCharge(a.Player, a.CardId);
+                    DoCharge(a);
                     break;
                 case ActionType.Play:
                     r = CheckPlay(a.Player, a.CardId);
                     if (r == FailReason.None) r = CheckPlayTarget(a.Player, a.CardId, a.Target);
+                    if (r == FailReason.None) r = CheckLinked(a);
                     if (r != FailReason.None) { res.Reason = r; return res; }
                     s.ActionsThisTurn++;
-                    DoPlay(a.Player, a.CardId, a.Target);
+                    DoPlay(a);
                     break;
                 case ActionType.Attack:
                     r = CheckAttack(a.Player, a.CardId, a.Target);
@@ -277,16 +665,70 @@ namespace EnergyCharge.Core
                     s.ActionsThisTurn++;
                     DoAttack(a.Player, a.CardId, a.Target);
                     break;
+                case ActionType.React:
+                    r = CheckReact(a.Player, (CardColor)a.ReactionA, (CardColor)a.ReactionB);
+                    if (r != FailReason.None) { res.Reason = r; return res; }
+                    s.ActionsThisTurn++;
+                    DoReact(a.Player, (CardColor)a.ReactionA, (CardColor)a.ReactionB, a, false, CardColor.Neutral);
+                    ProcessWork();
+                    break;
                 case ActionType.EndTurn:
                     DoEndTurn();
                     break;
-                case ActionType.Concede:
-                    Emit(new GameEvent { Type = EventType.TurnEnded, Player = a.Player, Message = PlayerNames[a.Player] + "は降参した" });
-                    EndGame(1 - a.Player, GameOverReason.Concede);
-                    break;
+                default:
+                    res.Reason = FailReason.InvalidTarget;
+                    return res;
             }
             res.Ok = true;
+            LogAction(a);
             return res;
+        }
+
+        void LogAction(GameAction a)
+        {
+            State.ActionLog.Add("A " + a.Type + " p=" + a.Player + " c=" + a.CardId + " t=" + a.Target
+                + " t2=" + a.Target2 + " col=" + a.ColorChoice + " ra=" + a.ReactionA + " rb=" + a.ReactionB
+                + " la=" + a.LinkedA + " lb=" + a.LinkedB + " dis=" + a.DiscardId + " con=" + (a.ConsumeResonance ? 1 : 0)
+                + " ts=" + TargetsText(a.Targets) + " ts2=" + TargetsText(a.Targets2) + " lts=" + TargetsText(a.LinkedTargets)
+                + " er=" + IntsText(a.EraseColors) + " mul=" + IntsText(a.MulliganIds) + " draft=" + (a.DraftDefId ?? "") + " ti=" + a.TriggerIndex);
+        }
+
+        static string TargetsText(List<Target> ts)
+        {
+            if (ts == null || ts.Count == 0) return "-";
+            var parts = new List<string>();
+            foreach (var t in ts) parts.Add(t.ToString());
+            return string.Join(",", parts.ToArray());
+        }
+
+        static string IntsText(int[] xs)
+        {
+            if (xs == null || xs.Length == 0) return "-";
+            var parts = new List<string>();
+            foreach (var x in xs) parts.Add(x.ToString());
+            return string.Join(",", parts.ToArray());
+        }
+
+        FailReason ApplyPendingChoice(GameAction a)
+        {
+            var s = State;
+            if (a.Player != s.Pending.Player) return FailReason.PendingChoice;
+            switch (s.Pending.Kind)
+            {
+                case PendingChoiceKind.ResonanceErase:
+                    if (a.Type != ActionType.ChooseErase) return FailReason.PendingChoice;
+                    return DoChooseErase(a);
+                case PendingChoiceKind.Draft:
+                    if (a.Type != ActionType.ChooseDraft) return FailReason.PendingChoice;
+                    return DoChooseDraft(a);
+                case PendingChoiceKind.TriggerOrder:
+                    if (a.Type != ActionType.ChooseTrigger) return FailReason.PendingChoice;
+                    return DoChooseTrigger(a);
+                case PendingChoiceKind.DiscardChoice:
+                    if (a.Type != ActionType.ChooseDiscard) return FailReason.PendingChoice;
+                    return DoChooseDiscard(a);
+            }
+            return FailReason.PendingChoice;
         }
 
         FailReason CheckPlayTarget(int player, int cardId, Target t)
@@ -298,38 +740,210 @@ namespace EnergyCharge.Core
             return IsValidPlayTarget(player, cardId, t) ? FailReason.None : FailReason.InvalidTarget;
         }
 
-        // ------------------------------------------------------------------ 実行
-
-        void DoCharge(int player, int cardId)
+        FailReason CheckChargeChoice(GameAction a)
         {
-            var p = State.Players[player];
-            var c = FindIn(p.Hand, cardId);
-            p.Hand.Remove(c);
-            c.Zone = Zone.Energy; c.Tapped = false;
-            p.Energy.Add(c);
-            p.ChargesUsed++;
-            Emit(new GameEvent { Type = EventType.Charged, Player = player, CardId = c.Id, DefId = c.Def.Id, Message = PlayerNames[player] + "：" + c.Def.Name + "をチャージ（" + Rules.ColorName(c.Def.Color) + "エネルギー）" });
-            Emit(new GameEvent { Type = EventType.ChargeAllowanceChanged, Player = player, Value = p.ChargeAllowance, Value2 = p.ChargesUsed });
+            var p = State.Players[a.Player];
+            var c = FindIn(p.Hand, a.CardId);
+            var choices = GenColorChoices(c.Def);
+            if (choices.Count == 0) return FailReason.None;
+            CardColor gen = a.ColorChoice >= 0 ? (CardColor)a.ColorChoice : choices[0];
+            if (!choices.Contains(gen)) return FailReason.InvalidTarget;
+            if (p.ResonanceTotal >= Rules.ResonanceCap)
+            {
+                if (a.EraseColors == null || a.EraseColors.Length < 1) return FailReason.NeedEraseChoice;
+                foreach (var e in a.EraseColors)
+                {
+                    var ec = (CardColor)e;
+                    int have = p.ResonanceOf(ec) + (ec == gen ? 1 : 0);
+                    if (have <= 0) return FailReason.InvalidTarget;
+                }
+            }
+            return FailReason.None;
         }
 
-        void DoPlay(int player, int cardId, Target t)
+        FailReason CheckLinked(GameAction a)
+        {
+            if (a.LinkedA < 0) return FailReason.None;
+            var p = State.Players[a.Player];
+            var c = FindIn(p.Hand, a.CardId);
+            var cardColor = (CardColor)a.LinkedA;
+            var other = (CardColor)a.LinkedB;
+            if (!c.Def.HasColor(cardColor) || cardColor == CardColor.Neutral) return FailReason.ReactionNotDeclarable;
+            if (other == CardColor.Neutral) return FailReason.ReactionNotDeclarable;
+            var r = Reactions.Get(cardColor, other);
+            if (r == null) return FailReason.ReactionNotDeclarable;
+            if (p.ResonanceOf(other) < 1) return FailReason.NotEnoughResonance;
+            if (!ReactionMainSatisfiable(a.Player, r) && !ReactionIndependentSatisfiable(a.Player, r))
+                return FailReason.ReactionNotDeclarable;
+            return FailReason.None;
+        }
+
+        // ------------------------------------------------------------------ 残響
+
+        void GenerateResonanceRaw(int player, CardColor color, int amount)
         {
             var p = State.Players[player];
-            var c = FindIn(p.Hand, cardId);
-            var pay = EnergyPayment.Choose(p, c.Def, c.Id);
+            p.Resonance[(int)color] += amount;
+            Emit(new GameEvent { Type = EventType.ResonanceGenerated, Player = player, Value = (int)color, Amount = amount, Value2 = p.ResonanceTotal,
+                Message = PlayerNames[player] + "：" + Rules.ColorName(color) + "の残響を" + amount + "個生成（合計" + p.ResonanceTotal + "）" });
+        }
+
+        void EraseResonance(int player, CardColor color, int amount)
+        {
+            var p = State.Players[player];
+            int n = Math.Min(amount, p.Resonance[(int)color]);
+            if (n <= 0) return;
+            p.Resonance[(int)color] -= n;
+            Emit(new GameEvent { Type = EventType.ResonanceErased, Player = player, Value = (int)color, Amount = n, Value2 = p.ResonanceTotal,
+                Message = PlayerNames[player] + "：" + Rules.ColorName(color) + "の残響を" + n + "個消去" });
+        }
+
+        bool ConsumeResonance(int player, int amount, int colorChoice)
+        {
+            var p = State.Players[player];
+            if (p.ResonanceTotal < amount) return false;
+            int remaining = amount;
+            while (remaining > 0)
+            {
+                CardColor pick = CardColor.Neutral;
+                int best = -1;
+                if (colorChoice >= 0 && p.Resonance[colorChoice] > 0) pick = (CardColor)colorChoice;
+                else
+                {
+                    foreach (var c in Rules.ColorOrder)
+                    {
+                        if (c == CardColor.Neutral) continue;
+                        if (p.ResonanceOf(c) > best) { best = p.ResonanceOf(c); pick = c; }
+                    }
+                }
+                if (pick == CardColor.Neutral) return false;
+                int take = Math.Min(remaining, p.Resonance[(int)pick]);
+                if (take <= 0) return false;
+                p.Resonance[(int)pick] -= take;
+                remaining -= take;
+                Emit(new GameEvent { Type = EventType.ResonanceConsumed, Player = player, Value = (int)pick, Amount = take, Value2 = p.ResonanceTotal,
+                    Message = PlayerNames[player] + "：" + Rules.ColorName(pick) + "の残響を" + take + "個消費" });
+                colorChoice = -1;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// 残響生成（上限超過時は消去選択待ちにし、生成を保留する）。
+        /// 戻り値 false = 消去選択待ちで保留中（呼び出し側は解決を止める）。
+        /// </summary>
+        bool GenerateResonance(int player, CardColor color, int amount)
+        {
+            var p = State.Players[player];
+            if (amount <= 0 || color == CardColor.Neutral) return true;
+            int overflow = p.ResonanceTotal + amount - Rules.ResonanceCap;
+            if (overflow > 0)
+            {
+                State.Pending = new PendingChoice
+                {
+                    Kind = PendingChoiceKind.ResonanceErase,
+                    Player = player,
+                    EraseCount = overflow,
+                    PendingGenColor = color,
+                    PendingGenAmount = amount,
+                };
+                Emit(new GameEvent { Type = EventType.PendingChoiceRequired, Player = player, Value = (int)PendingChoiceKind.ResonanceErase,
+                    Message = PlayerNames[player] + "：消す残響を選んでください" });
+                return false;
+            }
+            GenerateResonanceRaw(player, color, amount);
+            return true;
+        }
+
+        FailReason DoChooseErase(GameAction a)
+        {
+            var s = State;
+            var p = s.Players[a.Player];
+            if (a.EraseColors == null || a.EraseColors.Length != s.Pending.EraseCount) return FailReason.InvalidTarget;
+            // 検証（生成分を含めた個数で数える）
+            var counts = new Dictionary<int, int>();
+            foreach (var e in a.EraseColors)
+            {
+                int have = p.Resonance[e] + (e == (int)s.Pending.PendingGenColor ? s.Pending.PendingGenAmount : 0);
+                int used; counts.TryGetValue(e, out used);
+                if (used + 1 > have) return FailReason.InvalidTarget;
+                counts[e] = used + 1;
+            }
+            var genColor = s.Pending.PendingGenColor;
+            int genAmount = s.Pending.PendingGenAmount;
+            s.Pending = new PendingChoice();
+            GenerateResonanceRaw(a.Player, genColor, genAmount);
+            foreach (var e in a.EraseColors) EraseResonance(a.Player, (CardColor)e, 1);
+            ProcessWork();
+            return FailReason.None;
+        }
+
+        // ------------------------------------------------------------------ 実行
+
+        void DoCharge(GameAction a)
+        {
+            var p = State.Players[a.Player];
+            var c = FindIn(p.Hand, a.CardId);
+            p.Hand.Remove(c);
+            c.Revealed = false;
+            c.Zone = Zone.Energy; c.Tapped = false;
+            var choices = GenColorChoices(c.Def);
+            CardColor gen = choices.Count == 0 ? CardColor.Neutral
+                : (a.ColorChoice >= 0 ? (CardColor)a.ColorChoice : choices[0]);
+            c.ChargeColor = gen;
+            p.Energy.Add(c);
+            p.ChargesUsed++;
+            Emit(new GameEvent { Type = EventType.Charged, Player = a.Player, CardId = c.Id, DefId = c.Def.Id, Message = PlayerNames[a.Player] + "：" + c.Def.Name + "をチャージ（" + Rules.ColorName(gen) + "エネルギー）" });
+            Emit(new GameEvent { Type = EventType.ChargeAllowanceChanged, Player = a.Player, Value = p.ChargeAllowance, Value2 = p.ChargesUsed });
+            if (gen != CardColor.Neutral)
+            {
+                // 生成と消去はまとめて確定する（消去指定は検証済み）
+                GenerateResonanceRaw(a.Player, gen, 1);
+                if (a.EraseColors != null)
+                    foreach (var e in a.EraseColors) EraseResonance(a.Player, (CardColor)e, 1);
+            }
+            // チャージ時トリガー
+            foreach (var e in c.Def.Effects)
+                if (e.Trigger == Trigger.OnCharge)
+                {
+                    workQueue.Add(new WorkItem { Owner = a.Player, SourceId = c.Id, Def = c.Def, EffectIndex = c.Def.Effects.IndexOf(e), TriggerKind = Trigger.OnCharge, Target = Target.None, Action = a });
+                    break;
+                }
+            ProcessWork();
+        }
+
+        void DoPlay(GameAction a)
+        {
+            var p = State.Players[a.Player];
+            var c = FindIn(p.Hand, a.CardId);
+            // コスト計算パイプライン（接触枠は宣言時に消費する）
+            int reduction = CostReductionFor(a.Player, c);
+            if (State.Stage >= FusionStage.Contact && c.Def.IsMultiFaction && !p.ContactDiscountUsed)
+                p.ContactDiscountUsed = true;
+            int paid = EnergyPayment.EffectiveCost(p, c.Def, reduction);
+            var pay = EnergyPayment.Choose(p, c.Def, c.Id, reduction);
             if (pay == null) throw new InvalidOperationException("payment failed after check");
             p.Hand.Remove(c);
+            c.Revealed = false;
             c.Zone = Zone.Resolving;
-            string tname = TargetName(t);
-            Emit(new GameEvent { Type = EventType.CardPlayed, Player = player, CardId = c.Id, DefId = c.Def.Id, Target = t, Amount = c.Def.Cost,
-                Message = PlayerNames[player] + "：" + c.Def.Name + "を使用" + (tname != null ? "（対象: " + tname + "）" : "") });
+            string tname = TargetName(a.Target);
+            Emit(new GameEvent { Type = EventType.CardPlayed, Player = a.Player, CardId = c.Id, DefId = c.Def.Id, Target = a.Target, Amount = paid,
+                Message = PlayerNames[a.Player] + "：" + c.Def.Name + "を使用" + (tname != null ? "（対象: " + tname + "）" : "") });
             foreach (var e in pay)
             {
                 e.Tapped = true;
-                Emit(new GameEvent { Type = EventType.EnergyTapped, Player = player, CardId = e.Id, DefId = e.Def.Id });
+                Emit(new GameEvent { Type = EventType.EnergyTapped, Player = a.Player, CardId = e.Id, DefId = e.Def.Id });
+            }
+            chainCount = 0;
+            lastDiscardSucceeded = false;
+
+            // 連動反応は通常効果より先に解決する
+            if (a.LinkedA >= 0)
+            {
+                DoReact(a.Player, (CardColor)a.LinkedA, (CardColor)a.LinkedB, a, true, (CardColor)a.LinkedA);
+                if (State.IsOver) return;
             }
 
-            chainCount = 0;
             if (c.Def.Type == CardType.Unit)
             {
                 c.Zone = Zone.Battle;
@@ -337,123 +951,167 @@ namespace EnergyCharge.Core
                 c.Sick = true;
                 c.EnterOrder = ++State.EnterCounter;
                 p.Battle.Add(c);
-                Emit(new GameEvent { Type = EventType.UnitEntered, Player = player, CardId = c.Id, DefId = c.Def.Id, Value = c.Atk, Value2 = c.Health, Extra = c.MaxHp, Amount = c.Has(Keyword.Haste) ? 1 : 0 });
-                foreach (var e in c.Def.Effects)
-                {
-                    if (State.IsOver) break;
-                    if (e.Trigger != Trigger.OnEnter) continue;
-                    ResolveEffect(player, c.Id, c.Def, e, t);
-                    StateCheck();
-                }
+                Emit(new GameEvent { Type = EventType.UnitEntered, Player = a.Player, CardId = c.Id, DefId = c.Def.Id, Value = c.Atk, Value2 = c.Health, Extra = c.MaxHp, Amount = c.Has(Keyword.Haste) ? 1 : 0 });
+                RefreshFusionBuffs();
+                workQueue.Add(new WorkItem { Owner = a.Player, SourceId = c.Id, Def = c.Def, EffectIndex = 0, TriggerKind = Trigger.OnEnter, Target = a.Target, Target2 = a.Target2, Targets = a.Targets, PaidAmount = paid, Action = a });
             }
             else
             {
-                foreach (var e in c.Def.Effects)
+                workQueue.Add(new WorkItem { Owner = a.Player, SourceId = c.Id, Def = c.Def, EffectIndex = 0, TriggerKind = Trigger.OnPlay, Target = a.Target, Target2 = a.Target2, Targets = a.Targets, PaidAmount = paid, Action = a });
+                // 呪文は解決後に墓地へ（作業完了時に処理する）
+                workQueue.Add(new WorkItem { Owner = a.Player, SourceId = c.Id, Def = c.Def, EffectIndex = int.MaxValue, TriggerKind = Trigger.OnPlay, Action = a });
+            }
+            ProcessWork();
+        }
+
+        /// <summary>作業キューを処理する（選択待ち・決着で止まる）。</summary>
+        void ProcessWork()
+        {
+            while (workQueue.Count > 0)
+            {
+                if (State.IsOver) { workQueue.Clear(); return; }
+                if (State.Pending.Kind != PendingChoiceKind.None) return;
+                var w = workQueue[0];
+                workQueue.RemoveAt(0);
+                if (w.EffectIndex == int.MaxValue)
                 {
-                    if (State.IsOver) break;
-                    if (e.Trigger != Trigger.OnPlay) continue;
-                    ResolveEffect(player, c.Id, c.Def, e, t);
-                    StateCheck();
+                    // 呪文の墓地送り
+                    var c = State.Find(w.SourceId);
+                    if (c != null && c.Zone == Zone.Resolving)
+                    {
+                        c.Zone = Zone.Graveyard;
+                        State.Players[w.Owner].Graveyard.Add(c);
+                        Emit(new GameEvent { Type = EventType.SpellResolved, Player = w.Owner, CardId = c.Id, DefId = c.Def.Id });
+                    }
+                    continue;
                 }
-                c.Zone = Zone.Graveyard;
-                p.Graveyard.Add(c);
-                Emit(new GameEvent { Type = EventType.SpellResolved, Player = player, CardId = c.Id, DefId = c.Def.Id });
-            }
-            ProcessTriggers();
-        }
-
-        void DoAttack(int player, int attackerId, Target t)
-        {
-            var me = State.Players[player];
-            var opp = State.Opponent(player);
-            var a = FindIn(me.Battle, attackerId);
-            a.Tapped = true;
-            Emit(new GameEvent { Type = EventType.Attack, Player = player, SourceId = a.Id, DefId = a.Def.Id, Target = t,
-                Message = PlayerNames[player] + "：" + a.Def.Name + "で" + TargetName(t) + "を攻撃" });
-
-            int atk = a.Atk;
-            chainCount = 0;
-            if (t.Kind == TargetKind.Player)
-            {
-                DamagePlayer(opp.Index, atk, player);
-                if (a.Has(Keyword.Lifesteal) && atk > 0) HealPlayer(player, atk);
-            }
-            else
-            {
-                var d = FindIn(opp.Battle, t.UnitId);
-                int healthBefore = d.Health;
-                int datk = d.Atk;
-                DamageUnit(d, atk);
-                DamageUnit(a, datk);
-                if (a.Has(Keyword.Pierce))
+                // 対象トリガーの効果を 1 つ解決し、続きがあれば再投入する
+                int idx = w.EffectIndex;
+                EffectSpec e = null;
+                for (int i = idx; i < w.Def.Effects.Count; i++)
                 {
-                    // v0.8 堅牢: 超過分は軽減した後の値で計算する（吸収は atk のまま）
-                    int dealt = d.Has(Keyword.Sturdy) ? Math.Max(0, atk - 1) : atk;
-                    int excess = dealt - healthBefore;
-                    if (excess > 0) DamagePlayer(opp.Index, excess, player);
+                    if (w.Def.Effects[i].Trigger == w.TriggerKind) { e = w.Def.Effects[i]; idx = i; break; }
                 }
-                if (a.Has(Keyword.Lifesteal) && atk > 0) HealPlayer(player, atk);
-                if (d.Has(Keyword.Lifesteal) && datk > 0) HealPlayer(opp.Index, datk);
+                if (e == null) continue;
+                w.EffectIndex = idx + 1;
+                bool completed = ResolveEffect(w, e);
+                if (!completed)
+                {
+                    // 選択待ちで保留：続きを先頭へ戻す（生成は保留分として別途適用される）
+                    workQueue.Insert(0, w);
+                    return;
+                }
+                StateCheck();
+                if (State.IsOver) { workQueue.Clear(); return; }
+                // 続きの効果があれば再投入
+                bool hasMore = false;
+                for (int i = w.EffectIndex; i < w.Def.Effects.Count; i++)
+                    if (w.Def.Effects[i].Trigger == w.TriggerKind) { hasMore = true; break; }
+                if (hasMore) workQueue.Insert(0, w);
+                ProcessTriggers();
             }
-            StateCheck();
-            ProcessTriggers();
         }
 
-        void DoEndTurn()
+        void ProcessTriggers()
         {
-            int p = State.Active;
-            Emit(new GameEvent { Type = EventType.TurnEnded, Player = p });
-            State.Active = 1 - p;
-            BeginTurn();
-        }
-
-        void BeginTurn()
-        {
-            var s = State;
-            s.TurnNumber++;
-            s.ActionsThisTurn = 0;
-            if (s.TurnNumber > Rules.TurnLimit)
+            if (State.IsOver) { State.TriggerQueue.Clear(); return; }
+            if (State.Pending.Kind != PendingChoiceKind.None) return;
+            if (State.TriggerQueue.Count == 0) return;
+            if (State.TriggerQueue.Count >= 2)
             {
-                EndGame(-1, GameOverReason.TurnLimit);
+                // 同時誘発はターンプレイヤーが処理順序を選ぶ
+                State.Pending = new PendingChoice { Kind = PendingChoiceKind.TriggerOrder, Player = State.Active };
+                Emit(new GameEvent { Type = EventType.PendingChoiceRequired, Player = State.Active, Value = (int)PendingChoiceKind.TriggerOrder,
+                    Message = PlayerNames[State.Active] + "：誘発効果の処理順序を選んでください" });
                 return;
             }
-            var p = s.ActivePlayer;
-            p.ChargesUsed = 0;
-            p.ChargeAllowance = 1;
-            Emit(new GameEvent { Type = EventType.ChargeAllowanceChanged, Player = p.Index, Value = 1, Value2 = 0 });
-            foreach (var e in p.Energy) e.Tapped = false;
-            foreach (var u in p.Battle) { u.Tapped = false; u.Sick = false; }
-            Emit(new GameEvent { Type = EventType.TurnStarted, Player = p.Index, Value = s.TurnNumber, Value2 = s.PlayerTurnOf(p.Index),
-                Message = "―― " + PlayerNames[p.Index] + "のターン（" + s.PlayerTurnOf(p.Index) + "ターン目）――" });
-            Emit(new GameEvent { Type = EventType.Untapped, Player = p.Index });
-
-            int draws = 1;
-            if (s.TurnNumber == 1) draws = 0;                       // 先攻 1 ターン目
-            else if (s.TurnNumber == 2) draws = Rules.SecondPlayerFirstDraw; // 後攻 1 ターン目
-            for (int i = 0; i < draws; i++)
-            {
-                if (p.Deck.Count == 0)
-                {
-                    EndGame(1 - p.Index, GameOverReason.DeckOut);
-                    return;
-                }
-                DrawCard(p.Index, true);
-            }
+            var t = State.TriggerQueue[0];
+            State.TriggerQueue.RemoveAt(0);
+            ResolveTrigger(t);
+            ProcessWork();
         }
 
-        // ------------------------------------------------------------------ 効果
-
-        void ResolveEffect(int owner, int sourceId, CardDefinition srcDef, EffectSpec e, Target chosen)
+        FailReason DoChooseTrigger(GameAction a)
         {
-            var me = State.Players[owner];
-            var opp = State.Opponent(owner);
+            var s = State;
+            if (a.TriggerIndex < 0 || a.TriggerIndex >= s.TriggerQueue.Count) return FailReason.InvalidTarget;
+            var t = s.TriggerQueue[a.TriggerIndex];
+            s.TriggerQueue.RemoveAt(a.TriggerIndex);
+            s.Pending = new PendingChoice();
+            ResolveTrigger(t);
+            ProcessWork();
+            return FailReason.None;
+        }
 
+        void ResolveTrigger(PendingTriggerData t)
+        {
+            if (++chainCount > Rules.TriggerChainLimit) throw new InvalidOperationException("Trigger chain limit exceeded");
+            var def = CardDatabase.Get(t.DefId);
+            Emit(new GameEvent { Type = EventType.TriggerResolved, Player = t.Owner, SourceId = t.SourceId, DefId = t.DefId, Message = def.Name + "の誘発効果" });
+            workQueue.Insert(0, new WorkItem { Owner = t.Owner, SourceId = t.SourceId, Def = def, EffectIndex = 0, TriggerKind = t.Trigger, Target = Target.None, IsTrigger = true });
+        }
+
+        void EnqueueTrigger(int owner, int sourceId, CardDefinition def, Trigger kind, int watchUnitId = 0)
+        {
+            State.TriggerQueue.Add(new PendingTriggerData { Owner = owner, SourceId = sourceId, DefId = def.Id, Trigger = kind, WatchUnitId = watchUnitId });
+        }
+
+        // ------------------------------------------------------------------ 効果解決
+
+        /// <summary>効果 1 件を解決する。戻り値 false = 選択待ちで保留（続きは再投入される）。</summary>
+        bool ResolveEffect(WorkItem w, EffectSpec e)
+        {
+            var me = State.Players[w.Owner];
+            var opp = State.Opponent(w.Owner);
+            var chosen = w.Target;
+
+            // 成立条件
+            if (e.Condition == EffectCondition.IfPreviousDiscarded && !lastDiscardSucceeded) return true;
+            if (e.Condition == EffectCondition.FriendlyUnitsAtLeast && me.Battle.Count < e.ConditionAmount) return true;
+
+            // 残響消費
+            if (e.ResonanceConsume > 0)
+            {
+                if (e.ConsumeOptional && !w.Action.ConsumeResonance) return true;
+                if (!ConsumeResonance(w.Owner, e.ResonanceConsume, w.Action.ConsumeColor))
+                {
+                    Emit(new GameEvent { Type = EventType.EffectFizzled, Player = w.Owner, SourceId = w.SourceId, Message = w.Def.Name + "の効果は残響不足で不発" });
+                    return true;
+                }
+            }
+
+            // 対象の成立確認
+            CardInstance targetUnit = null;
             if (e.IsTargeted)
             {
-                if (chosen.IsNone || !TargetStillValid(owner, sourceId, e, chosen))
+                if (e.Target == TargetRule.FriendlyUnitsUpTo || e.Target == TargetRule.EnemyUnitsUpTo)
                 {
-                    Emit(new GameEvent { Type = EventType.EffectFizzled, Player = owner, SourceId = sourceId, Message = (srcDef != null ? srcDef.Name : "") + "の効果は不発" });
-                    return;
+                    // 多対象は解決時に有効なものへ絞る（0 体なら不発）
+                    var targets = ResolveMultiTargets(w, e);
+                    if (targets.Count == 0)
+                    {
+                        Emit(new GameEvent { Type = EventType.EffectFizzled, Player = w.Owner, SourceId = w.SourceId, Message = w.Def.Name + "の効果は不発" });
+                        return true;
+                    }
+                    foreach (var t in targets)
+                    {
+                        var u = State.FindOnBattle(t.UnitId);
+                        if (u != null) ApplyUnitEffect(w, e, u);
+                    }
+                    return ApplySecondary(w, e);
+                }
+                if (chosen.IsNone || !TargetStillValid(w.Owner, w.SourceId, e, chosen))
+                {
+                    Emit(new GameEvent { Type = EventType.EffectFizzled, Player = w.Owner, SourceId = w.SourceId, Message = w.Def.Name + "の効果は不発" });
+                    return true;
+                }
+                if (chosen.Kind == TargetKind.Unit) targetUnit = State.FindOnBattle(chosen.UnitId);
+                // 回避（対象効果の無効化）
+                if (targetUnit != null && targetUnit.EvasionCharges > 0 && IsHostile(e))
+                {
+                    targetUnit.EvasionCharges--;
+                    Emit(new GameEvent { Type = EventType.DamageEvaded, Player = targetUnit.Owner, CardId = targetUnit.Id, DefId = targetUnit.Def.Id, Message = targetUnit.Def.Name + "は回避で効果を無効化した" });
+                    return true;
                 }
             }
 
@@ -462,58 +1120,65 @@ namespace EnergyCharge.Core
                 case EffectKind.Damage:
                     if (e.IsTargeted)
                     {
-                        if (chosen.Kind == TargetKind.Player) DamagePlayer(chosen.Player, e.Amount, owner);
-                        else DamageUnit(State.FindOnBattle(chosen.UnitId), e.Amount);
+                        if (chosen.Kind == TargetKind.Player) DamagePlayer(chosen.Player, e.Amount, w.Owner, EffectOrigin.Card);
+                        else DamageUnit(targetUnit, e.Amount);
                     }
-                    else if (e.Target == TargetRule.EnemyPlayer) DamagePlayer(opp.Index, e.Amount, owner);
-                    else
-                    {
-                        foreach (var u in UnitsFor(owner, e.Target)) DamageUnit(u, e.Amount);
-                    }
+                    else if (e.Target == TargetRule.EnemyPlayer) DamagePlayer(opp.Index, e.Amount, w.Owner, EffectOrigin.Card);
+                    else foreach (var u in UnitsFor(w.Owner, e.Target)) DamageUnit(u, e.Amount);
                     break;
                 case EffectKind.Heal:
-                    HealPlayer(owner, e.Amount);
+                    if (e.IsTargeted && targetUnit != null) HealUnit(targetUnit, e.Amount);
+                    else HealPlayer(w.Owner, e.Amount);
                     break;
                 case EffectKind.Draw:
                     for (int i = 0; i < e.Amount; i++)
                     {
-                        if (me.Deck.Count == 0) break; // 効果ドローは山札切れでも敗北しない
-                        DrawCard(owner, true);
+                        if (!DrawCard(w.Owner, true)) break;
                     }
                     break;
                 case EffectKind.Boost:
-                    for (int i = 0; i < e.Amount; i++)
                     {
-                        if (me.Deck.Count == 0) break;
-                        var c = me.Deck[0];
-                        me.Deck.RemoveAt(0);
-                        c.Zone = Zone.Energy; c.Tapped = true;
-                        me.Energy.Add(c);
-                        Emit(new GameEvent { Type = EventType.Boosted, Player = owner, CardId = c.Id, DefId = c.Def.Id, Message = PlayerNames[owner] + "：エネルギーブースト（" + c.Def.Name + "）" });
+                        int can = Math.Min(e.Amount, Rules.BoostCapPerTurn - me.BoostPlacedThisTurn);
+                        for (int i = 0; i < can; i++)
+                        {
+                            if (me.Deck.Count == 0) break;
+                            var c = me.Deck[0];
+                            me.Deck.RemoveAt(0);
+                            c.Zone = Zone.Energy; c.Tapped = true;
+                            c.ChargeColor = c.Def.Color; // Boost 配置は主属性の色状態（実装設計で固定）
+                            me.Energy.Add(c);
+                            me.BoostPlacedThisTurn++;
+                            Emit(new GameEvent { Type = EventType.Boosted, Player = w.Owner, CardId = c.Id, DefId = c.Def.Id, Message = PlayerNames[w.Owner] + "：エネルギーブースト（" + c.Def.Name + "）" });
+                        }
+                        if (can < e.Amount)
+                            Emit(new GameEvent { Type = EventType.EffectFizzled, Player = w.Owner, SourceId = w.SourceId, Message = "Boostは1ターン合計" + Rules.BoostCapPerTurn + "枚まで" });
                     }
                     break;
                 case EffectKind.DestroyAtkLE:
-                    {
-                        var u = State.FindOnBattle(chosen.UnitId);
-                        u.PendingDestroy = true;
-                    }
+                case EffectKind.DestroyUnit:
+                    if (targetUnit != null) targetUnit.PendingDestroy = true;
                     break;
                 case EffectKind.Bounce:
-                    Bounce(State.FindOnBattle(chosen.UnitId));
+                    Bounce(targetUnit);
                     break;
                 case EffectKind.Buff:
-                    if (e.IsTargeted) BuffUnit(State.FindOnBattle(chosen.UnitId), e.Amount, e.Amount2);
-                    else foreach (var u in UnitsFor(owner, e.Target)) BuffUnit(u, e.Amount, e.Amount2);
+                    if (e.IsTargeted) BuffUnit(targetUnit, e.Amount, e.Amount2, e.Duration, EffectOrigin.Card);
+                    else if (e.Target == TargetRule.None)
+                    {
+                        var self = State.FindOnBattle(w.SourceId);
+                        if (self != null) BuffUnit(self, e.Amount, e.Amount2, e.Duration, EffectOrigin.Card);
+                    }
+                    else foreach (var u in UnitsFor(w.Owner, e.Target)) BuffUnit(u, e.Amount, e.Amount2, e.Duration, EffectOrigin.Card);
                     break;
                 case EffectKind.ExtraCharge:
                     {
                         int before = me.ChargeAllowance;
                         me.ChargeAllowance = Math.Min(Rules.MaxChargesPerTurn, me.ChargeAllowance + e.Amount);
                         if (me.ChargeAllowance == before)
-                            Emit(new GameEvent { Type = EventType.EffectFizzled, Player = owner, SourceId = sourceId, Message = "これ以上チャージ回数は増えない（1ターン最大" + Rules.MaxChargesPerTurn + "回）" });
+                            Emit(new GameEvent { Type = EventType.EffectFizzled, Player = w.Owner, SourceId = w.SourceId, Message = "これ以上チャージ回数は増えない（1ターン最大" + Rules.MaxChargesPerTurn + "回）" });
                         else
-                            Emit(new GameEvent { Type = EventType.ChargeAllowanceChanged, Player = owner, Value = me.ChargeAllowance, Value2 = me.ChargesUsed,
-                                Message = PlayerNames[owner] + "：このターン、もう1回チャージできる" });
+                            Emit(new GameEvent { Type = EventType.ChargeAllowanceChanged, Player = w.Owner, Value = me.ChargeAllowance, Value2 = me.ChargesUsed,
+                                Message = PlayerNames[w.Owner] + "：このターン、もう1回チャージできる" });
                     }
                     break;
                 case EffectKind.UntapEnergy:
@@ -522,35 +1187,38 @@ namespace EnergyCharge.Core
                         foreach (var en in list)
                         {
                             en.Tapped = false;
-                            Emit(new GameEvent { Type = EventType.EnergyUntapped, Player = owner, CardId = en.Id, DefId = en.Def.Id });
+                            Emit(new GameEvent { Type = EventType.EnergyUntapped, Player = w.Owner, CardId = en.Id, DefId = en.Def.Id });
                         }
-                        Emit(new GameEvent { Type = EventType.TriggerResolved, Player = owner, SourceId = sourceId, Message = PlayerNames[owner] + "：エネルギーを" + list.Count + "枚アンタップ" });
+                        Emit(new GameEvent { Type = EventType.TriggerResolved, Player = w.Owner, SourceId = w.SourceId, Message = PlayerNames[w.Owner] + "：エネルギーを" + list.Count + "枚アンタップ" });
                     }
                     break;
                 case EffectKind.Drain:
-                    // v0.8 吸命: 相手プレイヤーに X ダメージ → 自分が X 回復 → 状態チェック（DoPlay が効果ごとに行う）
-                    DamagePlayer(opp.Index, e.Amount, owner);
-                    HealPlayer(owner, e.Amount);
+                    DamagePlayer(opp.Index, e.Amount, w.Owner, EffectOrigin.Card);
+                    HealPlayer(w.Owner, e.Amount);
                     break;
                 case EffectKind.Discard:
-                    // v0.8 手札破壊: 相手の手札をランダムに X 枚捨てさせる（乱数は GameState.RngState）
+                    if (e.DiscardMode == DiscardMode.OpponentChoice)
+                    {
+                        if (opp.Hand.Count == 0)
+                        {
+                            Emit(new GameEvent { Type = EventType.EffectFizzled, Player = w.Owner, SourceId = w.SourceId, Message = PlayerNames[opp.Index] + "の手札がないため不発" });
+                            break;
+                        }
+                        State.Pending = new PendingChoice { Kind = PendingChoiceKind.DiscardChoice, Player = opp.Index, DiscardCount = e.Amount, DiscardSourceId = w.SourceId, DiscardSourceDefId = w.Def.Id };
+                        Emit(new GameEvent { Type = EventType.PendingChoiceRequired, Player = opp.Index, Value = (int)PendingChoiceKind.DiscardChoice, Message = PlayerNames[opp.Index] + "：捨てるカードを選んでください" });
+                        return false;
+                    }
                     for (int i = 0; i < e.Amount; i++)
                     {
                         if (opp.Hand.Count == 0)
                         {
-                            // 1 枚も捨てられなかったときだけ「不発」。X=2 で 1 枚捨てた後に尽きたときは「これ以上捨てる手札がない」
-                            Emit(new GameEvent { Type = EventType.EffectFizzled, Player = owner, SourceId = sourceId,
+                            Emit(new GameEvent { Type = EventType.EffectFizzled, Player = w.Owner, SourceId = w.SourceId,
                                 Message = i == 0 ? PlayerNames[opp.Index] + "の手札がないため不発"
                                                  : PlayerNames[opp.Index] + "にはこれ以上捨てる手札がない（" + i + "枚捨てた）" });
                             break;
                         }
                         int idx = State.NextRandom(opp.Hand.Count);
-                        var dc = opp.Hand[idx];
-                        opp.Hand.RemoveAt(idx);
-                        dc.Zone = Zone.Graveyard;
-                        opp.Graveyard.Add(dc);
-                        Emit(new GameEvent { Type = EventType.CardDiscarded, Player = opp.Index, CardId = dc.Id, DefId = dc.Def.Id, SourceId = sourceId,
-                            Message = PlayerNames[opp.Index] + "：" + dc.Def.Name + "を捨てさせられた" });
+                        DiscardFromHand(opp, opp.Hand[idx], w.SourceId, true);
                     }
                     break;
                 case EffectKind.Summon:
@@ -558,14 +1226,288 @@ namespace EnergyCharge.Core
                         var tok = CardDatabase.Get(e.TokenId);
                         for (int i = 0; i < e.Amount; i++)
                         {
-                            if (me.Battle.Count >= Rules.BoardLimit) break;
-                            var c = new CardInstance { Id = State.NextInstanceId++, Def = tok, Owner = owner, Zone = Zone.Battle, Sick = true, EnterOrder = ++State.EnterCounter };
+                            var c = new CardInstance { Id = State.NextInstanceId++, Def = tok, Owner = w.Owner, Zone = Zone.Battle, Sick = true, EnterOrder = ++State.EnterCounter };
                             me.Battle.Add(c);
-                            Emit(new GameEvent { Type = EventType.TokenSummoned, Player = owner, CardId = c.Id, DefId = tok.Id, Value = c.Atk, Value2 = c.Health, Extra = c.MaxHp });
+                            Emit(new GameEvent { Type = EventType.TokenSummoned, Player = w.Owner, CardId = c.Id, DefId = tok.Id, Value = c.Atk, Value2 = c.Health, Extra = c.MaxHp });
+                        }
+                        RefreshFusionBuffs();
+                    }
+                    break;
+                case EffectKind.GenerateResonance:
+                    {
+                        // 頻度制限（カード名＋効果グループ）
+                        string key = (e.EffectGroupId != null ? e.EffectGroupId : w.Def.Id);
+                        if (me.UsedGenKeys.Contains(key))
+                        {
+                            Emit(new GameEvent { Type = EventType.EffectFizzled, Player = w.Owner, SourceId = w.SourceId, Message = w.Def.Name + "の生成はこのターン使用済み" });
+                            break;
+                        }
+                        int remaining = Rules.EffectGenCapPerTurn - me.EffectGenUsedThisTurn;
+                        if (remaining <= 0)
+                        {
+                            // 生成枠 0 の場合は頻度枠も消費しない
+                            Emit(new GameEvent { Type = EventType.EffectFizzled, Player = w.Owner, SourceId = w.SourceId, Message = "効果生成は1ターン合計" + Rules.EffectGenCapPerTurn + "個まで" });
+                            break;
+                        }
+                        if (e.Amount >= 2 && w.PaidAmount < 4)
+                        {
+                            // 2 個生成の不合格：生成節のみ不発、頻度枠は消費する
+                            me.UsedGenKeys.Add(key);
+                            Emit(new GameEvent { Type = EventType.EffectFizzled, Player = w.Owner, SourceId = w.SourceId, Message = "2個生成は実支払い4以上が必要" });
+                            break;
+                        }
+                        int gen = Math.Min(e.Amount, remaining);
+                        me.UsedGenKeys.Add(key);
+                        me.EffectGenUsedThisTurn += gen;
+                        var genColor = GenColorFor(w, e);
+                        if (genColor == CardColor.Neutral) break;
+                        if (!GenerateResonance(w.Owner, genColor, gen)) return false;
+                    }
+                    break;
+                case EffectKind.SelfDamage:
+                    DamagePlayer(w.Owner, e.Amount, w.Owner, EffectOrigin.Card);
+                    break;
+                case EffectKind.DiscardSelf:
+                    {
+                        lastDiscardSucceeded = false;
+                        for (int i = 0; i < e.Amount; i++)
+                        {
+                            var dc = ChooseOwnDiscard(w);
+                            if (dc == null) break;
+                            DiscardFromHand(me, dc, w.SourceId, false);
+                            lastDiscardSucceeded = true;
                         }
                     }
                     break;
+                case EffectKind.PutHandToDeckBottom:
+                    {
+                        lastDiscardSucceeded = false;
+                        for (int i = 0; i < e.Amount; i++)
+                        {
+                            var dc = ChooseOwnDiscard(w);
+                            if (dc == null) break;
+                            me.Hand.Remove(dc);
+                            dc.Revealed = false;
+                            dc.Zone = Zone.Deck;
+                            me.Deck.Add(dc);
+                            Emit(new GameEvent { Type = EventType.CardToDeckBottom, Player = w.Owner, CardId = dc.Id, DefId = dc.Def.Id, Message = PlayerNames[w.Owner] + "：" + dc.Def.Name + "を山札の下に置いた" });
+                            lastDiscardSucceeded = true;
+                        }
+                    }
+                    break;
+                case EffectKind.ExtraAction:
+                    if (targetUnit != null) GrantExtraAction(targetUnit, EffectOrigin.Card);
+                    break;
+                case EffectKind.GrantKeyword:
+                    if (targetUnit != null) GrantKeyword(targetUnit, e.GrantedKeyword);
+                    break;
+                case EffectKind.DelayUnit:
+                    if (targetUnit != null) ApplyDelay(targetUnit);
+                    break;
+                case EffectKind.RevealHand:
+                    RevealOpponentHand(w.Owner, e.Amount);
+                    break;
+                case EffectKind.ReviveToHand:
+                    if (chosen.Kind == TargetKind.Unit)
+                    {
+                        var g = FindIn(me.Graveyard, chosen.UnitId);
+                        if (g != null) ReviveToHand(me, g, 0);
+                    }
+                    break;
             }
+            return ApplySecondary(w, e);
+        }
+
+        bool ApplySecondary(WorkItem w, EffectSpec e)
+        {
+            if (!e.IsTargeted2) return true;
+            var sub = e.Clone();
+            sub.Kind = e.Kind2; sub.Amount = e.Amount2nd; sub.Amount2 = e.Amount2nd2; sub.Target = e.Target2;
+            sub.Target2 = TargetRule.None; sub.ResonanceConsume = 0; sub.ConsumeOptional = false;
+            var w2 = new WorkItem { Owner = w.Owner, SourceId = w.SourceId, Def = w.Def, Target = w.Target2, PaidAmount = w.PaidAmount, Action = w.Action };
+            return ResolveEffect(w2, sub);
+        }
+
+        void ApplyUnitEffect(WorkItem w, EffectSpec e, CardInstance u)
+        {
+            switch (e.Kind)
+            {
+                case EffectKind.Buff: BuffUnit(u, e.Amount, e.Amount2, e.Duration, EffectOrigin.Card); break;
+                case EffectKind.ExtraAction: GrantExtraAction(u, EffectOrigin.Card); break;
+                case EffectKind.GrantKeyword: GrantKeyword(u, e.GrantedKeyword); break;
+                case EffectKind.Damage: DamageUnit(u, e.Amount); break;
+                case EffectKind.Heal: HealUnit(u, e.Amount); break;
+                case EffectKind.DelayUnit: ApplyDelay(u); break;
+                case EffectKind.DestroyAtkLE:
+                case EffectKind.DestroyUnit: u.PendingDestroy = true; break;
+                case EffectKind.Bounce: Bounce(u); break;
+            }
+        }
+
+        List<Target> ResolveMultiTargets(WorkItem w, EffectSpec e)
+        {
+            var valid = new List<Target>();
+            CollectTargets(w.Owner, e, w.SourceId, valid);
+            var result = new List<Target>();
+            var chosenList = w.Targets;
+            if (chosenList != null)
+            {
+                foreach (var t in chosenList)
+                {
+                    foreach (var v in valid)
+                        if (v.SameAs(t) && result.Count < e.Amount2) { result.Add(t); break; }
+                }
+            }
+            if (result.Count == 0)
+            {
+                foreach (var v in valid)
+                {
+                    if (result.Count >= e.Amount2) break;
+                    result.Add(v);
+                }
+            }
+            return result;
+        }
+
+        static bool IsHostile(EffectSpec e)
+        {
+            switch (e.Kind)
+            {
+                case EffectKind.Damage:
+                case EffectKind.DestroyAtkLE:
+                case EffectKind.DestroyUnit:
+                case EffectKind.Bounce:
+                case EffectKind.DelayUnit:
+                    return true;
+                case EffectKind.Buff:
+                    return e.Amount < 0 || e.Amount2 < 0;
+                default:
+                    return false;
+            }
+        }
+
+        CardColor GenColorFor(WorkItem w, EffectSpec e)
+        {
+            var choices = GenColorChoices(w.Def);
+            if (choices.Count == 0) return CardColor.Neutral;
+            if (w.Action.ColorChoice >= 0 && choices.Contains((CardColor)w.Action.ColorChoice))
+                return (CardColor)w.Action.ColorChoice;
+            return choices[0];
+        }
+
+        CardInstance ChooseOwnDiscard(WorkItem w)
+        {
+            var me = State.Players[w.Owner];
+            if (me.Hand.Count == 0) return null;
+            if (w.Action.DiscardId > 0)
+            {
+                var c = FindIn(me.Hand, w.Action.DiscardId);
+                if (c != null) return c;
+            }
+            CardInstance best = null;
+            foreach (var c in me.Hand)
+                if (best == null || c.Def.Cost < best.Def.Cost || (c.Def.Cost == best.Def.Cost && c.Id < best.Id)) best = c;
+            return best;
+        }
+
+        void DiscardFromHand(PlayerState p, CardInstance dc, int sourceId, bool forced)
+        {
+            p.Hand.Remove(dc);
+            dc.Revealed = false;
+            dc.Zone = Zone.Graveyard;
+            p.Graveyard.Add(dc);
+            Emit(new GameEvent { Type = EventType.CardDiscarded, Player = p.Index, CardId = dc.Id, DefId = dc.Def.Id, SourceId = sourceId,
+                Message = PlayerNames[p.Index] + "：" + dc.Def.Name + (forced ? "を捨てさせられた" : "を捨てた") });
+        }
+
+        FailReason DoChooseDiscard(GameAction a)
+        {
+            var s = State;
+            var p = s.Players[a.Player];
+            var dc = FindIn(p.Hand, a.DiscardId);
+            if (dc == null) return FailReason.InvalidTarget;
+            int sourceId = s.Pending.DiscardSourceId;
+            s.Pending.DiscardCount--;
+            DiscardFromHand(p, dc, sourceId, true);
+            if (s.Pending.DiscardCount <= 0 || p.Hand.Count == 0)
+            {
+                s.Pending = new PendingChoice();
+                ProcessWork();
+            }
+            return FailReason.None;
+        }
+
+        void RevealOpponentHand(int player, int amount)
+        {
+            var opp = State.Opponent(player);
+            for (int i = 0; i < amount; i++)
+            {
+                var hidden = new List<CardInstance>();
+                foreach (var c in opp.Hand) if (!c.Revealed) hidden.Add(c);
+                if (hidden.Count == 0) break;
+                var pick = hidden[State.NextRandom(hidden.Count)];
+                pick.Revealed = true;
+                Emit(new GameEvent { Type = EventType.HandRevealed, Player = opp.Index, CardId = pick.Id, DefId = pick.Def.Id, Message = PlayerNames[opp.Index] + "の手札「" + pick.Def.Name + "」が公開された" });
+            }
+        }
+
+        void ReviveToHand(PlayerState p, CardInstance g, int costReduction)
+        {
+            p.Graveyard.Remove(g);
+            g.ResetBattleState();
+            g.Zone = Zone.Hand;
+            g.CostReductionThisTurn += costReduction;
+            p.Hand.Add(g);
+            Emit(new GameEvent { Type = EventType.CardReturnedToHand, Player = p.Index, CardId = g.Id, DefId = g.Def.Id, Message = PlayerNames[p.Index] + "：" + g.Def.Name + "を手札に戻した" });
+        }
+
+        void GrantKeyword(CardInstance u, Keyword k)
+        {
+            if (u == null) return;
+            if ((k & Keyword.Protection) != 0) u.GrantedProtection = true;
+            if ((k & Keyword.Stealth) != 0) u.GrantedStealth = true;
+            if ((k & Keyword.Evasion) != 0) u.EvasionCharges++;
+            if ((k & Keyword.Delay) != 0) ApplyDelay(u);
+            Emit(new GameEvent { Type = EventType.KeywordGranted, Player = u.Owner, CardId = u.Id, DefId = u.Def.Id, Value = (int)k, Message = u.Def.Name + "に" + Rules.KeywordNames(k) + "を与えた" });
+        }
+
+        void GrantReduction(CardInstance u, int amount)
+        {
+            if (u == null) return;
+            u.GrantedReduction = Math.Max(u.GrantedReduction, amount);
+            Emit(new GameEvent { Type = EventType.KeywordGranted, Player = u.Owner, CardId = u.Id, DefId = u.Def.Id, Value = (int)Keyword.Sturdy, Amount = amount, Message = u.Def.Name + "に軽減" + amount + "を与えた" });
+        }
+
+        bool GrantExtraAction(CardInstance u, EffectOrigin origin)
+        {
+            if (u == null) return false;
+            if (u.ExtraActionUsed) return false;
+            var p = State.Players[u.Owner];
+            if (origin == EffectOrigin.Reaction)
+            {
+                if (p.ReactionExtraActionsUsed >= Rules.ReactionExtraActionCap) return false;
+                p.ReactionExtraActionsUsed++;
+            }
+            u.ExtraActionUsed = true;
+            u.Tapped = false;
+            Emit(new GameEvent { Type = EventType.ExtraActionGranted, Player = u.Owner, CardId = u.Id, DefId = u.Def.Id, Message = u.Def.Name + "は追加行動できる" });
+            return true;
+        }
+
+        void ApplyDelay(CardInstance u)
+        {
+            if (u == null) return;
+            int nextTurn = State.TurnNumber + 1;
+            int streak = (u.LastDelayTurn == State.TurnNumber - 1) ? u.DelayStreak + 1 : 1;
+            if (streak > Rules.DelayStreakCap)
+            {
+                Emit(new GameEvent { Type = EventType.EffectFizzled, Player = u.Owner, CardId = u.Id, DefId = u.Def.Id, Message = u.Def.Name + "への遅延は連続" + Rules.DelayStreakCap + "ターンまで" });
+                return;
+            }
+            u.DelayStreak = streak;
+            u.LastDelayTurn = State.TurnNumber;
+            u.DelayedUntilTurn = nextTurn;
+            Emit(new GameEvent { Type = EventType.KeywordGranted, Player = u.Owner, CardId = u.Id, DefId = u.Def.Id, Value = (int)Keyword.Delay, Message = u.Def.Name + "に遅延を与えた" });
         }
 
         bool TargetStillValid(int owner, int sourceId, EffectSpec e, Target t)
@@ -593,45 +1535,401 @@ namespace EnergyCharge.Core
             return l;
         }
 
-        void DamageUnit(CardInstance u, int amount)
+        // ------------------------------------------------------------------ 反応解決
+
+        List<Target> SlotTargets(GameAction a, int slotIndex, bool linked)
         {
-            if (u == null || amount <= 0) return;
-            if (u.Has(Keyword.Sturdy))
+            if (slotIndex == 0)
             {
-                // v0.8 堅牢: 受けるダメージを毎回 1 減らす（0 未満にはしない）。0 になっても DamageReduced は出す
-                Emit(new GameEvent { Type = EventType.DamageReduced, Player = u.Owner, CardId = u.Id, DefId = u.Def.Id, Amount = 1, Value = u.Health, Extra = u.MaxHp,
-                    Message = u.Def.Name + "は堅牢でダメージを1軽減" });
-                amount -= 1;
-                if (amount <= 0) return;
+                var l = linked ? a.LinkedTargets : a.Targets;
+                return l != null ? new List<Target>(l) : new List<Target>();
+            }
+            if (a.Targets2 != null && a.Targets2.Count > 0) return new List<Target>(a.Targets2);
+            var single = new List<Target>();
+            if (!a.Target2.IsNone) single.Add(a.Target2);
+            return single;
+        }
+
+        /// <summary>反応を解決する（単独・連動共通）。残響消費→効果解決→死亡判定→誘発→融合度上昇の順。</summary>
+        void DoReact(int player, CardColor a, CardColor b, GameAction act, bool linked, CardColor cardColor)
+        {
+            var r = Reactions.Get(a, b);
+            if (r == null) return;
+            var p = State.Players[player];
+            // 残響消費（宣言時の対象存在確認は Check 済み）
+            if (linked)
+            {
+                var other = cardColor == a ? b : a;
+                ConsumeResonance(player, 1, (int)other);
+            }
+            else
+            {
+                ConsumeResonance(player, 1, (int)a);
+                ConsumeResonance(player, 1, (int)b);
+            }
+            Emit(new GameEvent { Type = EventType.ReactionDeclared, Player = player, DefId = r.Id, Value = (int)a, Value2 = (int)b,
+                Message = PlayerNames[player] + "：反応「" + r.Name + "」を発動" });
+            chainCount = 0;
+            lastDiscardSucceeded = false;
+            lastDamageDealtTotal = 0;
+
+            // スロット対象の確定（無効な対象は選び直す）
+            var slotTargets = new List<Target>[r.Slots.Count];
+            bool mainFailed = false;
+            for (int i = 0; i < r.Slots.Count; i++)
+            {
+                var chosen = SlotTargets(act, i, linked);
+                var valid = GetValidReactionTargets(player, r, i, i > 0 ? slotTargets[0] : null);
+                var resolved = new List<Target>();
+                foreach (var t in chosen)
+                {
+                    foreach (var v in valid)
+                        if (v.SameAs(t) && resolved.Count < r.Slots[i].Max && !ContainsTarget(resolved, t)) { resolved.Add(t); break; }
+                }
+                if (resolved.Count == 0 && valid.Count > 0 && r.Slots[i].Main)
+                {
+                    // 選び直し（決定的に先頭から）
+                    foreach (var v in valid)
+                    {
+                        if (resolved.Count >= r.Slots[i].Max) break;
+                        resolved.Add(v);
+                    }
+                }
+                slotTargets[i] = resolved;
+                if (r.Slots[i].Main && resolved.Count == 0) mainFailed = true;
+            }
+            if (r.RequiresEnemyUnit && State.Opponent(player).Battle.Count == 0) mainFailed = true;
+            if (r.RequiresHand && p.Hand.Count == 0) mainFailed = true;
+
+            foreach (var step in r.Steps)
+            {
+                if (State.IsOver) break;
+                if (mainFailed && !step.Independent) continue;
+                if (step.RequiresDiscard && !lastDiscardSucceeded) continue;
+                ResolveReactionStep(player, r, step, slotTargets, act);
+                StateCheck();
+            }
+            Emit(new GameEvent { Type = EventType.ReactionResolved, Player = player, DefId = r.Id, Value = State.FusionGauge,
+                Message = "反応「" + r.Name + "」が解決した" });
+            ProcessTriggers();
+            if (State.IsOver) return;
+            // 融合度上昇（各プレイヤー 1 ターン最大 +1）
+            if (!p.FusionRoseThisTurn && State.FusionGauge < State.Config.MaxFusionGauge)
+            {
+                p.FusionRoseThisTurn = true;
+                var before = State.Stage;
+                State.FusionGauge++;
+                if (State.FusionGauge == 12) State.SingularityFromTurn = State.TurnNumber + 4;
+                if (State.Stage != before)
+                {
+                    Emit(new GameEvent { Type = EventType.FusionStageChanged, Value = (int)State.Stage, Value2 = State.FusionGauge,
+                        Message = "境界融合が「" + StageName(State.Stage) + "」に到達した" });
+                    RefreshFusionBuffs();
+                }
+            }
+            // 反応解決時トリガー
+            foreach (var u in new List<CardInstance>(p.Battle))
+                foreach (var e in u.Def.Effects)
+                    if (e.Trigger == Trigger.OnReactionResolved)
+                    {
+                        EnqueueTrigger(player, u.Id, u.Def, Trigger.OnReactionResolved);
+                        break;
+                    }
+            ProcessTriggers();
+        }
+
+        static bool ContainsTarget(List<Target> list, Target t)
+        {
+            foreach (var x in list) if (x.SameAs(t)) return true;
+            return false;
+        }
+
+        static string StageName(FusionStage s)
+        {
+            switch (s)
+            {
+                case FusionStage.Contact: return "接触";
+                case FusionStage.Crossing: return "交錯";
+                case FusionStage.Fusion: return "融合";
+                case FusionStage.Singularity: return "特異点";
+                default: return "無";
+            }
+        }
+
+        void ResolveReactionStep(int player, ReactionDefinition r, ReactionStep step, List<Target>[] slotTargets, GameAction act)
+        {
+            var p = State.Players[player];
+            var opp = State.Opponent(player);
+            var targets = step.Slot >= 0 && step.Slot < slotTargets.Length ? slotTargets[step.Slot] : new List<Target>();
+            switch (step.Kind)
+            {
+                case ReactionStepKind.Damage:
+                    foreach (var t in targets)
+                    {
+                        var u = State.FindOnBattle(t.UnitId);
+                        if (u != null) DamageUnit(u, step.Amount);
+                    }
+                    break;
+                case ReactionStepKind.DamageAllEnemy:
+                    {
+                        int total = 0;
+                        foreach (var u in new List<CardInstance>(opp.Battle)) total += DamageUnit(u, step.Amount);
+                        lastDamageDealtTotal = total;
+                    }
+                    break;
+                case ReactionStepKind.HealUnit:
+                    {
+                        int amount = step.HealByDamageDealt ? Math.Min(step.Amount, lastDamageDealtTotal) : step.Amount;
+                        foreach (var t in targets)
+                        {
+                            var u = State.FindOnBattle(t.UnitId);
+                            if (u != null) HealUnit(u, amount);
+                        }
+                    }
+                    break;
+                case ReactionStepKind.Buff:
+                    foreach (var t in targets)
+                    {
+                        var u = State.FindOnBattle(t.UnitId);
+                        if (u != null) BuffUnitReaction(u, step.Amount, step.Amount2);
+                    }
+                    break;
+                case ReactionStepKind.Debuff:
+                    foreach (var t in targets)
+                    {
+                        var u = State.FindOnBattle(t.UnitId);
+                        if (u != null) BuffUnit(u, -step.Amount, -step.Amount2, DurationKind.UntilTurnEnd, EffectOrigin.Reaction);
+                    }
+                    break;
+                case ReactionStepKind.Draw:
+                    for (int i = 0; i < step.Amount; i++)
+                        if (!DrawCard(player, true)) break;
+                    break;
+                case ReactionStepKind.DiscardSelf:
+                    {
+                        lastDiscardSucceeded = false;
+                        for (int i = 0; i < step.Amount; i++)
+                        {
+                            CardInstance dc = null;
+                            if (act.DiscardId > 0) dc = FindIn(p.Hand, act.DiscardId);
+                            if (dc == null)
+                            {
+                                foreach (var c in p.Hand)
+                                    if (dc == null || c.Def.Cost < dc.Def.Cost || (c.Def.Cost == dc.Def.Cost && c.Id < dc.Id)) dc = c;
+                            }
+                            if (dc == null) break;
+                            DiscardFromHand(p, dc, 0, false);
+                            lastDiscardSucceeded = true;
+                        }
+                    }
+                    break;
+                case ReactionStepKind.PutHandToDeckBottom:
+                    {
+                        lastDiscardSucceeded = false;
+                        for (int i = 0; i < step.Amount; i++)
+                        {
+                            CardInstance dc = null;
+                            if (act.DiscardId > 0) dc = FindIn(p.Hand, act.DiscardId);
+                            if (dc == null)
+                            {
+                                foreach (var c in p.Hand)
+                                    if (dc == null || c.Def.Cost < dc.Def.Cost || (c.Def.Cost == dc.Def.Cost && c.Id < dc.Id)) dc = c;
+                            }
+                            if (dc == null) break;
+                            p.Hand.Remove(dc);
+                            dc.Revealed = false;
+                            dc.Zone = Zone.Deck;
+                            p.Deck.Add(dc);
+                            Emit(new GameEvent { Type = EventType.CardToDeckBottom, Player = player, CardId = dc.Id, DefId = dc.Def.Id, Message = PlayerNames[player] + "：" + dc.Def.Name + "を山札の下に置いた" });
+                            lastDiscardSucceeded = true;
+                        }
+                    }
+                    break;
+                case ReactionStepKind.ExtraAction:
+                    foreach (var t in targets)
+                    {
+                        var u = State.FindOnBattle(t.UnitId);
+                        if (u != null) GrantExtraAction(u, EffectOrigin.Reaction);
+                    }
+                    break;
+                case ReactionStepKind.GrantProtection:
+                    foreach (var t in targets) { var u = State.FindOnBattle(t.UnitId); if (u != null) GrantKeyword(u, Keyword.Protection); }
+                    break;
+                case ReactionStepKind.GrantEvasion:
+                    foreach (var t in targets) { var u = State.FindOnBattle(t.UnitId); if (u != null) GrantKeyword(u, Keyword.Evasion); }
+                    break;
+                case ReactionStepKind.GrantStealth:
+                    foreach (var t in targets) { var u = State.FindOnBattle(t.UnitId); if (u != null) GrantKeyword(u, Keyword.Stealth); }
+                    break;
+                case ReactionStepKind.GrantReduction:
+                    foreach (var t in targets) { var u = State.FindOnBattle(t.UnitId); if (u != null) GrantReduction(u, step.Amount); }
+                    break;
+                case ReactionStepKind.Delay:
+                    foreach (var t in targets) { var u = State.FindOnBattle(t.UnitId); if (u != null) ApplyDelay(u); }
+                    break;
+                case ReactionStepKind.RevealHand:
+                    RevealOpponentHand(player, step.Amount);
+                    break;
+                case ReactionStepKind.SelfDamage:
+                    DamagePlayer(player, step.Amount, player, EffectOrigin.Reaction);
+                    break;
+                case ReactionStepKind.DeathWatchDraw:
+                    foreach (var t in targets) { var u = State.FindOnBattle(t.UnitId); if (u != null) u.DeathWatchDraw = true; }
+                    break;
+                case ReactionStepKind.AttackPlayerBonus:
+                    foreach (var t in targets) { var u = State.FindOnBattle(t.UnitId); if (u != null) u.AttackPlayerBonus += step.Amount; }
+                    break;
+                case ReactionStepKind.ReviveToHand:
+                    if (p.ReactionReviveUsed >= Rules.ReactionReviveCap) break;
+                    foreach (var t in targets)
+                    {
+                        var g = FindIn(p.Graveyard, t.UnitId);
+                        if (g != null) { ReviveToHand(p, g, step.Amount); p.ReactionReviveUsed++; }
+                    }
+                    break;
+            }
+        }
+
+        /// <summary>反応由来の強化（総量上限 +6/+6・同一ユニット +4/+4 で部分解決）。</summary>
+        void BuffUnitReaction(CardInstance u, int atk, int hp)
+        {
+            var p = State.Players[u.Owner];
+            int a = atk, h = hp;
+            if (a > 0)
+            {
+                a = Math.Min(a, Rules.ReactionBuffCapTotal - p.ReactionBuffAtkUsed);
+                a = Math.Min(a, Rules.ReactionBuffCapPerUnit - u.ReactionAtkBuff);
+                if (a < 0) a = 0;
+            }
+            if (h > 0)
+            {
+                h = Math.Min(h, Rules.ReactionBuffCapTotal - p.ReactionBuffHpUsed);
+                h = Math.Min(h, Rules.ReactionBuffCapPerUnit - u.ReactionHpBuff);
+                if (h < 0) h = 0;
+            }
+            if (a == 0 && h == 0) return;
+            if (a > 0) { p.ReactionBuffAtkUsed += a; u.ReactionAtkBuff += a; }
+            if (h > 0) { p.ReactionBuffHpUsed += h; u.ReactionHpBuff += h; }
+            BuffUnit(u, a, h, DurationKind.UntilTurnEnd, EffectOrigin.Reaction);
+        }
+
+        // ------------------------------------------------------------------ 戦闘・ダメージ
+
+        void DoAttack(int player, int attackerId, Target t)
+        {
+            var me = State.Players[player];
+            var opp = State.Opponent(player);
+            var a = FindIn(me.Battle, attackerId);
+            a.ActionsUsed++;
+            a.Tapped = a.ActionsUsed >= (a.ExtraActionUsed ? 2 : 1);
+            Emit(new GameEvent { Type = EventType.Attack, Player = player, SourceId = a.Id, DefId = a.Def.Id, Target = t,
+                Message = PlayerNames[player] + "：" + a.Def.Name + "で" + TargetName(t) + "を攻撃" });
+
+            chainCount = 0;
+            // 攻撃時トリガー（ダメージ解決の前）
+            foreach (var e in a.Def.Effects)
+                if (e.Trigger == Trigger.OnAttack)
+                {
+                    EnqueueTrigger(player, a.Id, a.Def, Trigger.OnAttack);
+                    break;
+                }
+            ProcessTriggers();
+            if (State.IsOver) return;
+            a = FindIn(me.Battle, attackerId);
+            if (a == null) return; // 攻撃時効果で場を離れた
+
+            int atk = a.Atk;
+            if (t.Kind == TargetKind.Player)
+            {
+                int bonus = Math.Min(a.AttackPlayerBonus, Math.Max(0, Rules.ReactionDirectDamageCap - me.ReactionDirectDamageUsed));
+                int dealt = DamagePlayer(opp.Index, atk + bonus, player, EffectOrigin.Card);
+                if (bonus > 0) me.ReactionDirectDamageUsed += Math.Min(bonus, dealt);
+                if (a.Has(Keyword.Lifesteal) && dealt > 0) HealPlayer(player, dealt);
+            }
+            else
+            {
+                var d = FindIn(opp.Battle, t.UnitId);
+                if (d == null) { StateCheck(); ProcessTriggers(); return; }
+                int healthBefore = d.Health;
+                int datk = d.Atk;
+                int dealtToDef = DamageUnit(d, atk);
+                int dealtToAtk = DamageUnit(a, datk);
+                if (a.Has(Keyword.Pierce))
+                {
+                    int excess = dealtToDef - healthBefore;
+                    if (excess > 0) DamagePlayer(opp.Index, excess, player, EffectOrigin.Card);
+                }
+                if (a.Has(Keyword.Lifesteal) && dealtToDef > 0) HealPlayer(player, dealtToDef);
+                if (d.Has(Keyword.Lifesteal) && dealtToAtk > 0) HealPlayer(opp.Index, dealtToAtk);
+            }
+            StateCheck();
+            ProcessTriggers();
+        }
+
+        /// <summary>ユニットへダメージを与える。戻り値は実際に与えたダメージ（回避・軽減の適用後）。</summary>
+        int DamageUnit(CardInstance u, int amount)
+        {
+            if (u == null || amount <= 0) return 0;
+            if (u.EvasionCharges > 0)
+            {
+                u.EvasionCharges--;
+                Emit(new GameEvent { Type = EventType.DamageEvaded, Player = u.Owner, CardId = u.Id, DefId = u.Def.Id, Message = u.Def.Name + "は回避でダメージを無効化した" });
+                return 0;
+            }
+            int red = u.Reduction;
+            if (red > 0)
+            {
+                Emit(new GameEvent { Type = EventType.DamageReduced, Player = u.Owner, CardId = u.Id, DefId = u.Def.Id, Amount = Math.Min(red, amount), Value = u.Health, Extra = u.MaxHp,
+                    Message = u.Def.Name + "は軽減" + red + "でダメージを軽減" });
+                amount -= red;
+                if (amount <= 0) return 0;
             }
             u.Damage += amount;
             Emit(new GameEvent { Type = EventType.UnitDamaged, Player = u.Owner, CardId = u.Id, DefId = u.Def.Id, Amount = amount, Value = u.Health, Extra = u.MaxHp });
+            return amount;
         }
 
-        void DamagePlayer(int p, int amount, int source)
+        int DamagePlayer(int p, int amount, int source, EffectOrigin origin)
         {
-            if (amount <= 0) return;
+            if (amount <= 0) return 0;
             var ps = State.Players[p];
             ps.Life -= amount;
             if (source >= 0 && source != p) State.Players[source].DamageDealt += amount;
             Emit(new GameEvent { Type = EventType.PlayerDamaged, Player = p, Amount = amount, Value = ps.Life,
                 Message = PlayerNames[p] + "に" + amount + "ダメージ（ライフ " + Math.Max(0, ps.Life) + "）" });
+            return amount;
         }
 
         void HealPlayer(int p, int amount)
         {
+            if (amount <= 0) return;
             var ps = State.Players[p];
-            int before = ps.Life;
-            ps.Life = Math.Min(Rules.MaxLife, ps.Life + amount);
-            int healed = ps.Life - before;
-            Emit(new GameEvent { Type = EventType.PlayerHealed, Player = p, Amount = healed, Value = ps.Life,
-                Message = PlayerNames[p] + "のライフが" + healed + "回復（ライフ " + ps.Life + "）" });
+            ps.Life += amount; // ライフ上限は設けない
+            Emit(new GameEvent { Type = EventType.PlayerHealed, Player = p, Amount = amount, Value = ps.Life,
+                Message = PlayerNames[p] + "のライフが" + amount + "回復（ライフ " + ps.Life + "）" });
         }
 
-        void BuffUnit(CardInstance u, int atk, int hp)
+        void HealUnit(CardInstance u, int amount)
+        {
+            if (u == null || amount <= 0) return;
+            int healed = Math.Min(amount, u.Damage);
+            if (healed <= 0) return;
+            u.Damage -= healed;
+            Emit(new GameEvent { Type = EventType.UnitHealed, Player = u.Owner, CardId = u.Id, DefId = u.Def.Id, Amount = healed, Value = u.Health, Extra = u.MaxHp,
+                Message = u.Def.Name + "が" + healed + "回復" });
+        }
+
+        void BuffUnit(CardInstance u, int atk, int hp, DurationKind duration, EffectOrigin origin)
         {
             if (u == null) return;
-            u.AtkBuff += atk; u.HpBuff += hp;
+            if (duration == DurationKind.Permanent)
+            {
+                u.AtkBuff += atk; u.HpBuff += hp;
+            }
+            else
+            {
+                u.Buffs.Add(new BuffEntry { Atk = atk, Hp = hp, Duration = duration, Origin = origin, ExpiresAtTurn = State.TurnNumber + 2 });
+            }
             Emit(new GameEvent { Type = EventType.UnitBuffed, Player = u.Owner, CardId = u.Id, DefId = u.Def.Id, Amount = atk, Value = u.Atk, Value2 = u.Health, Extra = u.MaxHp });
         }
 
@@ -647,39 +1945,189 @@ namespace EnergyCharge.Core
                 Emit(new GameEvent { Type = EventType.UnitBounced, Player = u.Owner, CardId = u.Id, DefId = u.Def.Id, Value = 0, Message = u.Def.Name + "は手札に戻り消滅した" });
                 return;
             }
-            if (owner.Hand.Count >= Rules.HandLimit)
-            {
-                u.Zone = Zone.Graveyard;
-                owner.Graveyard.Add(u);
-                Emit(new GameEvent { Type = EventType.UnitBounced, Player = u.Owner, CardId = u.Id, DefId = u.Def.Id, Value = 2, Message = u.Def.Name + "は手札があふれて墓地へ" });
-                return;
-            }
             u.Zone = Zone.Hand;
             owner.Hand.Add(u);
             Emit(new GameEvent { Type = EventType.UnitBounced, Player = u.Owner, CardId = u.Id, DefId = u.Def.Id, Value = 1, Message = u.Def.Name + "は手札に戻った" });
         }
 
-        void DrawCard(int player, bool emitLog)
+        /// <summary>カードを引く。山札が空なら敗北判定待ちにして false を返す。</summary>
+        bool DrawCard(int player, bool emitLog)
         {
             var p = State.Players[player];
-            if (p.Deck.Count == 0) return;
+            if (p.Deck.Count == 0)
+            {
+                p.DeckOutPending = true;
+                return false;
+            }
             var c = p.Deck[0];
             p.Deck.RemoveAt(0);
-            if (p.Hand.Count >= Rules.HandLimit)
-            {
-                c.Zone = Zone.Graveyard;
-                p.Graveyard.Add(c);
-                Emit(new GameEvent { Type = EventType.HandOverflow, Player = player, CardId = c.Id, DefId = c.Def.Id, Message = PlayerNames[player] + "：手札があふれた（" + c.Def.Name + "は墓地へ）" });
-                return;
-            }
             c.Zone = Zone.Hand;
             p.Hand.Add(c);
             Emit(new GameEvent { Type = EventType.CardDrawn, Player = player, CardId = c.Id, DefId = c.Def.Id });
+            return true;
+        }
+
+        // ------------------------------------------------------------------ ターン進行
+
+        void DoEndTurn()
+        {
+            int p = State.Active;
+            Emit(new GameEvent { Type = EventType.TurnEnded, Player = p });
+            // 終了フェーズ：ターン終了までの修正の消滅 → 死亡判定 → 誘発
+            foreach (var pl in State.Players)
+            {
+                foreach (var u in pl.Battle)
+                {
+                    u.Buffs.RemoveAll(b => b.Duration == DurationKind.UntilTurnEnd);
+                    u.DeathWatchDraw = false;
+                    u.AttackPlayerBonus = 0;
+                }
+                foreach (var c in pl.Hand) c.CostReductionThisTurn = 0;
+            }
+            StateCheck();
+            ProcessTriggers();
+            if (State.IsOver) return;
+            State.Active = 1 - p;
+            BeginTurn();
+        }
+
+        void BeginTurn()
+        {
+            var s = State;
+            s.TurnNumber++;
+            s.ActionsThisTurn = 0;
+            if (s.TurnNumber > Rules.TurnLimit)
+            {
+                EndGame(-1, GameOverReason.TurnLimit);
+                return;
+            }
+            var p = s.ActivePlayer;
+            // 持続効果の解除（次の自ターン開始まで）
+            foreach (var u in p.Battle)
+            {
+                u.Buffs.RemoveAll(b => b.Duration == DurationKind.UntilNextTurnStart);
+                u.GrantedProtection = false;
+                u.GrantedStealth = false;
+                u.EvasionCharges = 0;
+                u.GrantedReduction = 0;
+                if (u.DelayedUntilTurn != s.TurnNumber) u.DelayStreak = 0;
+            }
+            // カウンタのリセット
+            p.ChargesUsed = 0;
+            p.ChargeAllowance = 1;
+            p.EffectGenUsedThisTurn = 0;
+            p.UsedGenKeys.Clear();
+            p.BoostPlacedThisTurn = 0;
+            p.ReactionBuffAtkUsed = 0;
+            p.ReactionBuffHpUsed = 0;
+            p.ReactionExtraActionsUsed = 0;
+            p.ReactionHandInterferenceUsed = 0;
+            p.ReactionReviveUsed = 0;
+            p.ReactionDirectDamageUsed = 0;
+            p.FusionRoseThisTurn = false;
+            p.ContactDiscountUsed = false;
+            Emit(new GameEvent { Type = EventType.ChargeAllowanceChanged, Player = p.Index, Value = 1, Value2 = 0 });
+            foreach (var e in p.Energy) e.Tapped = false;
+            foreach (var u in p.Battle)
+            {
+                u.Tapped = false; u.Sick = false; u.ActionsUsed = 0; u.ExtraActionUsed = false;
+                u.ReactionAtkBuff = 0; u.ReactionHpBuff = 0;
+            }
+            Emit(new GameEvent { Type = EventType.TurnStarted, Player = p.Index, Value = s.TurnNumber, Value2 = s.PlayerTurnOf(p.Index),
+                Message = "―― " + PlayerNames[p.Index] + "のターン（" + s.PlayerTurnOf(p.Index) + "ターン目）――" });
+            Emit(new GameEvent { Type = EventType.Untapped, Player = p.Index });
+
+            // 特異点の決着圧（到達から 2 ラウンド後）
+            if (s.SingularityFromTurn > 0 && s.TurnNumber >= s.SingularityFromTurn)
+            {
+                foreach (var u in p.Battle)
+                    u.Buffs.Add(new BuffEntry { Atk = 1, Hp = 0, Duration = DurationKind.UntilTurnEnd, Origin = EffectOrigin.Stage, StageBuff = true });
+            }
+
+            // ドロー（先攻 1 ターン目はなし）
+            if (s.TurnNumber > 1)
+            {
+                if (!DrawCard(p.Index, true))
+                {
+                    StateCheck();
+                    return;
+                }
+            }
+            // 交錯の選択
+            if (s.Stage >= FusionStage.Crossing && s.Config.FusionPoolIds.Count > 0)
+            {
+                OfferDraft(p.Index);
+                if (s.Pending.Kind == PendingChoiceKind.Draft) return;
+            }
+            // ターン開始時トリガー
+            foreach (var u in new List<CardInstance>(p.Battle))
+                foreach (var e in u.Def.Effects)
+                    if (e.Trigger == Trigger.OnTurnStart)
+                    {
+                        EnqueueTrigger(p.Index, u.Id, u.Def, Trigger.OnTurnStart);
+                        break;
+                    }
+            ProcessTriggers();
+        }
+
+        void OfferDraft(int player)
+        {
+            var pool = State.Config.FusionPoolIds;
+            if (pool.Count == 0) return;
+            var offered = new List<string>();
+            var idxs = new List<int>();
+            for (int i = 0; i < pool.Count; i++) idxs.Add(i);
+            int n = Math.Min(2, pool.Count);
+            for (int i = 0; i < n; i++)
+            {
+                int j = State.NextRandom(idxs.Count);
+                offered.Add(pool[idxs[j]]);
+                idxs.RemoveAt(j);
+            }
+            State.Pending = new PendingChoice { Kind = PendingChoiceKind.Draft, Player = player, OfferedDefIds = offered };
+            Emit(new GameEvent { Type = EventType.DraftOffered, Player = player, Message = PlayerNames[player] + "：交錯の融合カードを選んでください（" + string.Join(" / ", offered.ToArray()) + "）" });
+            Emit(new GameEvent { Type = EventType.PendingChoiceRequired, Player = player, Value = (int)PendingChoiceKind.Draft });
+        }
+
+        FailReason DoChooseDraft(GameAction a)
+        {
+            var s = State;
+            if (a.DraftDefId == null || !s.Pending.OfferedDefIds.Contains(a.DraftDefId)) return FailReason.InvalidTarget;
+            var p = s.Players[a.Player];
+            var c = new CardInstance { Id = s.NextInstanceId++, Def = CardDatabase.Get(a.DraftDefId), Owner = a.Player, Zone = Zone.Hand };
+            p.Hand.Add(c);
+            Emit(new GameEvent { Type = EventType.DraftChosen, Player = a.Player, CardId = c.Id, DefId = c.Def.Id, Message = PlayerNames[a.Player] + "：融合カード「" + c.Def.Name + "」を選んだ" });
+            s.Pending = new PendingChoice();
+            // ターン開始時トリガーの続き
+            foreach (var u in new List<CardInstance>(p.Battle))
+                foreach (var e in u.Def.Effects)
+                    if (e.Trigger == Trigger.OnTurnStart)
+                    {
+                        EnqueueTrigger(a.Player, u.Id, u.Def, Trigger.OnTurnStart);
+                        break;
+                    }
+            ProcessTriggers();
+            return FailReason.None;
+        }
+
+        /// <summary>融合ユニットへの +1/+1（段階「融合」）を貼り直す。</summary>
+        void RefreshFusionBuffs()
+        {
+            bool active = State.Stage >= FusionStage.Fusion;
+            foreach (var pl in State.Players)
+            {
+                foreach (var u in pl.Battle)
+                {
+                    u.Buffs.RemoveAll(b => b.StageBuff && b.Duration == DurationKind.Permanent);
+                    if (active && (u.Def.IsMultiFaction || u.Def.IsFusionCard))
+                        u.Buffs.Add(new BuffEntry { Atk = 1, Hp = 1, Duration = DurationKind.Permanent, Origin = EffectOrigin.Stage, StageBuff = true });
+                }
+            }
         }
 
         // ------------------------------------------------------------------ 状態チェック
 
-        /// <summary>破壊 → ライフ判定 → 破壊時効果をキューへ（仕様 §10）。</summary>
+        /// <summary>死亡判定 → 勝敗判定 → 誘発効果をキューへ。</summary>
         void StateCheck()
         {
             if (State.IsOver) return;
@@ -702,39 +2150,44 @@ namespace EnergyCharge.Core
                 Emit(new GameEvent { Type = EventType.UnitDestroyed, Player = u.Owner, CardId = u.Id, DefId = u.Def.Id, Message = u.Def.Name + "は破壊された" });
             }
 
-            // ライフ判定
-            bool dead0 = State.Players[0].Life <= 0, dead1 = State.Players[1].Life <= 0;
-            if (dead0 && dead1) { EndGame(-1, GameOverReason.Draw); return; }
-            if (dead0) { EndGame(1, GameOverReason.LifeZero); return; }
-            if (dead1) { EndGame(0, GameOverReason.LifeZero); return; }
+            // 勝敗判定（ライフ・山札切れ。同時は引き分け）
+            bool lose0 = State.Players[0].Life <= 0 || State.Players[0].DeckOutPending;
+            bool lose1 = State.Players[1].Life <= 0 || State.Players[1].DeckOutPending;
+            if (lose0 && lose1) { EndGame(-1, GameOverReason.Draw); return; }
+            if (lose0) { EndGame(1, State.Players[0].DeckOutPending ? GameOverReason.DeckOut : GameOverReason.LifeZero); return; }
+            if (lose1) { EndGame(0, State.Players[1].DeckOutPending ? GameOverReason.DeckOut : GameOverReason.LifeZero); return; }
 
+            // 死亡監視（このターン中に死亡したら引く）は同時死亡でも 1 回
+            var watchOwners = new HashSet<int>();
+            foreach (var u in dead)
+            {
+                if (u.DeathWatchDraw) watchOwners.Add(1 - u.Owner);
+                u.DeathWatchDraw = false;
+            }
+            foreach (var owner in watchOwners) DrawCard(owner, true);
+
+            // 破壊時・死亡監視トリガー
             foreach (var u in dead)
             {
                 foreach (var e in u.Def.Effects)
                     if (e.Trigger == Trigger.OnDestroy)
                     {
-                        triggerQueue.Enqueue(new PendingTrigger { Owner = u.Owner, SourceId = u.Id, Def = u.Def });
+                        EnqueueTrigger(u.Owner, u.Id, u.Def, Trigger.OnDestroy);
                         break;
                     }
             }
-        }
-
-        void ProcessTriggers()
-        {
-            while (triggerQueue.Count > 0)
+            if (dead.Count > 0)
             {
-                if (State.IsOver) { triggerQueue.Clear(); return; }
-                var t = triggerQueue.Dequeue();
-                if (++chainCount > Rules.TriggerChainLimit) throw new InvalidOperationException("Trigger chain limit exceeded");
-                Emit(new GameEvent { Type = EventType.TriggerResolved, Player = t.Owner, SourceId = t.SourceId, DefId = t.Def.Id, Message = t.Def.Name + "の破壊時効果" });
-                foreach (var e in t.Def.Effects)
-                {
-                    if (e.Trigger != Trigger.OnDestroy) continue;
-                    if (State.IsOver) break;
-                    ResolveEffect(t.Owner, t.SourceId, t.Def, e, Target.None);
-                    StateCheck();
-                }
+                foreach (var pl in State.Players)
+                    foreach (var u in pl.Battle)
+                        foreach (var e in u.Def.Effects)
+                            if (e.Trigger == Trigger.OnDeathWatch)
+                            {
+                                EnqueueTrigger(u.Owner, u.Id, u.Def, Trigger.OnDeathWatch, dead[0].Id);
+                                break;
+                            }
             }
+            RefreshFusionBuffs();
         }
 
         void EndGame(int winner, GameOverReason reason)
@@ -743,7 +2196,8 @@ namespace EnergyCharge.Core
             State.IsOver = true;
             State.Winner = winner;
             State.OverReason = reason;
-            triggerQueue.Clear();
+            State.TriggerQueue.Clear();
+            workQueue.Clear();
             string msg = winner < 0 ? "引き分け" : PlayerNames[winner] + "の勝利";
             Emit(new GameEvent { Type = EventType.GameOver, Player = winner, Value = (int)reason, Message = "ゲーム終了：" + msg + "（" + ReasonText(reason) + "）" });
         }
@@ -754,7 +2208,7 @@ namespace EnergyCharge.Core
             {
                 case GameOverReason.LifeZero: return "ライフが0になった";
                 case GameOverReason.DeckOut: return "山札切れ";
-                case GameOverReason.Draw: return "同時にライフが0";
+                case GameOverReason.Draw: return "同時に敗北条件を満たした";
                 case GameOverReason.TurnLimit: return "ターン上限";
                 case GameOverReason.Concede: return "降参";
                 default: return "";
