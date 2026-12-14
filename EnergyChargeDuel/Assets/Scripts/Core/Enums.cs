@@ -103,6 +103,10 @@ namespace EnergyCharge.Core
     /// <summary>勢力（仮割り当て。確定仕様ではない。勢力設計フェーズで正式決定する）。値は末尾に追加する。</summary>
     public enum Faction { None = 0, Blaze, Paladin, Abyss, Gaia, Charon, Nomad, Gate }
 
+    /// <summary>レアリティ（将来実装のための器。2026-12-15 ユーザー指定の5段階）。
+    /// 初期値は全カード N。割り当て自体は将来の設計事項であり、ルールには影響しない（表示のみ）。</summary>
+    public enum Rarity { N = 0, R = 1, SR = 2, SSR = 3, UR = 4 }
+
     /// <summary>種族（仮割り当て。確定仕様ではない）。値は末尾に追加する。</summary>
     public enum Race
     {

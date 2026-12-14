@@ -178,6 +178,32 @@ namespace EnergyCharge.Core
             }
         }
 
+        /// <summary>レアリティの表示文字（N/R/SR/SSR/UR）。</summary>
+        public static string RarityLabel(Rarity r)
+        {
+            switch (r)
+            {
+                case Rarity.R: return "R";
+                case Rarity.SR: return "SR";
+                case Rarity.SSR: return "SSR";
+                case Rarity.UR: return "UR";
+                default: return "N";
+            }
+        }
+
+        /// <summary>レアリティの正式名。</summary>
+        public static string RarityName(Rarity r)
+        {
+            switch (r)
+            {
+                case Rarity.R: return "レア";
+                case Rarity.SR: return "スーパーレア";
+                case Rarity.SSR: return "ダブルスーパーレア";
+                case Rarity.UR: return "ウルトラレア";
+                default: return "ノーマル";
+            }
+        }
+
         public static string KeywordNames(Keyword k)
         {
             var sb = new StringBuilder();
