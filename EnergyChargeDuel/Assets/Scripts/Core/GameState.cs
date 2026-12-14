@@ -36,6 +36,11 @@ namespace EnergyCharge.Core
         // MC-20261214-01 で追加
         /// <summary>エネルギーゾーンでの属性状態（チャージ時の選択属性。生成属性とコスト属性で同一）。</summary>
         public CardColor ChargeColor = CardColor.Neutral;
+        /// <summary>実効の属性状態。未設定（Neutral）の単属性カードは主属性として扱う（手組みの状態でも支払い判定が成立する）。</summary>
+        public CardColor EffectiveChargeColor
+        {
+            get { return ChargeColor != CardColor.Neutral || Def == null || Def.IsMultiColor ? ChargeColor : Def.Color; }
+        }
         /// <summary>このターンの行動回数（攻撃・能力起動）。</summary>
         public int ActionsUsed;
         /// <summary>持続修正の台帳（ターン終了まで／次の自ターン開始まで）。</summary>
@@ -184,12 +189,12 @@ namespace EnergyCharge.Core
 
         public int UntappedEnergyOf(CardColor c)
         {
-            int n = 0; foreach (var e in Energy) if (!e.Tapped && e.ChargeColor == c) n++; return n;
+            int n = 0; foreach (var e in Energy) if (!e.Tapped && e.EffectiveChargeColor == c) n++; return n;
         }
 
         public int EnergyOf(CardColor c)
         {
-            int n = 0; foreach (var e in Energy) if (e.ChargeColor == c) n++; return n;
+            int n = 0; foreach (var e in Energy) if (e.EffectiveChargeColor == c) n++; return n;
         }
 
         public PlayerState Clone(Dictionary<int, CardInstance> map)

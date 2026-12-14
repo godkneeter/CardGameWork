@@ -4,7 +4,7 @@ namespace EnergyCharge.Core
 {
     /// <summary>
     /// コスト支払いの判定と、タップするエネルギーの決定（仕様書 2.2・第5章コスト計算パイプライン）。
-    /// 属性要求はチャージカードの選択属性（ChargeColor）で満たす。複合属性カードは各属性 1 枚以上を要求する
+    /// 属性要求はチャージカードの選択属性（EffectiveChargeColor）で満たす。複合属性カードは各属性 1 枚以上を要求する
     /// （3 属性以上は任意 2 属性）。支払いの下限は max(1, 色要求枠数)。
     /// </summary>
     public static class EnergyPayment
@@ -73,7 +73,7 @@ namespace EnergyCharge.Core
             {
                 CardInstance best = null;
                 foreach (var e in pool)
-                    if (e.ChargeColor == c && (best == null || e.Id < best.Id)) best = e;
+                    if (e.EffectiveChargeColor == c && (best == null || e.Id < best.Id)) best = e;
                 if (best == null) return null;
                 chosen.Add(best); pool.Remove(best);
             }
@@ -89,7 +89,7 @@ namespace EnergyCharge.Core
             {
                 if (pool.Count == 0) return null;
                 var counts = new int[Rules.ColorCount];
-                foreach (var e in pool) counts[(int)e.ChargeColor]++;
+                foreach (var e in pool) counts[(int)e.EffectiveChargeColor]++;
                 CardInstance best = null;
                 foreach (var e in pool)
                 {
@@ -110,7 +110,7 @@ namespace EnergyCharge.Core
             foreach (var h in p.Hand)
                 foreach (var c in h.Def.AllColors) demand[(int)c]++;
             var untapped = new int[Rules.ColorCount];
-            foreach (var e in p.Energy) if (!e.Tapped) untapped[(int)e.ChargeColor]++;
+            foreach (var e in p.Energy) if (!e.Tapped) untapped[(int)e.EffectiveChargeColor]++;
             while (result.Count < count && tapped.Count > 0)
             {
                 CardInstance best = null;
@@ -118,20 +118,20 @@ namespace EnergyCharge.Core
                 {
                     if (best == null || BetterUntap(e, best, demand, untapped)) best = e;
                 }
-                result.Add(best); tapped.Remove(best); untapped[(int)best.ChargeColor]++;
+                result.Add(best); tapped.Remove(best); untapped[(int)best.EffectiveChargeColor]++;
             }
             return result;
         }
 
         static bool BetterUntap(CardInstance a, CardInstance b, int[] demand, int[] untapped)
         {
-            int ca = (int)a.ChargeColor, cb = (int)b.ChargeColor;
-            bool na = a.ChargeColor != CardColor.Neutral && demand[ca] > 0 && untapped[ca] == 0;
-            bool nb = b.ChargeColor != CardColor.Neutral && demand[cb] > 0 && untapped[cb] == 0;
+            int ca = (int)a.EffectiveChargeColor, cb = (int)b.EffectiveChargeColor;
+            bool na = a.EffectiveChargeColor != CardColor.Neutral && demand[ca] > 0 && untapped[ca] == 0;
+            bool nb = b.EffectiveChargeColor != CardColor.Neutral && demand[cb] > 0 && untapped[cb] == 0;
             if (na != nb) return na;
-            int da = a.ChargeColor == CardColor.Neutral ? -1 : demand[ca], db = b.ChargeColor == CardColor.Neutral ? -1 : demand[cb];
+            int da = a.EffectiveChargeColor == CardColor.Neutral ? -1 : demand[ca], db = b.EffectiveChargeColor == CardColor.Neutral ? -1 : demand[cb];
             if (da != db) return da > db;
-            bool xa = a.ChargeColor != CardColor.Neutral, xb = b.ChargeColor != CardColor.Neutral;
+            bool xa = a.EffectiveChargeColor != CardColor.Neutral, xb = b.EffectiveChargeColor != CardColor.Neutral;
             if (xa != xb) return xa;
             if (ca != cb) return ca < cb;
             return a.Id < b.Id;
@@ -139,9 +139,9 @@ namespace EnergyCharge.Core
 
         static bool Better(CardInstance a, CardInstance b, int[] counts, int[] demand)
         {
-            int ca = (int)a.ChargeColor, cb = (int)b.ChargeColor;
+            int ca = (int)a.EffectiveChargeColor, cb = (int)b.EffectiveChargeColor;
             // (a) 無属性優先
-            bool na = a.ChargeColor == CardColor.Neutral, nb = b.ChargeColor == CardColor.Neutral;
+            bool na = a.EffectiveChargeColor == CardColor.Neutral, nb = b.EffectiveChargeColor == CardColor.Neutral;
             if (na != nb) return na;
             if (ca == cb) return a.Id < b.Id;
             // (b) 属性の種類が減らないもの優先（その属性が 2 枚以上残っている）
