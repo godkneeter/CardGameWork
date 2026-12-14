@@ -21,6 +21,7 @@ namespace EnergyCharge.Core.Presentation
         public bool Delayed;
         public int DelayedUntilTurn;
         public bool ExtraAction;
+        public int ActionsUsed;
         public bool Revealed; // 手札が公開されている
         public CardDefinition Def { get { return CardDatabase.Get(DefId); } }
     }
@@ -40,6 +41,7 @@ namespace EnergyCharge.Core.Presentation
         public List<MirrorCard> Hand = new List<MirrorCard>();
         public List<MirrorCard> Energy = new List<MirrorCard>();
         public List<MirrorCard> Battle = new List<MirrorCard>();
+        public List<MirrorCard> Resolving = new List<MirrorCard>();
 
         public int UntappedEnergy { get { int n = 0; foreach (var e in Energy) if (!e.Tapped) n++; return n; } }
     }
@@ -102,7 +104,7 @@ namespace EnergyCharge.Core.Presentation
                     break;
                 case EventType.Untapped:
                     foreach (var c in p.Energy) c.Tapped = false;
-                    foreach (var c in p.Battle) { c.Tapped = false; c.Sick = false; }
+                    foreach (var c in p.Battle) { c.Tapped = false; c.Sick = false; c.ActionsUsed = 0; }
                     break;
                 case EventType.CardDrawn:
                     p.DeckCount--; p.Hand.Add(new MirrorCard { Id = e.CardId, DefId = e.DefId, Owner = e.Player }); break;
@@ -125,15 +127,23 @@ namespace EnergyCharge.Core.Presentation
                     foreach (var c in p.Energy) if (c.Id == e.CardId) c.Tapped = true;
                     break;
                 case EventType.CardPlayed:
-                    Take(p.Hand, e.CardId); break;
+                    {
+                        var c = Take(p.Hand, e.CardId);
+                        if (c != null && c.Def.Type == CardType.Spell) p.Resolving.Add(c);
+                    }
+                    break;
                 case EventType.UnitEntered:
                     p.Battle.Add(new MirrorCard { Id = e.CardId, DefId = e.DefId, Owner = e.Player, Atk = e.Value, Health = e.Value2, MaxHp = e.Extra, Sick = e.Amount == 0 }); break;
                 case EventType.TokenSummoned:
                     p.Battle.Add(new MirrorCard { Id = e.CardId, DefId = e.DefId, Owner = e.Player, Atk = e.Value, Health = e.Value2, MaxHp = e.Extra, Sick = true }); break;
                 case EventType.SpellResolved:
+                    Take(p.Resolving, e.CardId);
                     p.GraveCount++; p.LastGraveDefId = e.DefId; break;
                 case EventType.Attack:
-                    { var a = FindBattle(e.SourceId); if (a != null) a.Tapped = true; }
+                    {
+                        var a = FindBattle(e.SourceId);
+                        if (a != null) { a.ActionsUsed++; a.Tapped = a.ActionsUsed >= (a.ExtraAction ? 2 : 1); }
+                    }
                     break;
                 case EventType.UnitDamaged:
                     { var u = FindBattle(e.CardId); if (u != null) { u.Health = e.Value; u.MaxHp = e.Extra; } }
@@ -196,7 +206,7 @@ namespace EnergyCharge.Core.Presentation
                     }
                     break;
                 case EventType.ExtraActionGranted:
-                    { var u = FindBattle(e.CardId); if (u != null) u.ExtraAction = true; }
+                    { var u = FindBattle(e.CardId); if (u != null) { u.ExtraAction = true; u.Tapped = false; } }
                     break;
                 case EventType.UnitHealed:
                     { var u = FindBattle(e.CardId); if (u != null) { u.Health = e.Value; u.MaxHp = e.Extra; } }
@@ -232,6 +242,7 @@ namespace EnergyCharge.Core.Presentation
                 if (m.ChargeAllowance != r.ChargeAllowance || m.ChargesUsed != r.ChargesUsed) return "charges" + i;
                 if (m.DeckCount != r.Deck.Count) return "deck" + i + " " + m.DeckCount + "/" + r.Deck.Count;
                 if (m.GraveCount != r.Graveyard.Count) return "grave" + i + " " + m.GraveCount + "/" + r.Graveyard.Count;
+                if (m.Resolving.Count != r.Resolving.Count) return "resolving" + i;
                 if (!SameIds(m.Hand, r.Hand)) return "hand" + i;
                 for (int c = 0; c < Rules.ColorCount; c++) if (m.Resonance[c] != r.Resonance[c]) return "resonance" + i;
                 if (m.Energy.Count != r.Energy.Count) return "energy" + i;
@@ -250,7 +261,7 @@ namespace EnergyCharge.Core.Presentation
                     if (a.Sick != sickR) return "sick" + i + " " + b;
                 }
             }
-            if (!s.IsOver && Active != s.Active) return "active";
+            if (!s.IsOver && !s.InMulligan && Active != s.Active) return "active";
             if (FusionGauge != s.FusionGauge) return "fusionGauge";
             if (IsOver != s.IsOver) return "over";
             return "";
@@ -270,7 +281,8 @@ namespace EnergyCharge.Core.Presentation
                 for (int c = 0; c < Rules.ColorCount; c++) p.Resonance[c] = r.Resonance[c];
                 foreach (var c in r.Hand) p.Hand.Add(new MirrorCard { Id = c.Id, DefId = c.Def.Id, Owner = i, Revealed = c.Revealed });
                 foreach (var c in r.Energy) p.Energy.Add(new MirrorCard { Id = c.Id, DefId = c.Def.Id, Owner = i, Tapped = c.Tapped, ChargeColor = c.ChargeColor });
-                foreach (var c in r.Battle) p.Battle.Add(new MirrorCard { Id = c.Id, DefId = c.Def.Id, Owner = i, Atk = c.Atk, Health = c.Health, MaxHp = c.MaxHp, Tapped = c.Tapped, Sick = c.Sick && !c.Has(Keyword.Haste), Protection = c.GrantedProtection, Stealth = c.GrantedStealth, Evasion = c.EvasionCharges, GrantedReduction = c.GrantedReduction, Delayed = c.DelayedUntilTurn == s.TurnNumber, DelayedUntilTurn = c.DelayedUntilTurn, ExtraAction = c.ExtraActionUsed });
+                foreach (var c in r.Resolving) p.Resolving.Add(new MirrorCard { Id = c.Id, DefId = c.Def.Id, Owner = i });
+                foreach (var c in r.Battle) p.Battle.Add(new MirrorCard { Id = c.Id, DefId = c.Def.Id, Owner = i, Atk = c.Atk, Health = c.Health, MaxHp = c.MaxHp, Tapped = c.Tapped, Sick = c.Sick && !c.Has(Keyword.Haste), Protection = c.GrantedProtection, Stealth = c.GrantedStealth, Evasion = c.EvasionCharges, GrantedReduction = c.GrantedReduction, Delayed = c.DelayedUntilTurn == s.TurnNumber, DelayedUntilTurn = c.DelayedUntilTurn, ExtraAction = c.ExtraActionUsed, ActionsUsed = c.ActionsUsed });
             }
             m.Active = s.Active; m.TurnNumber = s.TurnNumber; m.FusionGauge = s.FusionGauge; m.IsOver = s.IsOver; m.Winner = s.Winner; m.Reason = s.OverReason;
             return m;
