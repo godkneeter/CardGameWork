@@ -958,6 +958,7 @@ namespace EnergyCharge.Core
             }
             else
             {
+                p.Resolving.Add(c);
                 workQueue.Add(new WorkItem { Owner = a.Player, SourceId = c.Id, Def = c.Def, EffectIndex = 0, TriggerKind = Trigger.OnPlay, Target = a.Target, Target2 = a.Target2, Targets = a.Targets, PaidAmount = paid, Action = a });
                 // 呪文は解決後に墓地へ（作業完了時に処理する）
                 workQueue.Add(new WorkItem { Owner = a.Player, SourceId = c.Id, Def = c.Def, EffectIndex = int.MaxValue, TriggerKind = Trigger.OnPlay, Action = a });
@@ -980,6 +981,7 @@ namespace EnergyCharge.Core
                     var c = State.Find(w.SourceId);
                     if (c != null && c.Zone == Zone.Resolving)
                     {
+                        State.Players[w.Owner].Resolving.Remove(c);
                         c.Zone = Zone.Graveyard;
                         State.Players[w.Owner].Graveyard.Add(c);
                         Emit(new GameEvent { Type = EventType.SpellResolved, Player = w.Owner, CardId = c.Id, DefId = c.Def.Id });
@@ -1610,11 +1612,8 @@ namespace EnergyCharge.Core
                 ResolveReactionStep(player, r, step, slotTargets, act);
                 StateCheck();
             }
-            Emit(new GameEvent { Type = EventType.ReactionResolved, Player = player, DefId = r.Id, Value = State.FusionGauge,
-                Message = "反応「" + r.Name + "」が解決した" });
-            ProcessTriggers();
-            if (State.IsOver) return;
-            // 融合度上昇（各プレイヤー 1 ターン最大 +1）
+            // 融合度上昇（各プレイヤー 1 ターン最大 +1）。ReactionResolved の Value は上昇後のゲージ値
+            // （BoardMirror がイベントだけで状態を再現できるよう、確定した値を載せる）。
             if (!p.FusionRoseThisTurn && State.FusionGauge < State.Config.MaxFusionGauge)
             {
                 p.FusionRoseThisTurn = true;
@@ -1628,6 +1627,10 @@ namespace EnergyCharge.Core
                     RefreshFusionBuffs();
                 }
             }
+            Emit(new GameEvent { Type = EventType.ReactionResolved, Player = player, DefId = r.Id, Value = State.FusionGauge,
+                Message = "反応「" + r.Name + "」が解決した" });
+            ProcessTriggers();
+            if (State.IsOver) return;
             // 反応解決時トリガー
             foreach (var u in new List<CardInstance>(p.Battle))
                 foreach (var e in u.Def.Effects)
@@ -1979,9 +1982,11 @@ namespace EnergyCharge.Core
             {
                 foreach (var u in pl.Battle)
                 {
+                    int ba = u.Atk, bh = u.Health, bm = u.MaxHp;
                     u.Buffs.RemoveAll(b => b.Duration == DurationKind.UntilTurnEnd);
                     u.DeathWatchDraw = false;
                     u.AttackPlayerBonus = 0;
+                    EmitBuffIfChanged(u, ba, bh, bm);
                 }
                 foreach (var c in pl.Hand) c.CostReductionThisTurn = 0;
             }
@@ -2006,12 +2011,14 @@ namespace EnergyCharge.Core
             // 持続効果の解除（次の自ターン開始まで）
             foreach (var u in p.Battle)
             {
+                int ba = u.Atk, bh = u.Health, bm = u.MaxHp;
                 u.Buffs.RemoveAll(b => b.Duration == DurationKind.UntilNextTurnStart);
                 u.GrantedProtection = false;
                 u.GrantedStealth = false;
                 u.EvasionCharges = 0;
                 u.GrantedReduction = 0;
                 if (u.DelayedUntilTurn != s.TurnNumber) u.DelayStreak = 0;
+                EmitBuffIfChanged(u, ba, bh, bm);
             }
             // カウンタのリセット
             p.ChargesUsed = 0;
@@ -2042,7 +2049,11 @@ namespace EnergyCharge.Core
             if (s.SingularityFromTurn > 0 && s.TurnNumber >= s.SingularityFromTurn)
             {
                 foreach (var u in p.Battle)
+                {
+                    int ba = u.Atk, bh = u.Health, bm = u.MaxHp;
                     u.Buffs.Add(new BuffEntry { Atk = 1, Hp = 0, Duration = DurationKind.UntilTurnEnd, Origin = EffectOrigin.Stage, StageBuff = true });
+                    EmitBuffIfChanged(u, ba, bh, bm);
+                }
             }
 
             // ドロー（先攻 1 ターン目はなし）
@@ -2119,11 +2130,20 @@ namespace EnergyCharge.Core
             {
                 foreach (var u in pl.Battle)
                 {
+                    int ba = u.Atk, bh = u.Health, bm = u.MaxHp;
                     u.Buffs.RemoveAll(b => b.StageBuff && b.Duration == DurationKind.Permanent);
                     if (active && (u.Def.IsMultiFaction || u.Def.IsFusionCard))
                         u.Buffs.Add(new BuffEntry { Atk = 1, Hp = 1, Duration = DurationKind.Permanent, Origin = EffectOrigin.Stage, StageBuff = true });
+                    EmitBuffIfChanged(u, ba, bh, bm);
                 }
             }
+        }
+
+        /// <summary>ステータスが変わった場合に UnitBuffed を発行する（持続効果の消滅・段階効果の貼り直し用）。</summary>
+        void EmitBuffIfChanged(CardInstance u, int beforeAtk, int beforeHealth, int beforeMaxHp)
+        {
+            if (u.Atk == beforeAtk && u.Health == beforeHealth && u.MaxHp == beforeMaxHp) return;
+            Emit(new GameEvent { Type = EventType.UnitBuffed, Player = u.Owner, CardId = u.Id, DefId = u.Def.Id, Amount = u.Atk - beforeAtk, Value = u.Atk, Value2 = u.Health, Extra = u.MaxHp });
         }
 
         // ------------------------------------------------------------------ 状態チェック
