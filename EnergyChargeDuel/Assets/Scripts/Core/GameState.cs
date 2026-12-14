@@ -12,6 +12,8 @@ namespace EnergyCharge.Core
         public EffectOrigin Origin;
         /// <summary>UntilNextTurnStart の失効ターン（持ち主の次のターン番号）。</summary>
         public int ExpiresAtTurn;
+        /// <summary>境界融合「融合」の段階修正か（段階変化時に貼り直す）。</summary>
+        public bool StageBuff;
 
         public BuffEntry Clone() { return (BuffEntry)MemberwiseClone(); }
     }
@@ -431,6 +433,8 @@ namespace EnergyCharge.Core
         public Target Target3;
         /// <summary>最大 N 体スロットの対象一覧（反応・多対象効果用）。</summary>
         public List<Target> Targets;
+        /// <summary>2 つ目のスロットの対象一覧。</summary>
+        public List<Target> Targets2;
         /// <summary>チャージ・生成・連動で選択した属性（-1 = 未指定）。</summary>
         public int ColorChoice;
         /// <summary>残響消去で消す属性の列（保管上限超過時）。</summary>

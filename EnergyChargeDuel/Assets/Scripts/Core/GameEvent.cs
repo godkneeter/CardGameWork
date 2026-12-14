@@ -46,6 +46,7 @@ namespace EnergyCharge.Core
         CardReturnedToHand, // Player, CardId, DefId（墓地から手札へ）
         PendingChoiceRequired, // Player, Value=(int)PendingChoiceKind
         DamageEvaded,       // CardId（回避で無効化）
+        CardToDeckBottom,   // Player, CardId, DefId（手札から山札の下へ）
     }
 
     /// <summary>View に通知するイベント。参照ではなく ID と事後値を持つ。</summary>
