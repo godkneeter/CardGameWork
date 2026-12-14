@@ -378,6 +378,7 @@ namespace EnergyCharge.Core
                 if (d.Type == CardType.Spell && d.Effects.Count == 0) errors.Add(d.Id + ": spell without effect");
                 if (d.Type == CardType.Spell && d.Keywords != Keyword.None) errors.Add(d.Id + ": spell with keyword");
                 if ((int)d.Color < 0 || (int)d.Color >= Rules.ColorCount) errors.Add(d.Id + ": bad color");
+                if ((int)d.Rarity < (int)Rarity.N || (int)d.Rarity > (int)Rarity.UR) errors.Add(d.Id + ": bad rarity");
             }
             // v0.8 全体の上限（PROPOSAL_v0.8 §9.2）
             int sturdy = 0, guardSturdy = 0, drain = 0, discard = 0, discard2 = 0;
