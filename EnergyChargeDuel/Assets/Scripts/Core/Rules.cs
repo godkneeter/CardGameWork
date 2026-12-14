@@ -134,6 +134,50 @@ namespace EnergyCharge.Core
             }
         }
 
+        /// <summary>勢力の表示名（代替案B：2026-12-15 ユーザー確定）。None は空文字。</summary>
+        public static string FactionName(Faction f)
+        {
+            switch (f)
+            {
+                case Faction.Blaze: return "ブレイズ";
+                case Faction.Paladin: return "パラディン";
+                case Faction.Abyss: return "アビス";
+                case Faction.Gaia: return "ガイア";
+                case Faction.Charon: return "カロン";
+                case Faction.Nomad: return "ノマド";
+                case Faction.Gate: return "ゲート";
+                default: return "";
+            }
+        }
+
+        /// <summary>種族の表示名。None は空文字。</summary>
+        public static string RaceName(Race r)
+        {
+            switch (r)
+            {
+                case Race.Human: return "ヒューマン";
+                case Race.Fairy: return "フェアリー";
+                case Race.Gnome: return "ノーム";
+                case Race.Spirit: return "スピリット";
+                case Race.Familiar: return "ファミリア";
+                case Race.Beast: return "ビースト";
+                case Race.Dragon: return "ドラゴン";
+                case Race.SeaBeast: return "シービースト";
+                case Race.Bird: return "バード";
+                case Race.Reptile: return "レプタイル";
+                case Race.Plant: return "プラント";
+                case Race.Giant: return "ジャイアント";
+                case Race.Angel: return "エンジェル";
+                case Race.Ghoul: return "グール";
+                case Race.Vampire: return "ヴァンパイア";
+                case Race.Golem: return "ゴーレム";
+                case Race.Mermaid: return "マーメイド";
+                case Race.Idea: return "イデア";
+                case Race.Divine: return "ディバイン";
+                default: return "";
+            }
+        }
+
         public static string KeywordNames(Keyword k)
         {
             var sb = new StringBuilder();

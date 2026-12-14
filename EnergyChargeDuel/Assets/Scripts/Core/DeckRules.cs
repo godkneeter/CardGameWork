@@ -3,8 +3,9 @@ using System.Collections.Generic;
 
 namespace EnergyCharge.Core
 {
-    /// <summary>デッキの問題点の種類。前の 4 つはエラー、後ろの 3 つは警告（PROPOSAL_v0.6 §9.1）。</summary>
-    public enum DeckIssueCode { WrongSize, TooManyCopies, Token, UnknownCard, ManyColors, LowColorCount, NeutralHeavy }
+    /// <summary>デッキの問題点の種類。前の 4 つはエラー、後ろは警告（PROPOSAL_v0.6 §9.1）。
+    /// MC-20261214-01 で残響・属性要求・勢力シナジーの警告を追加した（既存の値は不変）。</summary>
+    public enum DeckIssueCode { WrongSize, TooManyCopies, Token, UnknownCard, ManyColors, LowColorCount, NeutralHeavy, ColorRequirementUnmet, ResonanceGenMissing, BoostHeavy, SynergyDisconnected }
 
     /// <summary>デッキの問題点 1 件。</summary>
     public sealed class DeckIssueItem
@@ -25,8 +26,21 @@ namespace EnergyCharge.Core
         public bool IsValid;
         public int Count;
         public List<DeckIssueItem> Issues = new List<DeckIssueItem>();
-        /// <summary>長さ Rules.ColorCount（7）。CardColor の値（Fire=0 … Neutral=4、Earth=5、Dark=6）で引く。表示は Rules.ColorOrder の順で回す。存在するカードだけを数える。</summary>
+        /// <summary>長さ Rules.ColorCount（7）。CardColor の値（Fire=0 … Neutral=4、Earth=5、Dark=6）で引く。表示は Rules.ColorOrder の順で回す。存在するカードだけを数える。
+        /// MC-20261214-01: 複合属性カードは持つ属性すべてに数える（その属性のエネルギー源・残響源になれるため）。合計はデッキ枚数を超えることがある。</summary>
         public int[] ColorCounts = new int[Rules.ColorCount];
+        /// <summary>その属性を含む複合属性カードの枚数（色ごと）。複合属性カードは2属性のエネルギーを同時に要求するため、片方の色源が細いと使えない。</summary>
+        public int[] CompositeColorCards = new int[Rules.ColorCount];
+        /// <summary>残響を生成する効果を持つカードの枚数。</summary>
+        public int ResonanceGenCards;
+        /// <summary>残響消費を伴うカードの枚数。</summary>
+        public int ResonanceConsumeCards;
+        /// <summary>Boost 効果を持つカードの枚数。</summary>
+        public int BoostCards;
+        /// <summary>複合属性カードの枚数。</summary>
+        public int MultiColorCards;
+        /// <summary>勢力ごとの枚数（複数勢力カードは各勢力に数える）。</summary>
+        public Dictionary<Faction, int> FactionCounts = new Dictionary<Faction, int>();
         /// <summary>長さ 7。[0]=コスト 1（コスト 0 も含む）… [5]=コスト 6、[6]=7 以上。</summary>
         public int[] CostCurve = new int[7];
         public int Units;
@@ -45,7 +59,7 @@ namespace EnergyCharge.Core
     /// <summary>カードを 1 枚追加できない理由。</summary>
     public enum AddBlock { None, Token, UnknownCard, DeckFull, MaxCopies }
 
-    /// <summary>デッキ構築規則（40 枚ちょうど・同じカード 3 枚まで・トークン不可・未知 ID 不可）と警告。</summary>
+    /// <summary>デッキ構築規則（40〜60 枚・同じカード 4 枚まで・トークン不可・未知 ID 不可）と警告。</summary>
     public static class DeckRules
     {
         static readonly Dictionary<string, int> dbIndex = BuildIndex();
@@ -112,11 +126,11 @@ namespace EnergyCharge.Core
             r.Count = cards == null ? 0 : cards.Count;
             int known = 0, costSum = 0;
 
-            if (r.Count != Rules.DeckSize)
+            if (r.Count < Rules.DeckSizeMin || r.Count > Rules.DeckSizeMax)
             {
-                string text = r.Count < Rules.DeckSize
-                    ? "エラー：デッキが" + r.Count + "枚です。あと" + (Rules.DeckSize - r.Count) + "枚入れてください（" + Rules.DeckSize + "枚ちょうど）"
-                    : "エラー：デッキが" + r.Count + "枚です。" + (r.Count - Rules.DeckSize) + "枚減らしてください（" + Rules.DeckSize + "枚ちょうど）";
+                string text = r.Count < Rules.DeckSizeMin
+                    ? "エラー：デッキが" + r.Count + "枚です。あと" + (Rules.DeckSizeMin - r.Count) + "枚入れてください（" + Rules.DeckSizeMin + "〜" + Rules.DeckSizeMax + "枚）"
+                    : "エラー：デッキが" + r.Count + "枚です。" + (r.Count - Rules.DeckSizeMax) + "枚減らしてください（" + Rules.DeckSizeMin + "〜" + Rules.DeckSizeMax + "枚）";
                 r.Issues.Add(new DeckIssueItem { Code = DeckIssueCode.WrongSize, IsError = true, Value = r.Count, Text = text });
             }
 
@@ -135,7 +149,25 @@ namespace EnergyCharge.Core
                 }
                 var def = CardDatabase.Get(id);
                 known += n; costSum += def.Cost * n;
-                r.ColorCounts[(int)def.Color] += n;
+                foreach (var c in def.AllColors) r.ColorCounts[(int)c] += n;
+                if (def.IsMultiColor) r.MultiColorCards += n;
+                if (def.IsMultiColor)
+                    foreach (var c in def.AllColors)
+                        if (c != CardColor.Neutral) r.CompositeColorCards[(int)c] += n;
+                bool gen = false, consume = false, boost = false;
+                foreach (var e in def.Effects)
+                {
+                    if (e.Kind == EffectKind.GenerateResonance || e.Kind == EffectKind.ExtraCharge) gen = true;
+                    if (e.ResonanceConsume > 0) consume = true;
+                    if (e.Kind == EffectKind.Boost) boost = true;
+                }
+                if (gen) r.ResonanceGenCards += n;
+                if (consume) r.ResonanceConsumeCards += n;
+                if (boost) r.BoostCards += n;
+                foreach (var f in def.Factions)
+                {
+                    int fc; r.FactionCounts.TryGetValue(f, out fc); r.FactionCounts[f] = fc + n;
+                }
                 int cost = def.Cost < 1 ? 1 : def.Cost;
                 r.CostCurve[cost >= 7 ? 6 : cost - 1] += n;
                 if (def.Type == CardType.Unit) r.Units += n; else r.Spells += n;
@@ -196,6 +228,43 @@ namespace EnergyCharge.Core
                     Code = DeckIssueCode.NeutralHeavy, IsError = false, Value = neutral,
                     Text = "注意：無属性が" + neutral + "枚です。無属性のエネルギーは属性条件を満たしません（" + (Rules.NeutralHeavyMin - 1) + "枚以下がおすすめ）",
                 });
+            // W4（MC-20261214-01）: 複合属性カードの片方の色源が細い（属性要求不成立）
+            foreach (var c in Rules.NonNeutralColors)
+            {
+                if (r.CompositeColorCards[(int)c] == 0) continue;
+                int sources = r.ColorCounts[(int)c];
+                if (sources >= 3) continue;
+                string cn = Rules.ColorName(c);
+                r.Issues.Add(new DeckIssueItem
+                {
+                    Code = DeckIssueCode.ColorRequirementUnmet, IsError = false, Color = c, Value = sources,
+                    Text = "注意：" + cn + "を含む複合属性カードが" + r.CompositeColorCards[(int)c] + "枚ありますが、" + cn + "属性のカードは" + sources + "枚だけです。2属性のエネルギーをそろえにくくなります",
+                });
+            }
+            // W5（MC-20261214-01）: 残響消費カードがあるのに生成札がない
+            if (r.ResonanceConsumeCards > 0 && r.ResonanceGenCards == 0)
+                r.Issues.Add(new DeckIssueItem
+                {
+                    Code = DeckIssueCode.ResonanceGenMissing, IsError = false, Value = r.ResonanceConsumeCards,
+                    Text = "注意：残響を消費するカードが" + r.ResonanceConsumeCards + "枚ありますが、残響の生成を助けるカード（生成札・追加チャージ）がありません。チャージだけでは残響がたまりにくくなります",
+                });
+            // W6（MC-20261214-01）: Boost が多い（配置は1ターン合計2枚まで）
+            if (r.BoostCards >= 9)
+                r.Issues.Add(new DeckIssueItem
+                {
+                    Code = DeckIssueCode.BoostHeavy, IsError = false, Value = r.BoostCards,
+                    Text = "注意：Boost を持つカードが" + r.BoostCards + "枚あります。Boost の配置は1ターン合計" + Rules.BoostCapPerTurn + "枚までなので、余ることがあります",
+                });
+            // W7（MC-20261214-01）: 勢力が1〜2枚だけ（シナジー切断）
+            var thin = new List<string>();
+            foreach (var kv in r.FactionCounts)
+                if (kv.Value >= 1 && kv.Value <= 2) thin.Add(Rules.FactionName(kv.Key) + "（" + kv.Value + "枚）");
+            if (thin.Count > 0)
+                r.Issues.Add(new DeckIssueItem
+                {
+                    Code = DeckIssueCode.SynergyDisconnected, IsError = false, Value = thin.Count,
+                    Text = "注意：勢力「" + string.Join("・", thin) + "」は枚数が少なく、勢力シナジーが働きにくくなります",
+                });
         }
 
         /// <summary>1 枚追加できるか。判定順は Token → UnknownCard → DeckFull → MaxCopies。</summary>
@@ -203,7 +272,7 @@ namespace EnergyCharge.Core
         {
             if (Known(id) && CardDatabase.Get(id).IsToken) return AddBlock.Token;
             if (!Known(id)) return AddBlock.UnknownCard;
-            if (cards != null && cards.Count >= Rules.DeckSize) return AddBlock.DeckFull;
+            if (cards != null && cards.Count >= Rules.DeckSizeMax) return AddBlock.DeckFull;
             if (CountOf(cards, id) >= Rules.MaxCopies) return AddBlock.MaxCopies;
             return AddBlock.None;
         }
@@ -213,7 +282,7 @@ namespace EnergyCharge.Core
             switch (b)
             {
                 case AddBlock.None: return "";
-                case AddBlock.DeckFull: return "デッキは" + Rules.DeckSize + "枚までです";
+                case AddBlock.DeckFull: return "デッキは" + Rules.DeckSizeMax + "枚までです";
                 case AddBlock.MaxCopies: return "同じカードは" + Rules.MaxCopies + "枚までです";
                 case AddBlock.Token: return "トークンはデッキに入れられません";
                 case AddBlock.UnknownCard: return "存在しないカードです";
@@ -227,7 +296,7 @@ namespace EnergyCharge.Core
             var counts = new int[Rules.ColorCount];
             if (cards != null)
                 foreach (var id in cards)
-                    if (Known(id)) counts[(int)CardDatabase.Get(id).Color]++;
+                    if (Known(id)) foreach (var c in CardDatabase.Get(id).AllColors) counts[(int)c]++;
             var list = new List<CardColor>();
             foreach (var c in Rules.NonNeutralColors) if (counts[(int)c] > 0) list.Add(c);
             list.Sort((a, b) => { int d = counts[(int)b].CompareTo(counts[(int)a]); return d != 0 ? d : Rules.DisplayIndex(a).CompareTo(Rules.DisplayIndex(b)); });
