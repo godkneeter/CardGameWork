@@ -173,6 +173,9 @@ namespace EnergyCharge.Core
                 foreach (var issue in check.Issues)
                 {
                     if (!issue.IsError && d.AllowMultiColor) continue;
+                    // MC-20261214-01: 勢力シナジー切断と Boost 過多は健全性の警告であり、プリセットの合否にはしない
+                    // （勢力割当は仮割り当てで、勢力シナジー自体の設計も未確定。Boost 枚数はバランス観察として扱う）。
+                    if (!issue.IsError && (issue.Code == DeckIssueCode.SynergyDisconnected || issue.Code == DeckIssueCode.BoostHeavy)) continue;
                     errors.Add(tag + ": " + (issue.IsError ? "" : "warning ") + issue.Code + (issue.CardId != null ? " " + issue.CardId : "") + " — " + issue.Text);
                 }
                 // プリセット専用: 1〜2 色縛り（単色は ColorA == ColorB）。複合属性カードは主・副いずれかの属性が合えばよい。
