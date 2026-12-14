@@ -1,0 +1,4 @@
+# EnergyChargeDuel settings
+version=1
+setup.player=preset:fire_nature
+setup.cpu=fire_light

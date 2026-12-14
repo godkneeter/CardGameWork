@@ -1,0 +1,4 @@
+# EnergyChargeDuel settings
+version=1
+setup.player=preset:mono_dark
+setup.cpu=fire_light

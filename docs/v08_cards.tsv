@@ -1,0 +1,55 @@
+id	name	color	cost	type	atk	hp	keywords	effects	text	icon	note
+fire_lance	炎槍	Fire	4	Spell				P(EffectKind.Damage, 4, TargetRule.EnemyUnit)	相手ユニット1体に4ダメージ	lorc/flaming-trident	対土・対大型の単体除去。堅牢でも3通る
+flame_dancer	炎舞の踊り子	Fire	3	Unit	2	2	Haste	E(EffectKind.Damage, 1, TargetRule.EnemyUnitOrPlayer)	速攻／登場時：相手ユニット1体か相手プレイヤーに1ダメージ	lorc/fire-dash	3コスト帯の速攻。トークン・1体力処理
+forge_smith	炉の鍛冶師	Fire	3	Unit	2	2		E(EffectKind.UntapEnergy, 1, TargetRule.Self)	登場時：タップ状態の自分のエネルギーを1枚アンタップする	delapouite/blacksmith	炎のチャージ関連枠（実質2コスト）
+blaze_knight	業火の騎士	Fire	5	Unit	5	3	Haste		速攻	lorc/fire-axe	炎単色の5コスト域。詰めの打点
+fire_roc	炎爪の怪鳥	Fire	5	Unit	4	4		D(EffectKind.Damage, 2, TargetRule.AllEnemyUnits)	破壊時：相手ユニット全体に2ダメージ	lorc/flaming-claw	トレードで小型を巻き込む。対トークン
+frost_wave	凍てつく波	Water	3	Spell				P(EffectKind.Damage, 2, TargetRule.EnemyUnit); P(EffectKind.Draw, 1, TargetRule.Self)	相手ユニット1体に2ダメージ。1枚ドロー	lorc/ice-bolt	水の軽い除去＋ドロー
+mermaid_singer	人魚の歌い手	Water	3	Unit	2	2		E(EffectKind.Bounce, 0, TargetRule.EnemyUnit)	登場時：相手ユニット1体を持ち主の手札に戻す	delapouite/mermaid	テンポ。相手限定なので事故なし
+coral_keeper	珊瑚礁の守り手	Water	4	Unit	2	4	Guard	E(EffectKind.Draw, 1, TargetRule.Self)	守護／登場時：1枚ドロー	delapouite/coral	守り＋ドロー。手札破壊への耐性
+wisdom_tide	知恵の大潮	Water	4	Spell				P(EffectKind.Draw, 3, TargetRule.Self)	3枚ドロー	lorc/open-book	大量ドロー。対闇の手札破壊
+leviathan	海王リヴァイア	Water	8	Unit	7	7		E(EffectKind.Bounce, 0, TargetRule.EnemyUnit)	登場時：相手ユニット1体を持ち主の手札に戻す	delapouite/fish-monster	水の最上位。触手・竜・海蛇の絵と重ならない魚型
+seed_gnome	種まきの小人	Nature	2	Unit	1	2		D(EffectKind.Boost, 1, TargetRule.Self)	破壊時：山札の上から1枚をタップ状態でエネルギーに置く	delapouite/seedling	序盤の壁兼ブースト
+jungle_serpent	密林の大蛇	Nature	5	Unit	5	4	Pierce		貫通	lorc/snake	5コスト域の打点
+bountiful_land	豊穣の大地	Nature	5	Spell				P(EffectKind.Boost, 1, TargetRule.Self); P(EffectKind.Draw, 2, TargetRule.Self)	山札の上から1枚をタップ状態でエネルギーに置く。2枚ドロー	delapouite/cornucopia	ブースト後の息切れ対策
+stag_king	森の鹿王	Nature	6	Unit	5	6		E(EffectKind.Buff, 1, TargetRule.AllFriendlyUnits, 1)	登場時：自軍ユニット全体に+1/+1	lorc/stag-head	ブーストの受け先。全体強化
+clay_gnome	土くれの小人	Earth	1	Unit	1	2	Sturdy		堅牢	cathelineau/bad-gnome	堅牢1/5。1点ダメージに強い1コスト／【F 差替】delapouite/dwarf-face は既存の wizard-face（deep_sage）と同じ構図の髭の顔で縮小時に区別しにくいため、全身の小人に変更
+stone_skin	岩の鎧	Earth	1	Spell				P(EffectKind.Buff, 0, TargetRule.FriendlyUnit, 3); P(EffectKind.Draw, 1, TargetRule.Self)	自軍ユニット1体に+0/+3。1枚ドロー	delapouite/armor-upgrade	土のドロー枠。体力だけ伸ばす
+vein_digger	地脈の掘り手	Earth	2	Unit	2	2		E(EffectKind.ExtraCharge, 1, TargetRule.Self)	登場時：このターン、もう1回チャージできる	delapouite/miner	土のチャージ枠（ExtraCharge）
+shell_tortoise	岩殻の大亀	Earth	2	Unit	1	4	Guard		守護	lorc/turtle-shell	安い守護。堅牢は付けない（§9.2）
+rockfall	落石	Earth	2	Spell				P(EffectKind.Damage, 3, TargetRule.EnemyUnit)	相手ユニット1体に3ダメージ	delapouite/falling-rocks	土の単体除去（ユニットのみ）
+stone_tower_guard	石塔の衛兵	Earth	3	Unit	3	3	Sturdy		堅牢	lorc/stone-tower	堅牢2/5。3コストの標準体
+cave_miner	洞窟の採掘者	Earth	3	Unit	2	4		E(EffectKind.Boost, 1, TargetRule.Self)	登場時：山札の上から1枚をタップ状態でエネルギーに置く	delapouite/cave-entrance	土で唯一のブースト（§9.1 の0〜1種）
+moving_wall	動く石壁	Earth	3	Unit	1	6	Guard		守護	delapouite/stone-wall	高体力の壁
+bedrock_blessing	岩盤の加護	Earth	3	Spell				P(EffectKind.Buff, 0, TargetRule.AllFriendlyUnits, 2); P(EffectKind.Draw, 1, TargetRule.Self)	自軍ユニット全体に+0/+2。1枚ドロー	lorc/mineral-heart	全体ダメージ対策とドロー
+earthquake	大地震	Earth	4	Spell				P(EffectKind.Damage, 2, TargetRule.AllUnits)	全ユニットに2ダメージ	lorc/earth-crack	堅牢の自軍は1点で残る。土の全体除去
+stoneaxe_brute	石斧の闘士	Earth	4	Unit	4	4	Sturdy		堅牢	lorc/stone-axe	堅牢3/5。攻めの堅牢
+rock_ram	岩角の大羊	Earth	4	Unit	3	4	Pierce		貫通	delapouite/ram-profile	壁ばかりにならないための打点／【F 差替】lorc/ram はメモリ（RAM）の基板の絵で羊ではないため、羊の横顔に変更
+granite_armadillo	岩甲獣	Earth	5	Unit	3	6	Guard|Sturdy		守護・堅牢	delapouite/armadillo	堅牢4/5。守護＋堅牢の唯一の1種（5コスト）
+rock_crusher	岩砕きの巨漢	Earth	5	Unit	4	5		E(EffectKind.Damage, 2, TargetRule.EnemyUnit)	登場時：相手ユニット1体に2ダメージ	lorc/hammer-drop	除去付きの中型
+mountain_giant	山の巨人	Earth	6	Unit	5	7	Guard		守護	delapouite/giant	大型の壁（深淵の大海獣より1軽く1小さい）
+gaia_mammoth	古代獣ガイアロス	Earth	7	Unit	6	7	Sturdy|Pierce	E(EffectKind.ExtraCharge, 1, TargetRule.Self)	貫通・堅牢／登場時：このターン、もう1回チャージできる	delapouite/mammoth	堅牢5/5。土の切り札。竜の絵と重ならないよう獣にした / D: テキスト案のキーワードの順を CardText の順（速攻・守護・吸収・貫通・堅牢）に合わせた
+shadow_familiar	影の使い魔	Dark	1	Unit	1	2		D(EffectKind.Drain, 1, TargetRule.EnemyPlayer)	破壊時：相手プレイヤーに1ダメージを与え、自分のライフを1回復	delapouite/bat	吸命1/4 / D 調整1: 体力 1→2（闇単色の勝率 32%→43%。序盤の速攻に一方的に取られないように）
+grave_robber	墓荒らし	Dark	1	Unit	1	2		D(EffectKind.Draw, 1, TargetRule.Self)	破壊時：1枚ドロー	delapouite/graveyard	闇のドロー枠
+curse	呪詛	Dark	2	Spell				P(EffectKind.Drain, 2, TargetRule.EnemyPlayer)	相手プレイヤーに2ダメージを与え、自分のライフを2回復	lorc/cursed-star	吸命2/4（2コスト2点の目安）
+ambush	闇討ち	Dark	2	Spell				P(EffectKind.DestroyAtkLE, 2, TargetRule.EnemyUnit)	攻撃力2以下の相手ユニット1体を破壊	lorc/backstab	小型の破壊。裁きの光（4以下・4コスト）と棲み分け
+shadow_assassin	影の刺客	Dark	2	Unit	3	2				darkzaitzev/hooded-assassin	闇単色の序盤打点
+night_whisper	夜の囁き	Dark	3	Spell				P(EffectKind.Discard, 1, TargetRule.EnemyPlayer); P(EffectKind.Draw, 1, TargetRule.Self)	相手の手札をランダムに1枚捨てさせる。1枚ドロー	lorc/spectre	手札破壊1/3。ドロー付き
+black_market_thief	闇市の盗賊	Dark	3	Unit	2	3		E(EffectKind.Discard, 1, TargetRule.EnemyPlayer)	登場時：相手の手札をランダムに1枚捨てさせる	delapouite/robber	手札破壊2/3
+ghoul	屍鬼	Dark	3	Unit	3	4				delapouite/shambling-zombie	攻撃寄りの3コスト / D 調整1: 4/2→3/4（闇に序盤の壁が無く、速攻に 80% 超で負けていたため）
+miasma	瘴気	Dark	2	Spell				P(EffectKind.Damage, 1, TargetRule.AllEnemyUnits); P(EffectKind.Draw, 1, TargetRule.Self)	相手ユニット全体に1ダメージ。1枚ドロー	lorc/smoking-orb	対トークン。堅牢には効かない（相性として許容） / D 調整1: コスト 3→2（トークン・1 体力の速攻への対策を早める）
+soul_reaper	魂狩り	Dark	4	Unit	3	3		E(EffectKind.DestroyAtkLE, 3, TargetRule.EnemyUnit)	登場時：攻撃力3以下の相手ユニット1体を破壊	lorc/reaper-scythe	除去付きユニット / D 調整1: 破壊の上限 攻撃力2→3（3 コスト域の速攻・堅牢に届くように）
+dark_pact	闇の契約	Dark	4	Spell				P(EffectKind.Draw, 2, TargetRule.Self); P(EffectKind.Damage, 1, TargetRule.EnemyUnitOrPlayer)	2枚ドロー。相手ユニット1体か相手プレイヤーに1ダメージ	lorc/evil-book	闇のドロー（ライフ代償なし）
+vampire_noble	吸血の貴族	Dark	5	Unit	4	5		E(EffectKind.Drain, 2, TargetRule.EnemyPlayer)	登場時：相手プレイヤーに2ダメージを与え、自分のライフを2回復	delapouite/vampire-dracula	吸命3/4 / D 調整1: 4/4→4/5（5 コスト域で火力 4 に耐える）
+nether_knight	冥府の騎士	Dark	5	Unit	5	4		D(EffectKind.Draw, 1, TargetRule.Self)	破壊時：1枚ドロー	delapouite/black-knight-helm	中型。除去されても損しにくい
+death_sentence	死の宣告	Dark	6	Spell				P(EffectKind.DestroyAtkLE, 6, TargetRule.EnemyUnit)	攻撃力6以下の相手ユニット1体を破壊	lorc/grim-reaper	大型の破壊（相手ユニット限定）
+mind_eater	心喰らい	Dark	7	Unit	5	5		E(EffectKind.Discard, 2, TargetRule.EnemyPlayer)	登場時：相手の手札をランダムに2枚捨てさせる	lorc/psychic-waves	手札破壊3/3。X=2の唯一の1種（7コスト）
+necros	冥王ネクロス	Dark	8	Unit	6	7		E(EffectKind.Drain, 3, TargetRule.EnemyPlayer)	登場時：相手プレイヤーに3ダメージを与え、自分のライフを3回復	lorc/crowned-skull	吸命4/4。闇の切り札
+temple_porter	聖堂の門番	Light	1	Unit	1	2	Guard		守護	delapouite/templar-shield	1コストの守護。対炎の速攻
+dawn_cleric	暁の僧侶	Light	3	Unit	2	4	Lifesteal		吸収	lorc/prayer	軽い吸収持ち
+light_archbishop	光の大司教	Light	4	Unit	3	4		E(EffectKind.Heal, 3, TargetRule.Self); E(EffectKind.Draw, 1, TargetRule.Self)	登場時：自分のライフを3回復。1枚ドロー	delapouite/pope-crown	回復＋ドロー（光のドロー枠を補強）
+paladin_commander	聖騎士団長	Light	5	Unit	4	5	Guard	E(EffectKind.Summon, 1, TargetRule.Self, 0, SoldierToken)	守護／登場時：兵士トークン(1/1)を1体出す	delapouite/knight-banner	守護とトークン。Summon の token 引数は CardDatabase の SoldierToken
+pegasus_knight	天馬の騎士	Light	6	Unit	5	6	Lifesteal		吸収	skoll/pegasus	光の6コスト域
+wandering_bard	旅の吟遊詩人	Neutral	2	Unit	1	2		D(EffectKind.Draw, 1, TargetRule.Self)	破壊時：1枚ドロー	lorc/lyre	単色デッキの穴埋め（2コスト）
+iron_gate	鉄の城門	Neutral	4	Unit	1	6	Guard		守護	delapouite/gate	無属性の壁
+masked_colossus	仮面の巨像	Neutral	7	Unit	6	7				lorc/iron-mask	無属性の大型（素体）。鋼鉄の巨兵（robot-golem）と絵が似ないよう仮面にした

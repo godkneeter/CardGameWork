@@ -1,0 +1,7 @@
+Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+License text (legal code): https://creativecommons.org/licenses/by/3.0/legalcode
+Summary: https://creativecommons.org/licenses/by/3.0/
+
+Card illustrations in this game are derived from icons at https://game-icons.net,
+used under CC BY 3.0. See CREDITS.txt for the authors and the list of icons.
+Modifications: converted from SVG to PNG, background removed, recolored and resized.

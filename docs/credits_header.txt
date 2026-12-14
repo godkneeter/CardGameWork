@@ -1,0 +1,33 @@
+#! credits_header.txt — CREDITS の定型部分（tools/dev/gen_credits.py と Core/Validation.cs の CreditsGenerator が使う）。
+#! 「#!」で始まる行は説明で、出力しない。{{AUTHORS}} は art_manifest.tsv の作者（先頭を大文字にして名前順、「, 」区切り）、
+#! {{ICONS}} の行は manifest の行順のアイコンの行（「   - 作者 / アイコン名  URL」）に置き換わる。
+#! エンジンの版を変えたら「エンジン:」の行を ProjectVersion.txt に合わせ、gen_credits.py を実行すること。
+エナジーチャージ・デュエル  クレジット / CREDITS
+================================================
+
+■ ゲーム制作
+  企画・プログラム・カードデザイン: Claude（Anthropic）
+  エンジン: Unity 6.3 LTS（6000.3.29f1）
+
+■ フォント
+  M PLUS 1p (Bold)
+  Copyright 2016 The M+ Project Authors.
+  SIL Open Font License, Version 1.1 （licenses/OFL.txt 同梱）
+  https://openfontlicense.org
+
+■ カードイラスト・アイコン
+  game-icons.net (https://game-icons.net) のアイコンを使用しています。
+  Icons made by {{AUTHORS}}. Available on https://game-icons.net
+  ライセンス: Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+  https://creativecommons.org/licenses/by/3.0/
+  改変: SVG を PNG に変換し、背景の削除・着色・リサイズを行っています。
+  ※作者は本作を推奨・承認するものではありません。
+
+  使用アイコン一覧（作者 / アイコン名 / 出典）:
+{{ICONS}}
+
+■ 効果音
+  すべてプログラムで生成（外部素材なし）。
+
+■ ルールの参考
+  デュエル・マスターズ（マナチャージ）、Magic: The Gathering（土地）、Hearthstone（盤面戦闘）を参考にしたオリジナルルールです。

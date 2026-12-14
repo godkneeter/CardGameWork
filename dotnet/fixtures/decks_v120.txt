@@ -1,0 +1,52 @@
+ECD-DECKS	1
+deck	3f2a9c0d1e4b4a5f8c7d6e5f4a3b2c1d	灼熱の猛進（コピー）	1764560000000
+card	fire_imp	3
+card	powder_boy	2
+card	flame_bolt	3
+card	berserker	2
+card	inferno	1
+card	mercenary	2
+card	lava_giant	2
+card	volcanos	2
+card	squirrel	3
+card	sprout_sprite	2
+card	horned_boar	3
+card	giant_growth	2
+card	treant_guard	2
+card	forest_bear	2
+card	elder_oak	1
+card	ember_scout	2
+card	furnace	1
+card	earth_pulse	1
+card	root_keeper	2
+card	harvest_spirit	2
+end
+deck	9a8b7c6d5e4f40312a1b2c3d4e5f6a7b	聖海の守り（コピー）	1764560100000
+card	tide_scholar	3
+card	whirlpool	2
+card	knowledge_spring	2
+card	ice_guard	3
+card	maelstrom	2
+card	sea_dragon	2
+card	abyss_beast	1
+card	healing_prayer	2
+card	squire	3
+card	light_caller	2
+card	judgment_light	3
+card	white_knight	2
+card	seraphina	2
+card	tidal_cycle	2
+card	deep_sage	2
+card	guiding_light	2
+card	pilgrim_priest	3
+card	archive_keeper	1
+card	energy_golem	1
+end
+deck	0123456789abcdef0123456789abcdef	作りかけ	1764560200000
+card	fire_imp	3
+card	flame_bolt	2
+card	squirrel	3
+card	old_golem	1
+end
+deck	fedcba9876543210fedcba9876543210	マイデッキ2	1764560300000
+end

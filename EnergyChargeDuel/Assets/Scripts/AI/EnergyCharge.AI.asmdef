@@ -1,0 +1,9 @@
+{
+    "name": "EnergyCharge.AI",
+    "references": ["EnergyCharge.Core"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "autoReferenced": true,
+    "noEngineReferences": true
+}
