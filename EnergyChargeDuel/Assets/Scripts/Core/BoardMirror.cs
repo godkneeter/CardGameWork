@@ -119,7 +119,7 @@ namespace EnergyCharge.Core.Presentation
                 case EventType.Boosted:
                     {
                         var bc = new MirrorCard { Id = e.CardId, DefId = e.DefId, Owner = e.Player, Tapped = true };
-                        bc.ChargeColor = bc.Def.Color; // Boost で置かれたエネルギーの色状態は主属性
+                        if (CardDatabase.Exists(bc.DefId)) bc.ChargeColor = bc.Def.Color; // Boost で置かれたエネルギーの色状態は主属性
                         p.DeckCount--; p.Energy.Add(bc);
                     }
                     break;
@@ -128,11 +128,13 @@ namespace EnergyCharge.Core.Presentation
                     break;
                 case EventType.CardPlayed:
                     {
+                        // 使用中のカードは解決中として保持する（ユニットは UnitEntered で盤面へ移る）
                         var c = Take(p.Hand, e.CardId);
-                        if (c != null && c.Def.Type == CardType.Spell) p.Resolving.Add(c);
+                        if (c != null) p.Resolving.Add(c);
                     }
                     break;
                 case EventType.UnitEntered:
+                    Take(p.Resolving, e.CardId);
                     p.Battle.Add(new MirrorCard { Id = e.CardId, DefId = e.DefId, Owner = e.Player, Atk = e.Value, Health = e.Value2, MaxHp = e.Extra, Sick = e.Amount == 0 }); break;
                 case EventType.TokenSummoned:
                     p.Battle.Add(new MirrorCard { Id = e.CardId, DefId = e.DefId, Owner = e.Player, Atk = e.Value, Health = e.Value2, MaxHp = e.Extra, Sick = true }); break;
@@ -157,7 +159,7 @@ namespace EnergyCharge.Core.Presentation
                 case EventType.UnitDestroyed:
                     {
                         var u = Take(p.Battle, e.CardId);
-                        if (u != null && !u.Def.IsToken) { p.GraveCount++; p.LastGraveDefId = u.DefId; }
+                        if (u != null && !(CardDatabase.Exists(u.DefId) && u.Def.IsToken)) { p.GraveCount++; p.LastGraveDefId = u.DefId; }
                     }
                     break;
                 case EventType.UnitBounced:
