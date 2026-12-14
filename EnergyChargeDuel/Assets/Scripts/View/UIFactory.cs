@@ -414,5 +414,14 @@ namespace EnergyCharge.View
         {
             return Get(Rules.ColorIconKey(c) ?? Rules.ColorIconKey(CardColor.Neutral));
         }
+
+        /// <summary>属性別カード枠の絵（MC-20261214-01）。キーは "frame_" + 属性アイコンキーの接尾辞（例 frame_fire）。
+        /// 枠素材が無い属性は null を返し、CardView は属性色の枠で代用する。素材を置けばそのまま差し替わる。</summary>
+        public static Texture2D FrameTexture(CardColor c)
+        {
+            var icon = Rules.ColorIconKey(c);
+            if (icon == null) return null;
+            return Get("frame_" + icon.Substring("icon_".Length));
+        }
     }
 }
