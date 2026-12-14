@@ -3,6 +3,19 @@ using System.Collections.Generic;
 
 namespace EnergyCharge.Core
 {
+    /// <summary>持続するステータス修正 1 件（修正台帳の要素）。</summary>
+    public sealed class BuffEntry
+    {
+        public int Atk;
+        public int Hp;
+        public DurationKind Duration;
+        public EffectOrigin Origin;
+        /// <summary>UntilNextTurnStart の失効ターン（持ち主の次のターン番号）。</summary>
+        public int ExpiresAtTurn;
+
+        public BuffEntry Clone() { return (BuffEntry)MemberwiseClone(); }
+    }
+
     /// <summary>対戦中のカード 1 枚。</summary>
     public sealed class CardInstance
     {
@@ -11,26 +24,92 @@ namespace EnergyCharge.Core
         public int Owner;
         public Zone Zone;
         public int Damage;
-        public int AtkBuff;
+        public int AtkBuff;   // 永続修正（カード効果由来）
         public int HpBuff;
-        public bool Tapped;
+        public bool Tapped;   // 互換用（行動済みは ActionsUsed で管理する）
         public bool Sick;
         public long EnterOrder;
         public bool PendingDestroy;
 
-        public int Atk { get { return Math.Max(0, Def.Atk + AtkBuff); } }
-        public int MaxHp { get { return Def.Hp + HpBuff; } }
+        // MC-20261214-01 で追加
+        /// <summary>エネルギーゾーンでの属性状態（チャージ時の選択属性。生成属性とコスト属性で同一）。</summary>
+        public CardColor ChargeColor = CardColor.Neutral;
+        /// <summary>このターンの行動回数（攻撃・能力起動）。</summary>
+        public int ActionsUsed;
+        /// <summary>持続修正の台帳（ターン終了まで／次の自ターン開始まで）。</summary>
+        public List<BuffEntry> Buffs = new List<BuffEntry>();
+        /// <summary>付与された保護（次の自ターン開始まで）。</summary>
+        public bool GrantedProtection;
+        /// <summary>付与された隠匿（次の自ターン開始まで）。</summary>
+        public bool GrantedStealth;
+        /// <summary>回避の残回数。</summary>
+        public int EvasionCharges;
+        /// <summary>付与された軽減量（恒常の軽減1と重複せず、上限 2）。</summary>
+        public int GrantedReduction;
+        /// <summary>遅延で行動できないターン番号（全体ターン番号。0 = なし）。</summary>
+        public int DelayedUntilTurn;
+        /// <summary>遅延の連続ターン数（上限 2）。</summary>
+        public int DelayStreak;
+        /// <summary>最後に遅延を受けたターン番号。</summary>
+        public int LastDelayTurn;
+        /// <summary>このターン追加行動を受けたか（同一ユニット 1 回まで）。</summary>
+        public bool ExtraActionUsed;
+        /// <summary>反応由来の攻撃力修正の累計（同一ユニット上限 +4 の台帳）。</summary>
+        public int ReactionAtkBuff;
+        /// <summary>反応由来の体力修正の累計（同一ユニット上限 +4 の台帳）。</summary>
+        public int ReactionHpBuff;
+        /// <summary>このターン中に死亡したら持ち主が 1 枚引く（闇＋闇／火＋闇）。</summary>
+        public bool DeathWatchDraw;
+        /// <summary>攻撃時に相手本体へ追加で与えるダメージ（火＋火。そのターン中）。</summary>
+        public int AttackPlayerBonus;
+        /// <summary>手札で公開状態か（公開は手札を離れたら消える）。</summary>
+        public bool Revealed;
+        /// <summary>このターンのコスト軽減量（土＋闇など）。</summary>
+        public int CostReductionThisTurn;
+
+        public int Atk
+        {
+            get
+            {
+                int v = Def.Atk + AtkBuff;
+                foreach (var b in Buffs) v += b.Atk;
+                return Math.Max(0, v);
+            }
+        }
+        public int MaxHp
+        {
+            get
+            {
+                int v = Def.Hp + HpBuff;
+                foreach (var b in Buffs) v += b.Hp;
+                return v;
+            }
+        }
         public int Health { get { return MaxHp - Damage; } }
         public bool Has(Keyword k) { return Def.Has(k); }
+
+        /// <summary>現在の軽減量（恒常の軽減1と付与分は重複せず大きい方、上限 2）。</summary>
+        public int Reduction { get { int r = Math.Max(Has(Keyword.Sturdy) ? 1 : 0, GrantedReduction); return r > 2 ? 2 : r; } }
+        public bool HasProtection { get { return GrantedProtection || Has(Keyword.Protection); } }
+        public bool HasStealth { get { return GrantedStealth || Has(Keyword.Stealth); } }
+        /// <summary>攻撃誘引を持つか（隠匿を持つ場合は攻撃誘引の対象候補から外れる）。</summary>
+        public bool IsAttackLure { get { return Has(Keyword.Guard) && !HasStealth; } }
 
         public void ResetBattleState()
         {
             Damage = 0; AtkBuff = 0; HpBuff = 0; Tapped = false; Sick = false; PendingDestroy = false;
+            ActionsUsed = 0; Buffs.Clear();
+            GrantedProtection = false; GrantedStealth = false; EvasionCharges = 0; GrantedReduction = 0;
+            DelayedUntilTurn = 0; DelayStreak = 0; LastDelayTurn = 0; ExtraActionUsed = false;
+            ReactionAtkBuff = 0; ReactionHpBuff = 0; DeathWatchDraw = false; AttackPlayerBonus = 0;
         }
 
         public CardInstance Clone()
         {
-            return (CardInstance)MemberwiseClone();
+            var c = (CardInstance)MemberwiseClone();
+            c.Buffs = new List<BuffEntry>(Buffs.Count);
+            foreach (var b in Buffs) c.Buffs.Add(b.Clone());
+            return c;
         }
 
         public override string ToString() { return Def.Name + "#" + Id; }
@@ -57,6 +136,43 @@ namespace EnergyCharge.Core
         public string DeckId;
         public int DamageDealt;
 
+        // MC-20261214-01 で追加
+        /// <summary>残響の保管数（CardColor の値で引く。両プレイヤーに公開）。</summary>
+        public int[] Resonance = new int[Rules.ColorCount];
+        /// <summary>このターンのカード効果による生成数（上限 2。ターンプレイヤーのターン開始時にリセット）。</summary>
+        public int EffectGenUsedThisTurn;
+        /// <summary>生成効果の使用済みキー（カード名＋効果グループ ID）。</summary>
+        public HashSet<string> UsedGenKeys = new HashSet<string>();
+        /// <summary>このターンの Boost 配置枚数（上限 2）。</summary>
+        public int BoostPlacedThisTurn;
+        /// <summary>反応由来の攻撃力修正の累計（上限 +6）。</summary>
+        public int ReactionBuffAtkUsed;
+        /// <summary>反応由来の体力修正の累計（上限 +6）。</summary>
+        public int ReactionBuffHpUsed;
+        /// <summary>反応由来の追加行動の合計回数（上限 2）。</summary>
+        public int ReactionExtraActionsUsed;
+        /// <summary>反応由来の手札干渉回数（上限 1）。</summary>
+        public int ReactionHandInterferenceUsed;
+        /// <summary>反応由来の蘇生・再利用回数（上限 1）。</summary>
+        public int ReactionReviveUsed;
+        /// <summary>反応由来の本体直接ダメージ累計（上限 3）。</summary>
+        public int ReactionDirectDamageUsed;
+        /// <summary>このターン融合度を上昇させたか（各プレイヤー 1 ターン最大 +1）。</summary>
+        public bool FusionRoseThisTurn;
+        /// <summary>このターン「接触」の軽減枠を使ったか。</summary>
+        public bool ContactDiscountUsed;
+        /// <summary>マリガンを終えたか。</summary>
+        public bool MulliganDone;
+        /// <summary>山札切れで引けなかった（敗北判定待ち）。</summary>
+        public bool DeckOutPending;
+
+        public int ResonanceTotal
+        {
+            get { int n = 0; foreach (var v in Resonance) n += v; return n; }
+        }
+
+        public int ResonanceOf(CardColor c) { return Resonance[(int)c]; }
+
         public int UntappedEnergy
         {
             get { int n = 0; foreach (var e in Energy) if (!e.Tapped) n++; return n; }
@@ -64,12 +180,12 @@ namespace EnergyCharge.Core
 
         public int UntappedEnergyOf(CardColor c)
         {
-            int n = 0; foreach (var e in Energy) if (!e.Tapped && e.Def.Color == c) n++; return n;
+            int n = 0; foreach (var e in Energy) if (!e.Tapped && e.ChargeColor == c) n++; return n;
         }
 
         public int EnergyOf(CardColor c)
         {
-            int n = 0; foreach (var e in Energy) if (e.Def.Color == c) n++; return n;
+            int n = 0; foreach (var e in Energy) if (e.ChargeColor == c) n++; return n;
         }
 
         public PlayerState Clone(Dictionary<int, CardInstance> map)
@@ -80,6 +196,8 @@ namespace EnergyCharge.Core
             p.Energy = CloneList(Energy, map);
             p.Battle = CloneList(Battle, map);
             p.Graveyard = CloneList(Graveyard, map);
+            p.Resonance = (int[])Resonance.Clone();
+            p.UsedGenKeys = new HashSet<string>(UsedGenKeys);
             return p;
         }
 
@@ -88,6 +206,62 @@ namespace EnergyCharge.Core
             var l = new List<CardInstance>(src.Count);
             foreach (var c in src) { var cc = c.Clone(); map[cc.Id] = cc; l.Add(cc); }
             return l;
+        }
+    }
+
+    /// <summary>保留中の誘発効果 1 件。</summary>
+    public sealed class PendingTriggerData
+    {
+        public int Owner;
+        public int SourceId;
+        public string DefId;
+        public Trigger Trigger;
+        /// <summary>死亡監視で監視対象だったユニット ID（該当する場合）。</summary>
+        public int WatchUnitId;
+
+        public PendingTriggerData Clone() { return (PendingTriggerData)MemberwiseClone(); }
+    }
+
+    /// <summary>選択待ちの状態（消去・交錯・誘発順序・手札破壊の選択）。</summary>
+    public sealed class PendingChoice
+    {
+        public PendingChoiceKind Kind = PendingChoiceKind.None;
+        public int Player = -1;
+        /// <summary>消去すべき残響の個数（ResonanceErase）。</summary>
+        public int EraseCount;
+        /// <summary>消去後に適用する生成（属性と個数）。</summary>
+        public CardColor PendingGenColor = CardColor.Neutral;
+        public int PendingGenAmount;
+        /// <summary>交錯で提示された融合カードの定義 ID（Draft）。</summary>
+        public List<string> OfferedDefIds = new List<string>();
+        /// <summary>手札破壊で選ぶ側（DiscardChoice：捨てるプレイヤー）。</summary>
+        public int DiscardCount;
+        public int DiscardSourceId;
+        public string DiscardSourceDefId;
+
+        public PendingChoice Clone()
+        {
+            var p = (PendingChoice)MemberwiseClone();
+            p.OfferedDefIds = new List<string>(OfferedDefIds);
+            return p;
+        }
+    }
+
+    /// <summary>対戦設定（段階導入・交錯プールなど）。</summary>
+    public sealed class GameConfig
+    {
+        /// <summary>融合度の上限（チュートリアルは 3 で止める）。</summary>
+        public int MaxFusionGauge = 12;
+        /// <summary>交錯の専用プール（融合カードの定義 ID）。具体設計は未確定のため既定は空。</summary>
+        public List<string> FusionPoolIds = new List<string>();
+        /// <summary>マリガンを行うか。</summary>
+        public bool MulliganEnabled = true;
+
+        public GameConfig Clone()
+        {
+            var c = (GameConfig)MemberwiseClone();
+            c.FusionPoolIds = new List<string>(FusionPoolIds);
+            return c;
         }
     }
 
@@ -111,6 +285,33 @@ namespace EnergyCharge.Core
         /// CPU の先読み（複製した状態）で引いても本番の乱数は進まない。StartGame で seed から作る（GameRng は進めない）。
         /// </summary>
         public uint RngState;
+
+        // MC-20261214-01 で追加
+        public GameConfig Config = new GameConfig();
+        /// <summary>境界融合の融合度（両者共有）。</summary>
+        public int FusionGauge;
+        /// <summary>特異点の決着圧が始まるターン番号（0 = 未到達）。</summary>
+        public int SingularityFromTurn;
+        /// <summary>保留中の誘発効果キュー（複製対象）。</summary>
+        public List<PendingTriggerData> TriggerQueue = new List<PendingTriggerData>();
+        /// <summary>選択待ちの状態。</summary>
+        public PendingChoice Pending = new PendingChoice();
+        /// <summary>リプレイ用行動ログ（シードと適用した行動の記録）。</summary>
+        public List<string> ActionLog = new List<string>();
+        /// <summary>マリガン中か。</summary>
+        public bool InMulligan;
+
+        public FusionStage Stage
+        {
+            get
+            {
+                if (FusionGauge >= 12) return FusionStage.Singularity;
+                if (FusionGauge >= 9) return FusionStage.Fusion;
+                if (FusionGauge >= 6) return FusionStage.Crossing;
+                if (FusionGauge >= 3) return FusionStage.Contact;
+                return FusionStage.None;
+            }
+        }
 
         /// <summary>seed から RngState の初期値を作る（0 にはならない）。</summary>
         public static uint InitialRngState(int seed)
@@ -165,6 +366,34 @@ namespace EnergyCharge.Core
             g.Players = new PlayerState[2];
             g.Players[0] = Players[0].Clone(map);
             g.Players[1] = Players[1].Clone(map);
+            g.Config = Config != null ? Config.Clone() : new GameConfig();
+            g.TriggerQueue = new List<PendingTriggerData>(TriggerQueue.Count);
+            foreach (var t in TriggerQueue) g.TriggerQueue.Add(t.Clone());
+            g.Pending = Pending != null ? Pending.Clone() : new PendingChoice();
+            g.ActionLog = new List<string>(ActionLog);
+            return g;
+        }
+
+        /// <summary>
+        /// 指定プレイヤー視点の複製（CPU の先読み用）。相手の手札の中身と山札の順序を伏せる。
+        /// 相手手札は枚数だけを保ち、定義を未知カードに置き換える。相手山札は決定的にシャッフルする。
+        /// </summary>
+        public GameState CloneForPlayer(int player)
+        {
+            var g = Clone();
+            var opp = g.Players[1 - player];
+            var unknown = CardDatabase.UnknownDef;
+            foreach (var c in opp.Hand) c.Def = unknown;
+            // 公開済みのカードは定義を戻す（公開は両者に見える情報）
+            var srcOpp = Players[1 - player];
+            for (int i = 0; i < opp.Hand.Count && i < srcOpp.Hand.Count; i++)
+                if (srcOpp.Hand[i].Revealed) opp.Hand[i].Def = srcOpp.Hand[i].Def;
+            // 相手山札の順序を伏せる（複製側の乱数でシャッフル。本番の乱数は進まない）
+            for (int i = opp.Deck.Count - 1; i > 0; i--)
+            {
+                int j = g.NextRandom(i + 1);
+                var tmp = opp.Deck[i]; opp.Deck[i] = opp.Deck[j]; opp.Deck[j] = tmp;
+            }
             return g;
         }
     }
@@ -195,11 +424,45 @@ namespace EnergyCharge.Core
         public int CardId;
         public Target Target;
 
-        public static GameAction Charge(int p, int cardId) { return new GameAction { Type = ActionType.Charge, Player = p, CardId = cardId, Target = Target.None }; }
-        public static GameAction Play(int p, int cardId, Target t) { return new GameAction { Type = ActionType.Play, Player = p, CardId = cardId, Target = t }; }
-        public static GameAction Attack(int p, int attackerId, Target t) { return new GameAction { Type = ActionType.Attack, Player = p, CardId = attackerId, Target = t }; }
-        public static GameAction EndTurn(int p) { return new GameAction { Type = ActionType.EndTurn, Player = p, Target = Target.None }; }
-        public static GameAction Concede(int p) { return new GameAction { Type = ActionType.Concede, Player = p, Target = Target.None }; }
+        // MC-20261214-01 で追加（選択を伴う行動用）
+        /// <summary>副次対象（多対象スロット 2）。</summary>
+        public Target Target2;
+        /// <summary>3 つ目の対象（多対象スロット 3）。</summary>
+        public Target Target3;
+        /// <summary>最大 N 体スロットの対象一覧（反応・多対象効果用）。</summary>
+        public List<Target> Targets;
+        /// <summary>チャージ・生成・連動で選択した属性（-1 = 未指定）。</summary>
+        public int ColorChoice;
+        /// <summary>残響消去で消す属性の列（保管上限超過時）。</summary>
+        public int[] EraseColors;
+        /// <summary>単独反応の属性ペア（CardColor の値。-1 = 反応なし）。</summary>
+        public int ReactionA;
+        public int ReactionB;
+        /// <summary>カード連動反応の属性ペア（-1 = 連動なし）。</summary>
+        public int LinkedA;
+        public int LinkedB;
+        /// <summary>連動反応の対象一覧。</summary>
+        public List<Target> LinkedTargets;
+        /// <summary>捨てる手札のカード ID（自分で選ぶ捨てる効果・選択方式の指定）。</summary>
+        public int DiscardId;
+        /// <summary>任意の残響消費を行うか（消費型効果）。</summary>
+        public bool ConsumeResonance;
+        /// <summary>消費する残響の属性（-1 = 自動選択）。</summary>
+        public int ConsumeColor;
+        /// <summary>マリガンで戻すカード ID の列。</summary>
+        public int[] MulliganIds;
+        /// <summary>交錯で選ぶ融合カードの定義 ID。</summary>
+        public string DraftDefId;
+        /// <summary>誘発順序の選択（TriggerQueue の添字）。</summary>
+        public int TriggerIndex;
+
+        public static GameAction Charge(int p, int cardId) { return new GameAction { Type = ActionType.Charge, Player = p, CardId = cardId, Target = Target.None, ColorChoice = -1, ReactionA = -1, ReactionB = -1, LinkedA = -1, LinkedB = -1, ConsumeColor = -1 }; }
+        public static GameAction Play(int p, int cardId, Target t) { return new GameAction { Type = ActionType.Play, Player = p, CardId = cardId, Target = t, ColorChoice = -1, ReactionA = -1, ReactionB = -1, LinkedA = -1, LinkedB = -1, ConsumeColor = -1 }; }
+        public static GameAction Attack(int p, int attackerId, Target t) { return new GameAction { Type = ActionType.Attack, Player = p, CardId = attackerId, Target = t, ColorChoice = -1, ReactionA = -1, ReactionB = -1, LinkedA = -1, LinkedB = -1, ConsumeColor = -1 }; }
+        public static GameAction EndTurn(int p) { return new GameAction { Type = ActionType.EndTurn, Player = p, Target = Target.None, ColorChoice = -1, ReactionA = -1, ReactionB = -1, LinkedA = -1, LinkedB = -1, ConsumeColor = -1 }; }
+        public static GameAction Concede(int p) { return new GameAction { Type = ActionType.Concede, Player = p, Target = Target.None, ColorChoice = -1, ReactionA = -1, ReactionB = -1, LinkedA = -1, LinkedB = -1, ConsumeColor = -1 }; }
+        public static GameAction React(int p, CardColor a, CardColor b) { return new GameAction { Type = ActionType.React, Player = p, Target = Target.None, ColorChoice = -1, ReactionA = (int)a, ReactionB = (int)b, LinkedA = -1, LinkedB = -1, ConsumeColor = -1, Targets = new List<Target>() }; }
+        public static GameAction Mulligan(int p, int[] ids) { return new GameAction { Type = ActionType.Mulligan, Player = p, Target = Target.None, ColorChoice = -1, ReactionA = -1, ReactionB = -1, LinkedA = -1, LinkedB = -1, ConsumeColor = -1, MulliganIds = ids }; }
 
         public override string ToString() { return Type + "(p" + Player + ",c" + CardId + "," + Target + ")"; }
     }

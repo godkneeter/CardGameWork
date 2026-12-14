@@ -11,6 +11,12 @@ namespace EnergyCharge.Core
 
         public static IReadOnlyList<CardDefinition> All { get { return all; } }
 
+        /// <summary>隠匿情報の伏せ用（相手手札の定義を置き換える）。カード一覧には含めない。</summary>
+        public static readonly CardDefinition UnknownDef = new CardDefinition
+        {
+            Id = "__unknown__", Name = "？？？", Cost = 0, Color = CardColor.Neutral, Type = CardType.Spell, ArtKey = "card_back",
+        };
+
         public static CardDefinition Get(string id)
         {
             CardDefinition d;
