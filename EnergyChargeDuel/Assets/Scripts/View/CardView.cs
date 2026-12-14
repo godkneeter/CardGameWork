@@ -9,7 +9,11 @@ namespace EnergyCharge.View
 {
     public enum CardViewMode { Full, Battle, Back }
 
-    /// <summary>カード 1 枚の見た目。レイアウト要素（ルート）とは別に Body を持ち、Body は自由に動かせる。</summary>
+    /// <summary>カード 1 枚の見た目。レイアウト要素（ルート）とは別に Body を持ち、Body は自由に動かせる。
+    /// MC-20261214-01: カード表示は一枚絵に焼き込まず、レイヤー（枠／イラスト／コスト／ステータス／名前／
+    /// 効果テキスト／属性・勢力・種族／キーワード・状態アイコン／マーカー）を独立に組み立てる。
+    /// 各レイヤーは CardDefinition と個体状態（MirrorCard・実効コスト）からデータ駆動で更新でき、
+    /// 個別に差し替え・表示切替・強調表示ができる。属性の並びは常に「火・水・風・土・光・闇・無」。</summary>
     public sealed class CardView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler
     {
         public int InstanceId;
@@ -29,6 +33,15 @@ namespace EnergyCharge.View
         Image atkCircle, hpCircle;
         bool glowPulse;
         Color glowColor;
+
+        // MC-20261214-01: 追加レイヤー（属性別フレーム絵・複合属性アイコン・状態アイコン・マーカー）
+        RawImage frameArt;
+        RectTransform subIconRow;
+        Text stateText;      // キーワード・状態アイコン（文字バッジ）
+        Image markerBg;      // マーカー（残響生成済み等）の重ね表示
+        Text markerText;
+        Image costCircle;
+        float scaleK = 1f;
 
         public static CardView Create(Transform parent, CardDefinition def, int instanceId, int owner, CardViewMode mode, float w, float h)
         {
@@ -82,9 +95,17 @@ namespace EnergyCharge.View
             }
 
             var col = Def.Color;
+            scaleK = k;
+            // 枠レイヤー：属性別フレーム絵（Resources/CardArt/frame_<属性>）があれば差し替える。なければ属性色の枠で代用する。
             frame = UIFactory.Image(Body, "Frame", Palette.Dark(col), SpriteFactory.Rounded);
             UIFactory.Stretch(frame.rectTransform);
             UIFactory.AddOutline(frame, Palette.Of(col), 2f);
+            var frameTex = CardArtProvider.FrameTexture(col);
+            if (frameTex != null)
+            {
+                frameArt = UIFactory.Raw(Body, "FrameArt", frameTex, Color.white);
+                UIFactory.Stretch(frameArt.rectTransform);
+            }
 
             bool full = Mode == CardViewMode.Full;
             float artBottom = full ? 0.52f : 0.78f;
@@ -114,6 +135,7 @@ namespace EnergyCharge.View
 
             // コスト
             var cost = UIFactory.Image(Body, "Cost", Palette.CostColor, SpriteFactory.Circle);
+            costCircle = cost;
             var crt = cost.rectTransform;
             crt.anchorMin = crt.anchorMax = new Vector2(0, 1); crt.pivot = new Vector2(0.5f, 0.5f);
             crt.sizeDelta = new Vector2(34 * k, 34 * k); crt.anchoredPosition = new Vector2(10 * k, -10 * k);
@@ -135,9 +157,36 @@ namespace EnergyCharge.View
                 UIFactory.Center(ir.rectTransform, 24 * k, 24 * k);
             }
 
+            // 複合属性の副属性アイコン（主アイコンの下に、表示順 火・水・風・土・光・闇・無 で並べる）
+            if (Def.IsMultiColor)
+            {
+                subIconRow = UIFactory.Rect(Body, "SubColorIcons");
+                var srt = subIconRow;
+                srt.anchorMin = srt.anchorMax = new Vector2(1, 1); srt.pivot = new Vector2(1, 1);
+                srt.anchoredPosition = new Vector2(-2 * k, -30 * k);
+                int n = 0;
+                foreach (var c in Rules.ColorOrder)
+                {
+                    if (c == col || !Def.HasColor(c)) continue;
+                    var bg = UIFactory.Image(subIconRow, "SubIcon_" + c, Palette.Dark(c), SpriteFactory.Circle);
+                    var brt = bg.rectTransform;
+                    brt.anchorMin = brt.anchorMax = new Vector2(1, 1); brt.pivot = new Vector2(0.5f, 0.5f);
+                    brt.sizeDelta = new Vector2(20 * k, 20 * k);
+                    brt.anchoredPosition = new Vector2(-8 * k - n * 21 * k, -10 * k);
+                    UIFactory.AddOutline(bg, Palette.Of(c), 1f);
+                    var st = CardArtProvider.ColorIcon(c);
+                    if (st != null)
+                    {
+                        var sr = UIFactory.Raw(bg.transform, "Icon", st, Palette.Light(c));
+                        UIFactory.Center(sr.rectTransform, 15 * k, 15 * k);
+                    }
+                    n++;
+                }
+            }
+
             if (full)
             {
-                typeText = UIFactory.Text(Body, "Type", (Def.Type == CardType.Unit ? "ユニット" : "スペル") + "／" + Rules.ColorName(col), Mathf.RoundToInt(11 * k), Palette.Light(col));
+                typeText = UIFactory.Text(Body, "Type", TypeLine(), Mathf.RoundToInt(11 * k), Palette.Light(col));
                 Frac(typeText.rectTransform, 0.06f, 0.52f, 0.94f, 0.60f);
                 var box = UIFactory.Image(Body, "TextBox", new Color(0.95f, 0.93f, 0.88f, 0.93f), SpriteFactory.Rounded);
                 Frac(box.rectTransform, 0.06f, 0.60f, 0.94f, Def.Type == CardType.Unit ? 0.86f : 0.95f);
@@ -185,6 +234,50 @@ namespace EnergyCharge.View
             statusText = UIFactory.Text(Body, "Status", "", Mathf.RoundToInt(15 * k), Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             Frac(statusText.rectTransform, 0f, 0.40f, 1f, 0.58f);
             UIFactory.AddOutline(statusText, Color.black, 1.5f);
+
+            // キーワード・状態アイコン層（付与状態のバッジ。SetStateIcons で更新）
+            stateText = UIFactory.Text(Body, "StateIcons", "", Mathf.RoundToInt(11 * k), Palette.Accent, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Frac(stateText.rectTransform, 0.04f, 0.60f, 0.96f, 0.70f);
+            UIFactory.AddOutline(stateText, Color.black, 1.2f);
+            stateText.gameObject.SetActive(false);
+
+            // マーカー層（残響生成済み等を重ねて表示。SetMarker で更新）
+            markerBg = UIFactory.Image(Body, "Marker", new Color(0.15f, 0.55f, 0.85f, 0.92f), SpriteFactory.Rounded);
+            var mrt = markerBg.rectTransform;
+            mrt.anchorMin = mrt.anchorMax = new Vector2(0.5f, 1f); mrt.pivot = new Vector2(0.5f, 0.5f);
+            mrt.sizeDelta = new Vector2(64 * k, 18 * k); mrt.anchoredPosition = new Vector2(0, -34 * k);
+            UIFactory.AddOutline(markerBg, Color.white, 1f);
+            markerText = UIFactory.Text(markerBg.transform, "MarkerText", "", Mathf.RoundToInt(10 * k), Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIFactory.Stretch(markerText.rectTransform);
+            markerBg.gameObject.SetActive(false);
+        }
+
+        /// <summary>タイプ行：種別／属性（表示順 火・水・風・土・光・闇・無）／勢力／種族。</summary>
+        string TypeLine()
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append(Def.Type == CardType.Unit ? "ユニット" : "スペル");
+            sb.Append("／");
+            bool first = true;
+            foreach (var c in Rules.ColorOrder)
+            {
+                if (!Def.HasColor(c)) continue;
+                if (!first) sb.Append("・");
+                sb.Append(Rules.ColorName(c));
+                first = false;
+            }
+            if (Def.Factions.Count > 0)
+            {
+                sb.Append("／");
+                for (int i = 0; i < Def.Factions.Count; i++)
+                {
+                    if (i > 0) sb.Append("・");
+                    sb.Append(Rules.FactionName(Def.Factions[i]));
+                }
+            }
+            var race = Rules.RaceName(Def.Race);
+            if (race.Length > 0) sb.Append("／").Append(race);
+            return sb.ToString();
         }
 
         /// <summary>バトルゾーンのユニット状態を反映する。</summary>
@@ -207,6 +300,50 @@ namespace EnergyCharge.View
                 Body.localRotation = Quaternion.identity;
                 statusText.text = m.Sick ? "召喚酔い" : "";
             }
+            SetStateIcons(m);
+        }
+
+        /// <summary>実効コストを表示する（軽減時は緑、増加時は赤）。手札表示で使う。</summary>
+        public void SetCostState(int effectiveCost)
+        {
+            if (costText == null || Def == null) return;
+            costText.text = effectiveCost.ToString();
+            costText.color = effectiveCost < Def.Cost ? new Color(0.55f, 1f, 0.55f)
+                : effectiveCost > Def.Cost ? new Color(1f, 0.6f, 0.6f) : Color.white;
+            if (costCircle != null)
+                costCircle.color = effectiveCost < Def.Cost ? new Color(0.15f, 0.6f, 0.3f) : Palette.CostColor;
+        }
+
+        /// <summary>キーワード・状態アイコン層を更新する（付与中の保護・隠匿・回避・軽減・遅延・追加行動）。</summary>
+        public void SetStateIcons(MirrorCard m)
+        {
+            if (stateText == null || m == null) return;
+            var parts = new System.Collections.Generic.List<string>();
+            if (m.Protection) parts.Add("保護");
+            if (m.Stealth) parts.Add("隠匿");
+            if (m.Evasion > 0) parts.Add("回避" + (m.Evasion > 1 ? "×" + m.Evasion : ""));
+            if (m.GrantedReduction > 0) parts.Add("軽減" + m.GrantedReduction);
+            if (m.Delayed) parts.Add("遅延");
+            if (m.ExtraAction) parts.Add("追加行動");
+            stateText.text = string.Join("・", parts.ToArray());
+            stateText.gameObject.SetActive(parts.Count > 0);
+        }
+
+        /// <summary>エネルギーゾーンでの表示（チャージ属性の枠色とタップ状態）。</summary>
+        public void SetEnergyState(MirrorCard m)
+        {
+            if (m == null) return;
+            if (frame != null) frame.color = Palette.Dark(m.ChargeColor);
+            if (dim != null) dim.enabled = m.Tapped;
+            SetMarker(m.Tapped ? "タップ" : Rules.ColorName(m.ChargeColor) + "エネルギー", true);
+        }
+
+        /// <summary>マーカー層の重ね表示（残響生成済み等）。label が null なら消す。</summary>
+        public void SetMarker(string label, bool on = true)
+        {
+            if (markerBg == null) return;
+            markerBg.gameObject.SetActive(on && !string.IsNullOrEmpty(label));
+            if (markerText != null) markerText.text = label ?? "";
         }
 
         public void SetDim(bool on, string label = null)
