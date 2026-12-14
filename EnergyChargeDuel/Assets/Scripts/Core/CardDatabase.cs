@@ -89,7 +89,7 @@ namespace EnergyCharge.Core
         static EffectSpec Mode(EffectSpec e, DiscardMode m) { e.DiscardMode = m; return e; }
 
         public const string SoldierToken = "soldier";
-        /// <summary>v0.8 データの上限（PROPOSAL_v0.8 §9.2）。</summary>
+        /// <summary>v0.8 データの上限（PROPOSAL_v0.8 §9.2）。MC-20261214-01: Sturdy は表示名「軽減1（恒常）」として上限を維持する。</summary>
         public const int MaxSturdyCards = 5, MaxDrainCards = 4, MaxDiscardCards = 3;
         /// <summary>
         /// v0.8 のデザイン規則: これらの効果は DarkOnlyColor（闇）のカードにだけ置く（PROPOSAL_v0.8 §9.2）。
@@ -368,8 +368,8 @@ namespace EnergyCharge.Core
                     {
                         if (e.Trigger == Trigger.OnDestroy) errors.Add(d.Id + ": Discard must not be OnDestroy");
                         if (e.Amount > 2) errors.Add(d.Id + ": Discard amount > 2");
-                        if (d.Cost < 3) errors.Add(d.Id + ": Discard needs cost >= 3");
-                        if (e.Amount >= 2 && d.Cost < 7) errors.Add(d.Id + ": Discard 2 needs cost >= 7");
+                        // MC-20261214-01: 手札破壊のコスト下限（3以上・2枚は7以上）は2026-12-15の裁定で不採用。
+                        // 強さの管理は実効点審査（監査表）で行うため、ここでは枚数上限のみを見る。
                     }
                 }
                 int slots = primaryRules.Count + (hasTarget2 ? 1 : 0);
@@ -394,7 +394,8 @@ namespace EnergyCharge.Core
                 {
                     if (e.Kind == EffectKind.Drain) hasDrain = true;
                     if (e.Kind == EffectKind.Discard) { hasDiscard = true; if (e.Amount >= 2) hasDiscard2 = true; }
-                    if (IsDarkOnlyEffect(e.Kind) && d.Color != DarkOnlyColor) errors.Add(d.Id + ": " + e.Kind + " only in " + DarkOnlyColor + " (DarkOnlyEffects)");
+                    // MC-20261214-01: 複合属性対応。闇を含むカードなら可。
+                    if (IsDarkOnlyEffect(e.Kind) && !d.HasColor(DarkOnlyColor)) errors.Add(d.Id + ": " + e.Kind + " only in " + DarkOnlyColor + " (DarkOnlyEffects)");
                 }
                 if (hasDrain) drain++;
                 if (hasDiscard) discard++;
