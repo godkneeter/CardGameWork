@@ -255,8 +255,8 @@ namespace EnergyCharge.Core
                     Code = DeckIssueCode.ResonanceGenMissing, IsError = false, Value = r.ResonanceConsumeCards,
                     Text = "注意：残響を消費するカードが" + r.ResonanceConsumeCards + "枚ありますが、残響の供給源が細く（生成札・追加チャージなし、属性カード" + resonanceSources + "枚）、残響がたまりにくくなります",
                 });
-            // W6（MC-20261214-01）: Boost が多い（配置は1ターン合計2枚まで）
-            if (r.BoostCards >= 9)
+            // W6（MC-20261214-01）: Boost が多い（配置は1ターン合計2枚まで）。デッキの4割超で警告する
+            if (r.BoostCards * 5 > r.Count * 2)
                 r.Issues.Add(new DeckIssueItem
                 {
                     Code = DeckIssueCode.BoostHeavy, IsError = false, Value = r.BoostCards,
