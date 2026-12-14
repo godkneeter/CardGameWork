@@ -49,7 +49,11 @@ namespace EnergyCharge.Sim
                 var s = g.State;
                 if (s.ActionsThisTurn >= Rules.ActionLimitPerTurn) actionLimitHits++;
                 if (counters != null && s.PlayerTurnOf(s.Active) == 6 && s.ActionsThisTurn == 0) { counters.T6Samples++; if (s.ActivePlayer.Hand.Count == 0) counters.EmptyHandT6++; }
-                var a = ai[s.Active].Decide(g);
+                // MC-20261214-01: マリガンと選択待ちは手番プレイヤー以外も行動する
+                int actor = s.Active;
+                if (s.InMulligan) actor = !s.Players[0].MulliganDone ? 0 : 1;
+                else if (s.Pending.Kind != PendingChoiceKind.None) actor = s.Pending.Player;
+                var a = ai[actor].Decide(g);
                 if (counters != null && (a.Type == ActionType.Play || a.Type == ActionType.Charge))
                 {
                     var pc = s.Find(a.CardId);
@@ -102,7 +106,7 @@ namespace EnergyCharge.Sim
                 if (ps.Life > Rules.MaxLife) throw new Exception("life cap");
                 foreach (var u in ps.Battle) { if (u.Health <= 0 && !s.IsOver) throw new Exception("dead unit on board"); if (u.Zone != Zone.Battle) throw new Exception("zone mismatch"); }
                 foreach (var c in ps.Hand) if (c.Def.IsToken) throw new Exception("token in hand");
-                total += ps.Deck.Count + ps.Hand.Count + ps.Energy.Count + ps.Graveyard.Count;
+                total += ps.Deck.Count + ps.Hand.Count + ps.Energy.Count + ps.Graveyard.Count + ps.Resolving.Count;
                 foreach (var u in ps.Battle) if (!u.Def.IsToken) total++;
             }
             if (total != totalCards) throw new Exception("card conservation " + total);
