@@ -135,6 +135,7 @@ namespace EnergyCharge.Core
                     c.Zone = Zone.Deck;
                     p.Deck.Add(c);
                     returned++;
+                    Emit(new GameEvent { Type = EventType.CardToDeckBottom, Player = player, CardId = c.Id, DefId = c.Def.Id, Message = PlayerNames[player] + "：マリガンで" + c.Def.Name + "を山札に戻した" });
                 }
             }
             // 戻したカードはシャッフルして山札に戻す（決定的乱数）
@@ -893,7 +894,7 @@ namespace EnergyCharge.Core
             c.ChargeColor = gen;
             p.Energy.Add(c);
             p.ChargesUsed++;
-            Emit(new GameEvent { Type = EventType.Charged, Player = a.Player, CardId = c.Id, DefId = c.Def.Id, Message = PlayerNames[a.Player] + "：" + c.Def.Name + "をチャージ（" + Rules.ColorName(gen) + "エネルギー）" });
+            Emit(new GameEvent { Type = EventType.Charged, Player = a.Player, CardId = c.Id, DefId = c.Def.Id, Value = (int)gen, Message = PlayerNames[a.Player] + "：" + c.Def.Name + "をチャージ（" + Rules.ColorName(gen) + "エネルギー）" });
             Emit(new GameEvent { Type = EventType.ChargeAllowanceChanged, Player = a.Player, Value = p.ChargeAllowance, Value2 = p.ChargesUsed });
             if (gen != CardColor.Neutral)
             {
