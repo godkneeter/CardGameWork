@@ -52,7 +52,7 @@ namespace EnergyCharge.Tests
 
         const int SimSeed = 1000;            // v0.6 と同じ（最初の試合は 1001）
         const int BaselineGamesPerPair = 400; // baseline_v06.csv は旧 4 種×4×400
-        const int V08GamesPerPair = 100;      // baseline_v08.csv は 14×14×100（check_all を短くするため。判定用の 400 戦は --balance）
+        const int V08GamesPerPair = 100;      // baseline_v08.csv は 16×16×100（check_all を短くするため。判定用の 400 戦は --balance）
         static SimResult LastSim;             // v06 回帰（SimConfig.Legacy）
         static DeckSimResult LastDeckSim;     // v06 回帰（DeckSim.Run(旧 4 種, legacy)）
         static SimResult LastSim08;
@@ -180,7 +180,7 @@ namespace EnergyCharge.Tests
             return 1;
         }
 
-        /// <summary>v08: 14 種の総当たり（100 戦）と極端・ランダムデッキの CSV が baseline_v08.csv と 1 行も違わないこと。</summary>
+        /// <summary>v08: 16 種の総当たり（100 戦）と極端・ランダムデッキの CSV が baseline_v08.csv と 1 行も違わないこと。</summary>
         static int CheckBaselineV08(int games, string baselinePath, string csvOut)
         {
             string csv = GamesCsv(LastSim08, LastDeckSim08);
@@ -219,8 +219,8 @@ namespace EnergyCharge.Tests
         // =====================================================================
         static void RunUnitTests()
         {
-            T("DATA-01 card db valid", () => { var e = CardDatabase.Validate(); Check(e.Count == 0, string.Join(",", e)); Eq(107, CardDatabase.All.Count, "card count incl token (v0.8)"); });
-            T("DATA-02 decks valid", () => { var e = DeckDefinitions.Validate(); Check(e.Count == 0, string.Join(",", e)); Eq(14, DeckDefinitions.All.Count, "decks (v0.8)"); foreach (var d in DeckDefinitions.All) Eq(40, d.Cards.Count, d.Id); });
+            T("DATA-01 card db valid", () => { var e = CardDatabase.Validate(); Check(e.Count == 0, string.Join(",", e)); Eq(121, CardDatabase.All.Count, "card count incl token"); });
+            T("DATA-02 decks valid", () => { var e = DeckDefinitions.Validate(); Check(e.Count == 0, string.Join(",", e)); Eq(16, DeckDefinitions.All.Count, "decks"); foreach (var d in DeckDefinitions.All) Eq(40, d.Cards.Count, d.Id); });
             T("DATA-03 rules text for all", () => { foreach (var c in CardDatabase.All) { var t = c.RulesText; Check(t != null, c.Id); foreach (char ch in t) Check(ch < 0xD800 || ch > 0xDFFF, "no emoji/surrogate " + c.Id); } });
 
             T("SET-01 start hands", () =>
@@ -228,11 +228,15 @@ namespace EnergyCharge.Tests
                 var g = new GameEngine();
                 var d = DeckDefinitions.All[0].Cards;
                 g.StartGame(123, d, d, 0);
-                Eq(Rules.StartingHand, g.State.Players[0].Hand.Count, "first player hand (no draw)");
+                Check(g.State.InMulligan, "マリガン開始");
+                foreach (var player in g.State.Players) Eq(5, player.Hand.Count, "初期手札");
+                for (int p = 0; p < 2; p++) Check(g.Apply(GameAction.Mulligan(p, Array.Empty<int>())).Ok, "交換なし");
+                Check(!g.State.InMulligan, "マリガン終了");
+                Eq(5, g.State.Players[0].Hand.Count, "先攻初回ドローなし");
                 Eq(Rules.DeckSize - Rules.StartingHand, g.State.Players[0].Deck.Count, "deck"); Eq(Rules.DeckSize - Rules.StartingHand, g.State.Players[1].Deck.Count, "deck p1");
                 Eq(0, g.State.Active, "active");
                 g.Apply(GameAction.EndTurn(0));
-                Eq(Rules.StartingHand + 2, g.State.Players[1].Hand.Count, "second player draws 2");
+                Eq(6, g.State.Players[1].Hand.Count, "後攻は1枚引く");
                 g.Apply(GameAction.EndTurn(1));
                 Eq(Rules.StartingHand + 1, g.State.Players[0].Hand.Count, "first player draws 1 on turn 2");
             });
@@ -294,10 +298,10 @@ namespace EnergyCharge.Tests
                 Check(g.Apply(GameAction.Play(0, c.Id, Target.None)).Ok, "play");
                 Eq(1, g.State.Players[0].UntappedEnergyOf(CardColor.Water), "water untapped");
             });
-            T("COST-10 board full", () =>
+            T("COST-10 6体目を出せる", () =>
             {
                 var b = new B(); b.Energies(0, "fire_imp", 5); for (int i = 0; i < 5; i++) b.Unit(0, "squirrel"); var c = b.Hand(0, "fire_imp"); var r = b.Hand(0, "rally_call"); b.Energy(0, "squire"); var g = b.E();
-                Eq(FailReason.BoardFull, g.CheckPlay(0, c.Id), "board full");
+                Eq(FailReason.None, g.CheckPlay(0, c.Id), "6体目");
                 Eq(FailReason.None, g.CheckPlay(0, r.Id), "token spell still playable");
             });
 
@@ -321,7 +325,8 @@ namespace EnergyCharge.Tests
                 var b = new B(); var a = b.Unit(0, "old_golem"); var d = b.Unit(1, "berserker", false, true); var g = b.E();
                 g.Apply(GameAction.Attack(0, a.Id, Target.ToUnit(d.Id, 1)));
                 Eq(0, g.State.Players[1].Battle.Count, "defender died");
-                Eq(0, g.State.Players[0].Battle.Count, "attacker 3/3 takes 3 and dies too");
+                Eq(a.Id, g.State.Players[0].Battle.Single().Id, "攻撃側が生存");
+                Eq(1, a.Health, "反撃で4から3減る");
             });
             T("ATK-04 attack player & tap", () =>
             {
@@ -330,12 +335,12 @@ namespace EnergyCharge.Tests
                 Eq(17, g.State.Players[1].Life, "life");
                 Eq(FailReason.AlreadyAttacked, g.CheckAttacker(0, a.Id), "tapped");
             });
-            T("KW-01 lifesteal heal capped", () =>
+            T("KW-01 吸収で20超", () =>
             {
                 var b = new B(); var a = b.Unit(0, "white_knight"); b.S.Players[0].Life = 18; var g = b.E();
                 var r = g.Apply(GameAction.Attack(0, a.Id, Target.ToPlayer(1)));
-                Eq(20, g.State.Players[0].Life, "cap 20");
-                var heal = r.Events.First(e => e.Type == EventType.PlayerHealed); Eq(2, heal.Amount, "actual healed");
+                Eq(21, g.State.Players[0].Life, "18+3");
+                var heal = r.Events.First(e => e.Type == EventType.PlayerHealed); Eq(3, heal.Amount, "actual healed");
             });
             T("KW-02 pierce excess", () =>
             {
@@ -377,7 +382,7 @@ namespace EnergyCharge.Tests
                 Eq(0, g.State.Players[1].Battle.Count, "bounced");
                 Check(g.State.Players[1].Hand.Any(x => x.Id == e.Id), "in hand");
             });
-            T("EFF-04 bounce token vanishes, overflow to graveyard", () =>
+            T("EFF-04 bounce token vanishes, 11枚目も手札へ", () =>
             {
                 var b = new B(); b.Energies(0, "wave_sprite", 4); var w = b.Hand(0, "whirlpool"); var w2 = b.Hand(0, "whirlpool");
                 var tok = b.Unit(1, "soldier"); var big = b.Unit(1, "lava_giant");
@@ -386,13 +391,14 @@ namespace EnergyCharge.Tests
                 g.Apply(GameAction.Play(0, w.Id, Target.ToUnit(tok.Id, 1)));
                 Check(g.State.Find(tok.Id) == null, "token gone");
                 g.Apply(GameAction.Play(0, w2.Id, Target.ToUnit(big.Id, 1)));
-                Check(g.State.Players[1].Graveyard.Any(x => x.Id == big.Id), "overflow to graveyard");
+                Check(g.State.Players[1].Hand.Any(x => x.Id == big.Id), "11枚目も手札へ");
             });
-            T("EFF-05 effect draw on empty deck does not lose", () =>
+            T("EFF-05 effect draw on empty deck loses", () =>
             {
                 var b = new B(); b.Energies(0, "wave_sprite", 3); var k = b.Hand(0, "knowledge_spring"); b.S.Players[0].Deck.Clear(); b.Deck(0, "squirrel"); var g = b.E();
                 g.Apply(GameAction.Play(0, k.Id, Target.None));
-                Check(!g.State.IsOver, "not over");
+                Check(g.State.IsOver && g.State.Winner == 1, "引けない側の敗北");
+                Eq(GameOverReason.DeckOut, g.State.OverReason, "山札切れ");
                 Eq(0, g.State.Players[0].Deck.Count, "deck empty");
             });
             T("EFF-06 deck out at draw phase loses", () =>
@@ -401,11 +407,11 @@ namespace EnergyCharge.Tests
                 g.Apply(GameAction.EndTurn(0));
                 Check(g.State.IsOver, "over"); Eq(0, g.State.Winner, "p0 wins"); Eq(GameOverReason.DeckOut, g.State.OverReason, "reason");
             });
-            T("EFF-07 heal cap & draw", () =>
+            T("EFF-07 20を超える回復とドロー", () =>
             {
                 var b = new B(); b.Energies(0, "squire", 2); var h = b.Hand(0, "healing_prayer"); b.S.Players[0].Life = 19; var g = b.E();
                 g.Apply(GameAction.Play(0, h.Id, Target.None));
-                Eq(20, g.State.Players[0].Life, "cap"); Eq(1, g.State.Players[0].Hand.Count, "drew 1");
+                Eq(23, g.State.Players[0].Life, "19+4"); Eq(1, g.State.Players[0].Hand.Count, "drew 1");
             });
             T("EFF-08 boost puts tapped energy", () =>
             {
@@ -413,29 +419,36 @@ namespace EnergyCharge.Tests
                 g.Apply(GameAction.Play(0, h.Id, Target.None));
                 Eq(3, g.State.Players[0].Energy.Count, "3 energy"); Eq(0, g.State.Players[0].UntappedEnergy, "all tapped");
             });
-            T("EFF-09 summon limited by board", () =>
+            T("EFF-09 3体すべて召喚", () =>
             {
                 var b = new B(); b.Energies(0, "squire", 4); for (int i = 0; i < 3; i++) b.Unit(0, "squirrel"); var r = b.Hand(0, "rally_call"); var g = b.E();
                 g.Apply(GameAction.Play(0, r.Id, Target.None));
-                Eq(5, g.State.Players[0].Battle.Count, "only 2 summoned");
+                Eq(6, g.State.Players[0].Battle.Count, "3+3");
             });
-            T("EFF-10 buff permanent and kills check uses current atk", () =>
+            T("EFF-10 temporary buff and kills check uses current atk", () =>
             {
                 var b = new B(); b.Energies(0, "squirrel", 2); var gg = b.Hand(0, "giant_growth"); var u = b.Unit(0, "squirrel"); var g = b.E();
                 g.Apply(GameAction.Play(0, gg.Id, Target.ToUnit(u.Id, 0)));
-                Eq(5, u.Atk, "atk"); Eq(4, u.Health, "hp");
+                Eq(5, u.Atk, "atk"); Eq(1, u.Health, "HP不変");
+                Check(g.Apply(GameAction.EndTurn(0)).Ok, "終了");
+                Eq(2, u.Atk, "ターン終了で解除");
                 var b2 = new B(1); b2.Energies(1, "squire", 4); var j = b2.Hand(1, "judgment_light"); var u2 = b2.Unit(0, "squirrel"); u2.AtkBuff = 3; var g2 = b2.E();
-                Eq(FailReason.NoValidTarget, g2.CheckPlay(1, j.Id), "buffed atk 5 not destroyable");
+                Eq(FailReason.None, g2.CheckPlay(1, j.Id), "攻撃力5は対象");
+                u2.AtkBuff = 4;
+                Eq(FailReason.NoValidTarget, g2.CheckPlay(1, j.Id), "攻撃力6は対象外");
             });
 
-            T("END-01 simultaneous zero life is draw", () =>
+            T("END-01 同時誘発の順序選択", () =>
             {
                 var b = new B(); b.Energies(0, "wave_sprite", 5); var m = b.Hand(0, "maelstrom");
                 b.Unit(0, "powder_boy"); b.Unit(1, "powder_boy");
                 b.S.Players[0].Life = 2; b.S.Players[1].Life = 2; var g = b.E();
                 g.Apply(GameAction.Play(0, m.Id, Target.None));
-                // 両方の火薬小僧が破壊 → 破壊時ダメージ: p0 の小僧が先に解決して p1 が 0 → 即終了
-                Check(g.State.IsOver, "over"); Eq(0, g.State.Winner, "active side trigger resolves first");
+                Eq(PendingChoiceKind.TriggerOrder, g.State.Pending.Kind, "順序選択");
+                Eq(0, g.State.Pending.Player, "手番側が選ぶ");
+                int index = g.State.TriggerQueue.FindIndex(t => t.Owner == 1);
+                Check(g.Apply(g.GetLegalActions(0).Single(a => a.Type == ActionType.ChooseTrigger && a.TriggerIndex == index)).Ok, "相手側を先に解決");
+                Check(g.State.IsOver, "over"); Eq(1, g.State.Winner, "選択した誘発で決着");
             });
             T("END-02 life check before destroy trigger", () =>
             {
@@ -503,7 +516,7 @@ namespace EnergyCharge.Tests
                 var b = new B(); var a = b.Unit(0, "old_golem"); b.Unit(1, "squire"); var o = b.Unit(1, "squirrel"); var g = b.E();
                 var m = new InteractionStateMachine(g, 0);
                 m.ClickUnit(a.Id, 0); Eq(UiState.AttackSelect, m.State, "attack select");
-                var r = m.ClickUnit(o.Id, 1); Check(!r.HasValue, "blocked"); Check(m.Toast != null && m.Toast.Contains("守護"), "guard toast");
+                var r = m.ClickUnit(o.Id, 1); Check(!r.HasValue, "blocked"); Check(m.Toast != null && m.Toast.Contains("攻撃誘引"), "guard toast");
                 m.ClickUnit(a.Id, 0); Eq(UiState.Idle, m.State, "reclick cancels");
             });
             T("ISM-04 CPU turn locks input", () =>
@@ -556,19 +569,23 @@ namespace EnergyCharge.Tests
                             if (g.State.IsOver) break;
                         }
                         if (g.State.IsOver) break;
-                        var a2 = ai[g.State.Active].Decide(g);
+                        var s = g.State;
+                        int actor = s.Active;
+                        if (s.InMulligan) actor = s.Players[0].MulliganDone ? 1 : 0;
+                        else if (s.Pending.Kind != PendingChoiceKind.None) actor = s.Pending.Player;
+                        var a2 = ai[actor].Decide(g);
                         Check(g.Apply(a2).Ok, "ai action ok");
                     }
                 }
             });
-            T("EFF-11 hand overflow on draw goes to graveyard", () =>
+            T("EFF-11 通常ドローで11枚", () =>
             {
                 var b = new B(1); for (int i = 0; i < 10; i++) b.Hand(0, "squirrel"); var g = b.E();
                 int grave = g.State.Players[0].Graveyard.Count;
                 var r = g.Apply(GameAction.EndTurn(1));
-                Eq(10, g.State.Players[0].Hand.Count, "hand stays 10");
-                Eq(grave + 1, g.State.Players[0].Graveyard.Count, "burned");
-                Check(r.Events.Any(e => e.Type == EventType.HandOverflow), "event");
+                Eq(11, g.State.Players[0].Hand.Count, "10+1");
+                Eq(grave, g.State.Players[0].Graveyard.Count, "墓地不変");
+                Check(!r.Events.Any(e => e.Type == EventType.HandOverflow), "event");
             });
             T("KW-04 lifesteal heal resolves after simultaneous damage", () =>
             {
@@ -774,7 +791,7 @@ namespace EnergyCharge.Tests
                 Eq(30, Rules.DeckWarnMinCards, "c1"); Eq(6, Rules.ManyColorsMinPerColor, "c2"); Eq(5, Rules.LowColorMax, "c3");
                 Eq(16, Rules.NeutralHeavyMin, "c4"); Eq(30, Rules.MaxUserDecks, "c5"); Eq(16, Rules.DeckNameMax, "c6");
             });
-            T("DR-01 size 0/39/40/41", () =>
+            T("DR-01 size 0/39/40/41/60/61", () =>
             {
                 var c0 = DeckRules.Check(new List<string>());
                 Check(!c0.IsValid, "0 invalid"); Eq(0, c0.Count, "count"); Eq(0, One(c0, DeckIssueCode.WrongSize).Value, "value"); Eq(0, c0.WarningCount, "no warn"); Eq(0.0, c0.AvgCost, "avg");
@@ -786,14 +803,21 @@ namespace EnergyCharge.Tests
                 var c40 = DeckRules.Check(P(0)); Check(c40.IsValid, "40 valid"); Eq(0, c40.Issues.Count, "no issues");
                 var d41 = P(1); d41.Add("blessing");
                 var c41 = DeckRules.Check(d41);
-                Check(!c41.IsValid, "41 invalid"); Eq(1, c41.ErrorCount, "only size"); Check(One(c41, DeckIssueCode.WrongSize).Text.Contains("1枚減らして"), "41 text");
+                Check(c41.IsValid, "41枚");
+                var d60 = ByColor(30, 30, 0, 0, 0);
+                Check(DeckRules.Check(d60).IsValid, "60枚");
+                d60.Add("blessing");
+                var c61 = DeckRules.Check(d60);
+                Check(!c61.IsValid, "61枚"); Eq(1, c61.ErrorCount, "only size"); Check(One(c61, DeckIssueCode.WrongSize).Text.Contains("1枚減らして"), "61 text");
             });
-            T("DR-02 copies 3 ok / 4 ng", () =>
+            T("DR-02 copies 4 ok / 5 ng", () =>
             {
                 var d = P(0); Eq(3, DeckRules.CountOf(d, "fire_imp"), "preset has 3 imps"); Check(DeckRules.Check(d).IsValid, "3 ok");
                 d[d.IndexOf("squirrel")] = "fire_imp";
-                var c = DeckRules.Check(d); Check(!c.IsValid, "4 ng"); Eq(1, c.ErrorCount, "one error");
-                var e = One(c, DeckIssueCode.TooManyCopies); Eq("fire_imp", e.CardId, "card"); Eq(4, e.Value, "4"); Check(e.Text.Contains("火花の小鬼") && e.Text.Contains("3枚まで"), e.Text);
+                Check(DeckRules.Check(d).IsValid, "4枚");
+                d[d.IndexOf("squirrel")] = "fire_imp";
+                var c = DeckRules.Check(d); Check(!c.IsValid, "5枚"); Eq(1, c.ErrorCount, "one error");
+                var e = One(c, DeckIssueCode.TooManyCopies); Eq("fire_imp", e.CardId, "card"); Eq(5, e.Value, "5"); Check(e.Text.Contains("火花の小鬼") && e.Text.Contains("4枚まで"), e.Text);
             });
             T("DR-03 token", () =>
             {
@@ -826,9 +850,9 @@ namespace EnergyCharge.Tests
                         Check(!(cc.Issues.Any(i => i.Code == DeckIssueCode.LowColorCount && i.Color == col) && cc.ColorCount(col) >= 6), "no overlap");
                 // 4 色均等 → W1 が 1 件だけ
                 var c4 = DeckRules.Check(ByColor(10, 10, 10, 10, 0)); Eq(1, CountCode(c4, DeckIssueCode.ManyColors), "4 colors W1 once"); Eq(4, One(c4, DeckIssueCode.ManyColors).Value, "4"); Eq(1, c4.WarningCount, "only W1");
-                // 2 色＋差し色 1 枚 → W2 だけ
+                // 2 色＋差し色 1 枚 → W2 と勢力警告
                 var dSplash = P(0); dSplash[dSplash.IndexOf("squirrel")] = "blessing";
-                var cs = DeckRules.Check(dSplash); Eq(1, cs.WarningCount, "splash"); Eq(1, One(cs, DeckIssueCode.LowColorCount).Value, "1 light");
+                var cs = DeckRules.Check(dSplash); Eq(1, CountCode(cs, DeckIssueCode.LowColorCount), "splash"); Eq(1, CountCode(cs, DeckIssueCode.SynergyDisconnected), "勢力警告"); Eq(1, One(cs, DeckIssueCode.LowColorCount).Value, "1 light");
             });
             T("DR-06 W3 neutral and neutral not in W2", () =>
             {
@@ -840,17 +864,17 @@ namespace EnergyCharge.Tests
             });
             T("DR-07 CanAdd priority and texts", () =>
             {
-                var full = P(0); // fire_imp ×3, 40 枚
+                var full = ByColor(30, 30, 0, 0, 0);
                 Eq(AddBlock.Token, DeckRules.CanAdd(full, "soldier"), "token first");
                 Eq(AddBlock.UnknownCard, DeckRules.CanAdd(full, "nope"), "unknown before full");
                 Eq(AddBlock.UnknownCard, DeckRules.CanAdd(full, null), "null");
                 Eq(AddBlock.DeckFull, DeckRules.CanAdd(full, "fire_imp"), "full before max copies");
                 Eq(AddBlock.DeckFull, DeckRules.CanAdd(full, "blessing"), "full");
-                var d = P(0); d.RemoveAt(d.Count - 1);
+                var d = P(0); d.Add("fire_imp");
                 Eq(AddBlock.MaxCopies, DeckRules.CanAdd(d, "fire_imp"), "max copies");
                 Eq(AddBlock.None, DeckRules.CanAdd(d, "blessing"), "ok");
                 Eq(AddBlock.None, DeckRules.CanAdd(new List<string>(), "fire_imp"), "empty ok"); Eq(AddBlock.None, DeckRules.CanAdd(null, "fire_imp"), "null deck ok");
-                Eq("デッキは40枚までです", DeckRules.AddBlockText(AddBlock.DeckFull), "t1"); Eq("同じカードは3枚までです", DeckRules.AddBlockText(AddBlock.MaxCopies), "t2");
+                Eq("デッキは60枚までです", DeckRules.AddBlockText(AddBlock.DeckFull), "t1"); Eq("同じカードは4枚までです", DeckRules.AddBlockText(AddBlock.MaxCopies), "t2");
                 Eq("トークンはデッキに入れられません", DeckRules.AddBlockText(AddBlock.Token), "t3"); Eq("存在しないカードです", DeckRules.AddBlockText(AddBlock.UnknownCard), "t4"); Eq("", DeckRules.AddBlockText(AddBlock.None), "t5");
             });
             T("DR-08 CostCurve / Units / Spells / AvgCost", () =>
@@ -863,9 +887,17 @@ namespace EnergyCharge.Tests
                 Eq(2, c.ColorCount(CardColor.Neutral), "neutral incl token"); Eq(6, c.ColorCount(CardColor.Fire), "fire");
                 var p = DeckRules.Check(P(0)); Eq(40, p.CostCurve.Sum(), "preset curve sum"); Eq(40, p.Units + p.Spells, "preset u+s");
             });
-            T("DR-09 all presets valid with 0 warnings", () =>
+            T("DR-09 全プリセットの妥当性と警告", () =>
             {
-                foreach (var d in DeckDefinitions.All) { var c = DeckRules.Check(d.Cards); Check(c.IsValid, d.Id); Eq(0, c.Issues.Count, d.Id + " issues: " + string.Join(" / ", c.Issues.Select(i => i.Text))); }
+                foreach (var d in DeckDefinitions.All)
+                {
+                    var c = DeckRules.Check(d.Cards);
+                    Check(c.IsValid, d.Id);
+                    if (d.Id == "composite_bridge")
+                        Eq(Rules.NonNeutralColors.Count(), One(c, DeckIssueCode.ManyColors).Value, "6属性の橋渡し");
+                    else
+                        Eq(0, c.Issues.Count(i => i.Code != DeckIssueCode.SynergyDisconnected), d.Id);
+                }
                 Eq(0, DeckDefinitions.Validate().Count, "Validate");
             });
             T("DR-10 TopColors / CanonicalOrder", () =>
@@ -914,22 +946,22 @@ namespace EnergyCharge.Tests
                     + "card\tfire_imp\t-1\n" + "card\tsquirrel\t0\n" + "card\tberserker\tabc\n" + "card\tinferno\t+2\n" + "card\tmercenary\t3x\n" + "card\tvolcanos\t\n" + "card\tlava_giant\n"
                     + "card\tflame_bolt\t41\n" + "card\tpowder_boy\t99999999999999999999\n" + "card\twave_sprite\t2147483647\n" + "card\tsquire\t 2 \n" + "end\n";
                 var r = UserDeckCodec.Decode(t);
-                Eq(7, r.SkippedLines, "skipped"); Eq(3, r.ClampedCounts, "clamped"); Check(r.NeedsBackup, "backup");
+                Eq(7, r.SkippedLines, "skipped"); Eq(2, r.ClampedCounts, "clamped"); Check(r.NeedsBackup, "backup");
                 var c = r.Decks[0].Cards;
-                Eq(40, DeckRules.CountOf(c, "flame_bolt"), "41->40"); Eq(40, DeckRules.CountOf(c, "powder_boy"), "huge->40"); Eq(40, DeckRules.CountOf(c, "wave_sprite"), "intmax->40");
+                Eq(41, DeckRules.CountOf(c, "flame_bolt"), "41"); Eq(60, DeckRules.CountOf(c, "powder_boy"), "huge->60"); Eq(60, DeckRules.CountOf(c, "wave_sprite"), "intmax->60");
                 Eq(2, DeckRules.CountOf(c, "squire"), "spaces trimmed"); Eq(0, DeckRules.CountOf(c, "fire_imp"), "neg ignored"); Eq(0, DeckRules.CountOf(c, "inferno"), "+2 ignored");
-                Eq(122, c.Count, "total");
+                Eq(163, c.Count, "total");
             });
             T("CD-05 merge duplicate card rows / duplicate deck id", () =>
             {
                 string t = "ECD-DECKS\t1\ndeck\tsame\tA\t1\ncard\tfire_imp\t2\ncard\tsquirrel\t1\ncard\tfire_imp\t1\nend\n"
-                    + "deck\tsame\tB\t2\ncard\tfire_imp\t30\ncard\tfire_imp\t30\nend\n" + "deck\t\tC\t3\nend\n";
+                    + "deck\tsame\tB\t2\ncard\tfire_imp\t30\ncard\tfire_imp\t31\nend\n" + "deck\t\tC\t3\nend\n";
                 int k = 0;
                 var r = UserDeckCodec.Decode(t, () => "fixed" + (++k));
                 Eq(3, r.Decks.Count, "3 decks"); Eq(3, DeckRules.CountOf(r.Decks[0].Cards, "fire_imp"), "merged");
                 Check(r.Decks[0].Cards.SequenceEqual(new[] { "fire_imp", "fire_imp", "fire_imp", "squirrel" }), "canonical");
                 Eq("same", r.Decks[0].Id, "first keeps id"); Eq("fixed1", r.Decks[1].Id, "dup gets new id"); Eq("fixed2", r.Decks[2].Id, "empty id gets new id");
-                Eq(40, r.Decks[1].Cards.Count, "merged sum clamped"); Eq(1, r.ClampedCounts, "clamp counted");
+                Eq(60, r.Decks[1].Cards.Count, "merged sum clamped"); Eq(1, r.ClampedCounts, "clamp counted");
                 Check(r.Notes.Any(n => n.Contains("重複")), "note");
                 // newId が既存と衝突しても一意になる
                 var r2 = UserDeckCodec.Decode("ECD-DECKS\t1\ndeck\tfixed\tA\t1\nend\ndeck\tfixed\tB\t1\nend\n", () => "fixed");

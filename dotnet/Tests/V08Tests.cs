@@ -95,7 +95,7 @@ namespace EnergyCharge.Tests
             T("V8-03 ColorName / ColorIconKey / KeywordNames / extra art", () =>
             {
                 var names = Rules.ColorOrder.Select(Rules.ColorName).ToList();
-                Check(names.SequenceEqual(new[] { "炎", "水", "森", "土", "光", "闇", "無" }), string.Join(",", names));
+                Check(names.SequenceEqual(new[] { "火", "水", "風", "土", "光", "闇", "無" }), string.Join(",", names));
                 Eq(names.Count, names.Distinct().Count(), "distinct names");
                 foreach (var c in Rules.NonNeutralColors) Check(Rules.ColorName(c) != "無", "only neutral is 無: " + c);
                 var keys = Rules.ColorOrder.Select(Rules.ColorIconKey).ToList();
@@ -103,8 +103,8 @@ namespace EnergyCharge.Tests
                 foreach (var c in Rules.NonNeutralColors) Check(Rules.ColorIconKey(c) != "icon_neutral" && Rules.ColorIconKey(c) != null, "icon " + c);
                 Eq("icon_earth", Rules.ColorIconKey(CardColor.Earth), "earth icon"); Eq("icon_dark", Rules.ColorIconKey(CardColor.Dark), "dark icon");
                 foreach (Keyword k in Enum.GetValues(typeof(Keyword))) if (k != Keyword.None) Check(Rules.KeywordNames(k).Length > 0, "keyword name " + k);
-                Eq("堅牢", Rules.KeywordNames(Keyword.Sturdy), "sturdy name");
-                Eq("守護・堅牢", Rules.KeywordNames(Keyword.Guard | Keyword.Sturdy), "guard+sturdy");
+                Eq("軽減1", Rules.KeywordNames(Keyword.Sturdy), "sturdy name");
+                Eq("攻撃誘引・軽減1", Rules.KeywordNames(Keyword.Guard | Keyword.Sturdy), "guard+sturdy");
                 var extra = ValidationInput.DefaultExtraArt();
                 Check(extra.SequenceEqual(new[] { "card_back", "icon_fire", "icon_water", "icon_nature", "icon_earth", "icon_light", "icon_dark", "icon_neutral" }), string.Join(",", extra));
                 Eq("土属性のエネルギーが必要", Rules.FailText(FailReason.NeedColor, 0, CardColor.Earth), "fail text earth");
@@ -113,7 +113,7 @@ namespace EnergyCharge.Tests
             {
                 Eq("相手プレイヤーに2ダメージを与え、自分のライフを2回復", CardText.Describe(TSpell("t_drain", 2, CardColor.Dark, OnPlay(EffectKind.Drain, 2, TargetRule.EnemyPlayer))), "drain");
                 Eq("相手の手札をランダムに1枚捨てさせる", CardText.Describe(TSpell("t_disc", 3, CardColor.Dark, OnPlay(EffectKind.Discard, 1, TargetRule.EnemyPlayer))), "discard");
-                Eq("堅牢\n登場時：相手の手札をランダムに1枚捨てさせる", CardText.Describe(TUnit("t_u", 3, CardColor.Dark, 2, 2, Keyword.Sturdy, OnEnter(EffectKind.Discard, 1, TargetRule.EnemyPlayer))), "unit");
+                Eq("軽減1\n登場時：相手の手札をランダムに1枚捨てさせる", CardText.Describe(TUnit("t_u", 3, CardColor.Dark, 2, 2, Keyword.Sturdy, OnEnter(EffectKind.Discard, 1, TargetRule.EnemyPlayer))), "unit");
             });
 
             // ---------------- 堅牢
@@ -142,7 +142,7 @@ namespace EnergyCharge.Tests
                 Check(r3.Events.Any(e => e.Type == EventType.DamageReduced && e.CardId == d3.Id), "reduced shown");
                 Check(!r3.Events.Any(e => e.Type == EventType.UnitDamaged && e.CardId == d3.Id), "no UnitDamaged at 0");
             });
-            T("V8-12 sturdy: pierce uses reduced damage, lifesteal stays atk", () =>
+            T("V8-12 sturdy: pierce uses reduced damage, 吸収も実ダメージ基準", () =>
             {
                 var weak = TUnit("t_sturdy_weak", 2, CardColor.Earth, 1, 2, Keyword.Sturdy);
                 var b = new B(); var a = b.Unit(0, "mercenary"); var d = Put(b, 1, weak, Zone.Battle); var g = b.E(); // 4/3 貫通 vs 1/2 堅牢
@@ -150,7 +150,7 @@ namespace EnergyCharge.Tests
                 Eq(Rules.StartingLife - 1, g.State.Players[1].Life, "pierce excess (4-1)-2 = 1");
                 var b2 = new B(); var w = b2.Unit(0, "white_knight"); var d2 = Put(b2, 1, sturdy, Zone.Battle); b2.S.Players[0].Life = 10; var g2 = b2.E(); // 3/4 吸収
                 ApplyMirrored(g2, GameAction.Attack(0, w.Id, Target.ToUnit(d2.Id, 1)));
-                Eq(2, d2.Damage, "3-1"); Eq(13, g2.State.Players[0].Life, "lifesteal heals atk (3)");
+                Eq(2, d2.Damage, "3-1"); Eq(12, g2.State.Players[0].Life, "吸収は3-1");
                 var b3 = new B(); var att = Put(b3, 0, sturdy, Zone.Battle); var def = b3.Unit(1, "squirrel"); var g3 = b3.E();
                 ApplyMirrored(g3, GameAction.Attack(0, att.Id, Target.ToUnit(def.Id, 1)));
                 Eq(1, att.Damage, "attacker with sturdy also reduced (2-1)");
@@ -164,9 +164,9 @@ namespace EnergyCharge.Tests
                 var b = new B(); Put(b, 0, TUnit("t_dark_e", 1, CardColor.Dark, 1, 1), Zone.Energy); b.Energy(0, "old_golem"); var c = Put(b, 0, drain, Zone.Hand);
                 b.S.Players[0].Life = 19; var g = b.E();
                 var r = ApplyMirrored(g, GameAction.Play(0, c.Id, Target.None));
-                Eq(Rules.StartingLife - 2, g.State.Players[1].Life, "opp -2"); Eq(Rules.MaxLife, g.State.Players[0].Life, "me capped at 20");
+                Eq(Rules.StartingLife - 2, g.State.Players[1].Life, "opp -2"); Eq(21, g.State.Players[0].Life, "19+2");
                 int iD = r.Events.FindIndex(e => e.Type == EventType.PlayerDamaged), iH = r.Events.FindIndex(e => e.Type == EventType.PlayerHealed);
-                Check(iD >= 0 && iH > iD, "damage before heal"); Eq(1, r.Events[iH].Amount, "actual healed 1");
+                Check(iD >= 0 && iH > iD, "damage before heal"); Eq(2, r.Events[iH].Amount, "回復2");
                 var b2 = new B(); Put(b2, 0, TUnit("t_dark_e", 1, CardColor.Dark, 1, 1), Zone.Energy); b2.Energy(0, "old_golem"); var c2 = Put(b2, 0, drain, Zone.Hand);
                 b2.S.Players[1].Life = 2; var g2 = b2.E();
                 var r2 = g2.Apply(GameAction.Play(0, c2.Id, Target.None));
@@ -258,8 +258,8 @@ namespace EnergyCharge.Tests
                 var baseCards = CardDatabase.All.Where(c => !c.Has(Keyword.Sturdy) && !c.Effects.Any(e => e.Kind == EffectKind.Drain || e.Kind == EffectKind.Discard)).ToList();
                 Func<CardDefinition[], List<string>> V = extra => CardDatabase.Validate(new List<CardDefinition>(baseCards.Concat(extra)));
                 Eq(0, V(new CardDefinition[0]).Count, "base ok");
-                Check(V(new[] { TSpell("x1", 2, CardColor.Dark, OnPlay(EffectKind.Discard, 1, TargetRule.EnemyPlayer)) }).Any(e => e.Contains("cost >= 3")), "discard cost");
-                Check(V(new[] { TSpell("x2", 6, CardColor.Dark, OnPlay(EffectKind.Discard, 2, TargetRule.EnemyPlayer)) }).Any(e => e.Contains("Discard 2 needs cost >= 7")), "discard 2 cost");
+                Check(V(new[] { TSpell("x1", 2, CardColor.Dark, OnPlay(EffectKind.Discard, 1, TargetRule.EnemyPlayer)) }).Count == 0, "discard cost");
+                Check(V(new[] { TSpell("x2", 6, CardColor.Dark, OnPlay(EffectKind.Discard, 2, TargetRule.EnemyPlayer)) }).Count == 0, "discard 2 cost");
                 Check(V(new[] { TSpell("x3", 9, CardColor.Dark, OnPlay(EffectKind.Discard, 3, TargetRule.EnemyPlayer)) }).Any(e => e.Contains("amount > 2")), "discard 3");
                 Check(V(new[] { TUnit("x4", 4, CardColor.Dark, 1, 1, Keyword.None, new EffectSpec(Trigger.OnDestroy, EffectKind.Discard, 1, TargetRule.EnemyPlayer)) }).Any(e => e.Contains("OnDestroy")), "discard on destroy");
                 Check(V(new[] { TSpell("x5", 3, CardColor.Dark, OnPlay(EffectKind.Drain, 2, TargetRule.EnemyUnit)) }).Any(e => e.Contains("target must be EnemyPlayer")), "drain target");
@@ -278,7 +278,7 @@ namespace EnergyCharge.Tests
             {
                 var mono = new DeckDefinition { Id = "m", Name = "m", ColorA = CardColor.Fire, ColorB = CardColor.Fire, KeyCardId = "fire_imp", Archetype = "速攻",
                     Cards = DeckSim.L(3, "fire_imp", 3, "powder_boy", 3, "flame_bolt", 3, "flamethrower", 3, "berserker", 3, "inferno", 3, "mercenary", 3, "lava_giant", 3, "volcanos", 3, "ember_scout", 3, "furnace", 3, "old_golem", 3, "merchant", 1, "watchdog") };
-                Check(mono.IsMono, "mono"); Eq("炎（単色）", mono.ColorLabel, "mono label"); Eq(1, mono.Colors.Count, "colors");
+                Check(mono.IsMono, "mono"); Eq("火（単色）", mono.ColorLabel, "mono label"); Eq(1, mono.Colors.Count, "colors");
                 Eq(0, DeckDefinitions.Validate(new List<DeckDefinition> { mono }).Count, string.Join(",", DeckDefinitions.Validate(new List<DeckDefinition> { mono })));
                 var off = new DeckDefinition { Id = "m2", Name = "m2", ColorA = CardColor.Fire, ColorB = CardColor.Fire, KeyCardId = "fire_imp", Archetype = "速攻", Cards = new List<string>(mono.Cards) };
                 off.Cards[off.Cards.Count - 1] = "squire";
@@ -286,23 +286,37 @@ namespace EnergyCharge.Tests
                 var dup = DeckDefinitions.Validate(new List<DeckDefinition> { mono, mono }); Check(dup.Any(e => e.Contains("duplicate preset id")), "dup id");
                 var nokey = new DeckDefinition { Id = "m3", Name = "m3", ColorA = CardColor.Fire, ColorB = CardColor.Fire, KeyCardId = "seraphina", Archetype = "x", Cards = new List<string>(mono.Cards) };
                 Check(DeckDefinitions.Validate(new List<DeckDefinition> { nokey }).Any(e => e.Contains("KeyCardId")), "key card must be in deck");
-                var p0 = DeckDefinitions.All[0]; Check(!p0.IsMono, "fire_nature not mono"); Eq("炎 × 森", p0.ColorLabel, "label");
+                var p0 = DeckDefinitions.All[0]; Check(!p0.IsMono, "fire_nature not mono"); Eq("火 × 風", p0.ColorLabel, "label");
                 foreach (var d in DeckDefinitions.All) Check(!string.IsNullOrEmpty(d.KeyCardId) && d.Cards.Contains(d.KeyCardId) && !string.IsNullOrEmpty(d.Archetype), "meta " + d.Id);
             });
 
 
             // ---------------- 段階 2: カード 107 種・プリセット 14 種・旧版のマイデッキ
-            T("V8-50 card counts and ids (54 new, 107 total)", () =>
+            T("V8-50 card counts and ids (14 new, 121 total)", () =>
             {
-                Eq(107, CardDatabase.All.Count, "total incl token");
-                foreach (var c in Rules.NonNeutralColors) Eq(16, CardDatabase.All.Count(d => d.Color == c && !d.IsToken), "16 cards " + c);
+                Eq(121, CardDatabase.All.Count, "total incl token");
+                foreach (var c in Rules.NonNeutralColors)
+                {
+                    int added = c == CardColor.Water || c == CardColor.Earth ? 1 : 3;
+                    Eq(16 + added, CardDatabase.All.Count(d => d.Color == c && !d.IsToken), "主属性 " + c);
+                }
                 Eq(10, CardDatabase.All.Count(d => d.Color == CardColor.Neutral && !d.IsToken), "neutral 10");
                 Eq(1, CardDatabase.All.Count(d => d.IsToken), "1 token");
                 Eq(5, CardDatabase.All.Count(d => d.Has(Keyword.Sturdy)), "sturdy 5");
                 Eq(4, CardDatabase.All.Count(d => d.Effects.Any(e => e.Kind == EffectKind.Drain)), "drain 4");
                 Eq(3, CardDatabase.All.Count(d => d.Effects.Any(e => e.Kind == EffectKind.Discard)), "discard 3");
                 foreach (var d in CardDatabase.All) Eq(d.Id, d.ArtKey, "ArtKey = Id " + d.Id);
-                // docs/v08_cards.tsv（D と F が共有する一覧）と CardDatabase が一致する
+                // 既存カードの定義順は変えない（マイデッキのシャッフル結果を保つ）。v0.8 のカードは後ろ
+                int firstNew = CardDatabase.All.ToList().FindIndex(d => d.Id == "fire_lance");
+                Eq(53, firstNew, "new cards after the 53 old ones");
+                var addedIds = new[] {
+                    "ember_priestess", "ember_forge", "dawn_priestess", "unity_cathedral",
+                    "shadow_altar_keeper", "blood_contractor", "breeze_spirit", "swift_scout",
+                    "tailwind_sprite", "light_shield", "shadow_hide", "gale_rider",
+                    "radiant_wallkeeper", "mist_priestess"
+                };
+                Check(CardDatabase.All.Skip(107).Select(d => d.Id).SequenceEqual(addedIds), "新規14種の登録順");
+                // 旧54種は v08_cards.tsv に変換表21の差分を適用して照合する。
                 string tsv = System.IO.Path.Combine(ProjectRoot, "docs", "v08_cards.tsv"); // --root（既定は out/ の 2 つ上）
                 if (System.IO.File.Exists(tsv))
                 {
@@ -313,21 +327,42 @@ namespace EnergyCharge.Tests
                         var f = l.Split('\t');
                         Check(CardDatabase.Exists(f[0]), "exists " + f[0]);
                         var d = CardDatabase.Get(f[0]);
+                        f[9] = f[9].Replace("速攻", "疾風").Replace("守護", "攻撃誘引").Replace("堅牢", "軽減1");
+                        switch (d.Id)
+                        {
+                            case "forge_smith": f[5] = "3"; f[6] = "3"; break;
+                            case "blaze_knight": f[5] = "6"; f[6] = "4"; break;
+                            case "leviathan": f[5] = "8"; f[6] = "9"; break;
+                            case "jungle_serpent": f[6] = "6"; break;
+                            case "clay_gnome":
+                            case "shadow_familiar":
+                            case "grave_robber":
+                            case "temple_porter": f[6] = "1"; break;
+                            case "mind_eater": f[5] = "6"; f[6] = "7"; break;
+                            case "wisdom_tide": f[9] = "手札を1枚捨てる。3枚ドロー"; break;
+                            case "stag_king": f[9] = "登場時：自軍ユニット全体に+1/+0（そのターン中）。自軍ユニットを追加行動させる"; break;
+                            case "stone_skin": f[9] = "自軍ユニット1体に+0/+3"; break;
+                            case "death_sentence": f[3] = "5"; f[9] = "相手ユニット1体を破壊する。自分は1ダメージを受ける。1枚ドロー"; break;
+                            case "masked_colossus":
+                                f[5] = "7"; f[6] = "8";
+                                f[9] = "登場時：残響2個を消費してもよい。そうした場合、";
+                                break;
+                        }
                         Eq(f[1], d.Name, "name " + f[0]); Eq(f[2], d.Color.ToString(), "color " + f[0]); Eq(int.Parse(f[3]), d.Cost, "cost " + f[0]); Eq(f[4], d.Type.ToString(), "type " + f[0]);
                         if (d.Type == CardType.Unit) { Eq(int.Parse(f[5]), d.Atk, "atk " + f[0]); Eq(int.Parse(f[6]), d.Hp, "hp " + f[0]); }
                         Eq(f[7].Length == 0 ? Keyword.None : (Keyword)Enum.Parse(typeof(Keyword), f[7].Replace("|", ",")), d.Keywords, "kw " + f[0]);
-                        Eq(f[9].Replace("／", "\n"), d.RulesText, "text " + f[0]);
+                        if (d.Id == "masked_colossus")
+                            Check(d.RulesText.StartsWith(f[9]) && d.RulesText.EndsWith("に+2/+2")
+                                && d.RulesText.Length > f[9].Length + "に+2/+2".Length, "強化対象が欠落: " + d.RulesText);
+                        else Eq(f[9].Replace("／", "\n"), d.RulesText, "text " + f[0]);
                     }
                 }
-                // 既存カードの定義順は変えない（マイデッキのシャッフル結果を保つ）。v0.8 のカードは後ろ
-                int firstNew = CardDatabase.All.ToList().FindIndex(d => d.Id == "fire_lance");
-                Eq(53, firstNew, "new cards after the 53 old ones");
             });
-            T("V8-51 presets: 14, ids and order, 6 mono colors, 0 warnings", () =>
+            T("V8-51 16種の順序・単色6種・プリセット検証", () =>
             {
                 var ids = DeckDefinitions.All.Select(d => d.Id).ToList();
                 Check(ids.SequenceEqual(new[] { "fire_nature", "water_light", "fire_light", "water_nature", "mono_fire", "mono_water", "mono_nature", "mono_earth", "mono_light", "mono_dark",
-                    "earth_dark", "fire_earth", "water_dark", "nature_dark" }), string.Join(",", ids));
+                    "earth_dark", "fire_earth", "water_dark", "nature_dark", "neutral_axis", "composite_bridge" }), string.Join(",", ids));
                 Eq(6, DeckDefinitions.All.Count(d => d.IsMono), "6 mono");
                 foreach (var c in Rules.NonNeutralColors) Eq(1, DeckDefinitions.All.Count(d => d.IsMono && d.ColorA == c), "one mono deck of " + c);
                 foreach (var d in DeckDefinitions.All.Where(x => x.IsMono))
@@ -337,13 +372,13 @@ namespace EnergyCharge.Tests
                     Eq(Rules.ColorName(d.ColorA) + "（単色）", d.ColorLabel, "label " + d.Id);
                 }
                 Eq(3, DeckDefinitions.Get("water_dark").Cards.Count(id => CardDatabase.Get(id).Effects.Any(e => e.Kind == EffectKind.Discard)), "water_dark discard <= 3");
-                // §9.4「使用数 0 のカードが無い」の前提: トークン以外の全カードがどれかのプリセットに入っている（コードレビュー B §4）
-                foreach (var cd in CardDatabase.All.Where(x => !x.IsToken)) Check(DeckDefinitions.All.Any(d => d.Cards.Contains(cd.Id)), "in some preset: " + cd.Id);
                 Eq(0, DeckDefinitions.Validate().Count, string.Join(",", DeckDefinitions.Validate()));
-                foreach (var d in DeckDefinitions.All) Eq(0, DeckRules.Check(d.Cards).Issues.Count, d.Id);
+                foreach (var d in DeckDefinitions.All) Check(DeckRules.Check(d.Cards).IsValid, d.Id);
                 var colorUse = new Dictionary<CardColor, int>();
                 foreach (var d in DeckDefinitions.All) foreach (var c in d.Colors) { int n; colorUse.TryGetValue(c, out n); colorUse[c] = n + 1; }
                 foreach (var c in Rules.NonNeutralColors) Check(colorUse[c] >= 3, "each color used by 3+ presets: " + c);
+                var unused = CardDatabase.All.Where(cd => !cd.IsToken && !DeckDefinitions.All.Any(d => d.Cards.Contains(cd.Id)));
+                Check(!unused.Any(), "プリセット未投入: " + string.Join(", ", unused.Select(cd => cd.Id)));
             });
             T("V8-52 DeckRules with earth and dark (W1/W2/TopColors)", () =>
             {
@@ -351,7 +386,7 @@ namespace EnergyCharge.Tests
                 var low = One(w2, DeckIssueCode.LowColorCount); Eq(CardColor.Dark, low.Color, "dark low"); Eq(2, low.Value, "2"); Check(low.Text.Contains("闇属性が2枚"), low.Text);
                 Eq(35, w2.ColorCount(CardColor.Earth), "earth count");
                 var w1 = DeckRules.Check(L(3, "clay_gnome", 3, "vein_digger", 3, "rockfall", 3, "curse", 3, "ambush", 3, "ghoul", 3, "fire_imp", 3, "flame_bolt", 3, "berserker", 3, "merchant", 3, "old_golem", 3, "watchdog", 3, "wandering_bard", 1, "iron_gate"));
-                var many = One(w1, DeckIssueCode.ManyColors); Eq(3, many.Value, "3 colors (earth, dark, fire)"); Check(many.Text.Contains("炎・土・闇"), "display order: " + many.Text);
+                var many = One(w1, DeckIssueCode.ManyColors); Eq(3, many.Value, "3 colors (earth, dark, fire)"); Check(many.Text.Contains("火・土・闇"), "display order: " + many.Text);
                 Check(DeckRules.TopColors(L(3, "curse", 3, "clay_gnome", 3, "fire_imp")).SequenceEqual(new[] { CardColor.Fire, CardColor.Earth, CardColor.Dark }), "tie -> ColorOrder");
             });
             T("V8-53 my-deck file saved by v1.2.0 (fixtures/decks_v120.txt)", () =>

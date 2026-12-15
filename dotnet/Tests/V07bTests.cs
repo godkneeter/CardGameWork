@@ -402,7 +402,7 @@ namespace EnergyCharge.Tests
                 var rows = CardCatalog.Build(new[] { card }, new DeckDefinition[0], null, null, c => "=1行目\n2行目, \"x\"");
                 string csv = CardCatalog.ToCsv(rows);
                 var line = csv.Split(new[] { "\r\n" }, StringSplitOptions.None)[1];
-                Eq("zz_q,\"名前,\"\"引用\"\"\",炎,2,スペル,,,,\"'=1行目 / 2行目, \"\"x\"\"\",no,,,0,0", line, "spell line");
+                Eq("zz_q,\"名前,\"\"引用\"\"\",火,2,スペル,,,,\"'=1行目 / 2行目, \"\"x\"\"\",no,,,0,0", line, "spell line");
                 Eq(3, csv.Split(new[] { "\r\n" }, StringSplitOptions.None).Length, "header + 1 row + end");
             });
             T("V7b-C05 art, manifest and problems; keywords joined with ' / '", () =>
@@ -413,16 +413,16 @@ namespace EnergyCharge.Tests
                 var deck = new DeckDefinition { Id = "d1", Name = "D", Cards = new List<string> { "zz_u", "zz_u", "zz_n" } };
                 var deck2 = new DeckDefinition { Id = "d2", Name = "D2", Cards = new List<string> { "zz_u" } };
                 string manifest = "key\tauthor\ticon\tsource\nzz_art\tLorc\tsome-icon\thttps://game-icons.net/x.html\n";
-                var rows = CardCatalog.Build(new[] { u, noArt }, new[] { deck, deck2 }, manifest, new[] { "dir/zz_art.png", "zz_art.png.meta" }, c => c.Id == "zz_u" ? "速攻・守護" : "");
+                var rows = CardCatalog.Build(new[] { u, noArt }, new[] { deck, deck2 }, manifest, new[] { "dir/zz_art.png", "zz_art.png.meta" }, c => c.Id == "zz_u" ? "疾風・攻撃誘引" : "");
                 var r0 = rows[0]; var r1 = rows[1];
-                Eq("速攻 / 守護", r0.Keywords, "keywords");
+                Eq("疾風 / 攻撃誘引", r0.Keywords, "keywords");
                 Check(r0.HasArt && r0.Author.Length > 0 && r0.Icon == "some-icon" && !r0.HasProblem, "unit with art: " + string.Join(",", r0.Problems) + " author=" + r0.Author);
                 Eq(3, r0.Copies, "copies"); Eq(2, r0.Decks, "decks");
                 Check(!r1.HasArt && r1.Author == "" && r1.Problems.Contains(CardCatalog.ProblemNoArt) && r1.Problems.Contains(CardCatalog.ProblemNoManifest), "no art");
                 var spell = TestCard("zz_s", "呪文", CardType.Spell, "zz_art");
                 Check(CardCatalog.Build(new[] { spell }, new DeckDefinition[0], manifest, new[] { "zz_art.png" }, c => " ")[0].Problems.Contains(CardCatalog.ProblemEmptyText), "empty spell text");
                 string line = CardCatalog.ToCsv(rows).Split(new[] { "\r\n" }, StringSplitOptions.None)[1];
-                Check(line.StartsWith("zz_u,ユニット,炎,2,ユニット,3,2,速攻 / 守護,速攻・守護,yes,", StringComparison.Ordinal) && line.EndsWith(",some-icon,3,2", StringComparison.Ordinal), line);
+                Check(line.StartsWith("zz_u,ユニット,火,2,ユニット,3,2,疾風 / 攻撃誘引,疾風・攻撃誘引,yes,", StringComparison.Ordinal) && line.EndsWith(",some-icon,3,2", StringComparison.Ordinal), line);
                 Check(CardCatalog.ToCsv(rows).Split(new[] { "\r\n" }, StringSplitOptions.None)[2].Contains(",no,,,1,1"), "no art line");
                 Eq("", CardCatalog.KeywordText(Keyword.None), "no keyword");
             });
