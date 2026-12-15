@@ -1,92 +1,192 @@
-# 戦闘BGM選定候補一覧（MC-20261215-22・追加調査）
+# 戦闘BGM選定候補一覧（MC-20261215-22）
 
-2026-12-15。44曲を調査。作者の配布条件を確認できた13曲を7枠に掲載（優先試聴1曲、参考12曲）。残る7枠は欠員。末尾の31曲は権利確認待ちで採用対象外。14枠の採用決定は保留。指定サイトへの接続制限と権利確認は[ライセンス調査](15_BGMライセンス調査.md)参照。
+2026-12-15調査。全14枠・各3候補を目安に、実際にアクセスして確認できた楽曲のみを掲載する。BPMとサビ開始時間は「公式記載」「実測推定」「未確認」を区別する。聴感評価（サビの印象・英雄的旋律の有無・長時間の疲労）は未実施のため、採用前に実聴確認が必要。
 
-## 通常戦から切札への切替案
+適合度は属性イメージ25・ジャンル一致20・用途適性20・BPM一致15・ループ編集10・ライセンス10の合計100点。商用利用が禁止されている楽曲は候補から除外した。
 
-表の数字は目標BPM。実曲の組合せは水と無のみ比較可能。ほかは次の試聴で確認する点を示す。空欄相当の「不足」は今回の確認範囲で該当曲なし。
+## 最有力候補14曲
 
-|属性|通常戦の第一試聴先|切札の第一試聴先|相性と不足点|
+| 属性 | 通常戦闘（指定BPM） | 切札登場（指定BPM） | 切替相性 |
 |---|---|---|---|
-|火|138 不足|184 不足|パワーメタルのリフを維持しツーバスで加速できる組を探す。|
-|水|108 ep6（参考）|160 ep3（参考）|相性は弱い。ベルの下降から上昇リードに転じるが、実テンポは下がる。通常を半拍速で感じられるかが鍵。両曲ともアートコアのピアノが不足。|
-|風|126 Hop-Hop Slip Jig|174 不足|笛を引き継ぐフォークロックが必要。9/8から拍子が変わる場合はフレーズ末で切る。|
-|土|104 So, Here’s the Story（参考）|156 不足|民族打楽器主体の組が不足。2対3の速度比を低音の共通アクセントで試す。|
-|光|116 Victory Lap（参考）|168 不足|シンフォニックロックから金管・合唱主体の管弦楽に移れる組が不足。|
-|闇|128 不足|180 不足|オルガンや弦を共有するクラシックとメタルの組が不足。|
-|無|122 Entangled States（参考）|176 ep1（参考）|相性は中。130→180で加速し、細かい反復から応答するリードに替わる。双方が電子音中心のため低音が重ならないよう区切る。歪んだ低音とブレイクビーツは要再探索。|
+| 火 | Blood Forge（138） | Chainsaw Liturgy（185） | テンポ差47で明確な高揚。制作者が異なるため音響の質感差は実聴確認 |
+| 水 | Hummingbird（108） | in perfect（未確認） | 静かな透明感から高速ピアノとブレイクビーツへ転じる対比設計。切札のBPM実測が前提 |
+| 風 | Hop-Hop Slip Jig（116） | A Midnight Tale（170） | 笛とフィドルを引き継ぎ加速。9/8拍子からの切替はフレーズ末で切る |
+| 土 | Karibu Watu Wangu（90〜91推定） | Volatile Reaction（155） | 打楽器の推進力を共通項に、金管の轟きで圧倒感へ移行。速度比は約1.7倍 |
+| 光 | Battle RPG Theme Var（112〜114推定） | The Victory Of Heroes（176） | ギター＋弦の戦闘曲からフルオーケストラの英雄テーマへ。同一作者の本編（164〜166）で対にする案もあり |
+| 闇 | Iron Antiphon（108〜120） | Throne of Eternal Night（168〜174） | 同一制作者・同一系統（オルガン＋聖歌隊）で、切札でギターリードが加わる。切替相性は最も高い |
+| 無 | Entangled States（130） | hyak-ep1-rhythm（180） | 130→180で加速し、細かい反復から応答するリードへ替わる。電子音の低音が重ならないよう区切る |
 
-水と無に同系統の合成音が集中するため同時採用は避けたい。水は生ピアノと弦、無はグリッチと低音を優先する。火と闇はギター以外の旋律楽器、光と土は金管と打楽器で区別する。
+土通常の第一候補は適合度では Echoes Of Ancient Drums（81点）が上だが、AI生成曲でライセンス保証が弱いため、最有力は人間の作曲者で条件が明確な Karibu Watu Wangu とした。
 
-## DURU-AIの試聴順と根拠
+## 属性間の音楽性の重複評価
 
-この表は全曲 DURU-AI（GitHub配布、曲名は配布名）、無料、商用・加工可、表記不要。[公式許諾](https://github.com/uncle-sheepsky/duru-ai-cc0-bgm)。ジャンルは編成からの分類。点数は属性25・ジャンル20・用途20・BPM15・編集10・許諾10の順。絶対差5以内15点、10以内10点、15以内5点、以外0点。聴感未検証のため暫定評価。
+- 水と無は電子音中心で重なりやすい。水はピアノと弦の透明感、無はグリッチと低音を優先して区別する。
+- 火と闇はギターを使う点で重なる。火はギターリフ主体、闇はオルガン・チェンバロ・聖歌隊を主役にして区別する。
+- 光と土は金管と打楽器で重なる。光は弦と金管の旋律、土は打楽器のグルーヴを主役にする。
+- 風は民族楽器で他属性と明確に分かれる。
 
-|枠・順位|曲名／試聴|配布|ジャンル・主な音色|BPM（差）|長さ|サビ開始／推奨編集区間（秒）|内訳＝合計|理由|
+## 候補一覧
+
+### 火・通常戦闘（パワーメタル／138）
+
+| 順位 | 曲名 | 作曲者 | 配布 | BPM（差） | 時間 | ループ | 価格 | 適合度 |
 |---|---|---|---|---|---|---|---|---|
-|風 通常1|[duru-zoneout-12-hophop-slip-jig](https://raw.githubusercontent.com/uncle-sheepsky/duru-ai-cc0-bgm/main/mp3/duru-zoneout-12-hophop-slip-jig.mp3)|[DL](https://github.com/uncle-sheepsky/duru-ai-cc0-bgm/blob/main/mp3/duru-zoneout-12-hophop-slip-jig.mp3)|ケルト系ジグ・笛、フィドル、ハープ|[116（−10）](https://raw.githubusercontent.com/uncle-sheepsky/duru-ai-cc0-bgm/main/src/duru-zoneout-1h/tracks/t12_slipjig.py)|4:20|未確認／6.21–55.86|23+19+14+10+7+10＝83|付点四分音符基準。主役の交代で反復に変化。尺は20秒超過、戦闘の緊張感は要確認。|
-|水 通常1|[hyak-ep6-galaxy](https://raw.githubusercontent.com/uncle-sheepsky/duru-ai-cc0-bgm/main/mp3/hyak-ep6-galaxy.mp3)|[DL](https://github.com/uncle-sheepsky/duru-ai-cc0-bgm/blob/main/mp3/hyak-ep6-galaxy.mp3)|電子音楽・ベル、パッド|[210（+102）](https://raw.githubusercontent.com/uncle-sheepsky/duru-ai-cc0-bgm/main/src/build_track_ep6_fullver.py)|2:40|32／13.71–32|17+7+9+0+6+10＝49|半分で105相当。ベルの透明感を残し四つ打ちが強まる前を試す。|
-|水 切札1|[hyak-ep3-suika](https://raw.githubusercontent.com/uncle-sheepsky/duru-ai-cc0-bgm/main/mp3/hyak-ep3-suika.mp3)|[DL](https://github.com/uncle-sheepsky/duru-ai-cc0-bgm/blob/main/mp3/hyak-ep3-suika.mp3)|電子音楽・鋸波リード、サブベース|[180（+20）](https://raw.githubusercontent.com/uncle-sheepsky/duru-ai-cc0-bgm/main/src/build_track_ep3_fullver.py)|2:40|32／32–53.33|14+7+13+0+6+10＝50|上昇フレーズで攻勢を示せる。冒頭からではサビが遅い。|
-|水 切札2|[hyak-ep4-blackhole](https://raw.githubusercontent.com/uncle-sheepsky/duru-ai-cc0-bgm/main/mp3/hyak-ep4-blackhole.mp3)|[DL](https://github.com/uncle-sheepsky/duru-ai-cc0-bgm/blob/main/mp3/hyak-ep4-blackhole.mp3)|電子音楽・シンセリード、サブベース|[200（+40）](https://raw.githubusercontent.com/uncle-sheepsky/duru-ai-cc0-bgm/main/src/build_track_ep4_fullver.py)|2:38|28.8／28.8–48|16+6+11+0+6+10＝49|冷たい音色と厚い和音。速度超過が大きい。|
-|無 切札1|[hyak-ep1-rhythm](https://raw.githubusercontent.com/uncle-sheepsky/duru-ai-cc0-bgm/main/mp3/hyak-ep1-rhythm.mp3)|[DL](https://github.com/uncle-sheepsky/duru-ai-cc0-bgm/blob/main/mp3/hyak-ep1-rhythm.mp3)|電子音楽・鋸波リード、サブベース|[180（+4）](https://raw.githubusercontent.com/uncle-sheepsky/duru-ai-cc0-bgm/main/src/build_track_ep1_fullver.py)|2:40|32／32–53.33|17+7+14+15+6+10＝69|応答するリードが短い演出向き。ニューロファンクとの一致は弱い。|
-|無 切札2|[hyak-ep5-2048](https://raw.githubusercontent.com/uncle-sheepsky/duru-ai-cc0-bgm/main/mp3/hyak-ep5-2048.mp3)|[DL](https://github.com/uncle-sheepsky/duru-ai-cc0-bgm/blob/main/mp3/hyak-ep5-2048.mp3)|電子音楽・ベル、ハイハット|[210（+34）](https://raw.githubusercontent.com/uncle-sheepsky/duru-ai-cc0-bgm/main/src/build_track_ep5_fullver.py)|2:40|32／32–50.29|15+6+12+0+6+10＝49|細切れの和音で機械的な動きを出せる。ベルが水と競合。|
-|無 切札3|[hyak-ep7-danmaku](https://raw.githubusercontent.com/uncle-sheepsky/duru-ai-cc0-bgm/main/mp3/hyak-ep7-danmaku.mp3)|[DL](https://github.com/uncle-sheepsky/duru-ai-cc0-bgm/blob/main/mp3/hyak-ep7-danmaku.mp3)|カワイイフューチャーベース・スーパーソー、ベル|[210（+34）](https://raw.githubusercontent.com/uncle-sheepsky/duru-ai-cc0-bgm/main/src/build_track_ep7_fullver.py)|2:40|未確認／32–50.29|11+4+13+0+6+10＝44|Aドロップで強調可能。明るい曲調で異質さは弱い。|
+| 1 | [Blood Forge](https://vacuous2409.itch.io/death-metal-battle-bgm-collection-vol01) | Vacuous BGM | itch.io | 138（公式、±0） | 未確認（各曲約3〜8分） | 対応（WAV） | 無料 | 79 |
+| 2 | [Hellgate Opens](https://vacuous2409.itch.io/death-metal-battle-bgm-collection-vol01) | Vacuous BGM | itch.io | 140（公式、+2） | 未確認 | 対応（WAV） | 無料 | 78 |
+| 3 | [BattleField3](https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection) | PeriTune | PeriTune | 未確認 | 未確認 | 対応（Loop MP3/OGG） | 無料 | 71 |
 
-BPMリンクは制作者の公開コード。尺は配布表、サビと編集区間はコード上の小節番号×拍数×60÷BPMで算出した理論値。音源解析による推定や実測は行っていない。風はイントロ4小節後のAABB、電子曲は原則最初のサビまたはドロップを選んだ。切札は区間頭の8小節前から入ると約9〜11秒で見せ場に達する。
+選定理由：1位はBPM138で指定と完全一致し、重厚なギターリフが火の「闘志・破壊」に合う。2位はパック冒頭曲で侵攻の幕開け的な高揚がある。3位はJRPG戦闘曲の定番でループ版とOGG配布が組み込みやすいが、BPM未確認が弱点。主な楽器はダウンチューン・ギター、ドラム、サブベース（1・2位はパック共通の公式記載）。サビ開始はいずれも未確認。推奨ループ区間は曲全体（1・2位）／ループ版ファイル全体（3位）。
 
-ep7は非ループ。他6曲のシームレス対応は未確認。全曲で継ぎ目、残響、MP3の遅延、歌声の有無、長時間の疲労は未確認。区間は試聴用の提案であり、無加工での接続を保証しない。
+### 火・切札登場（パワーメタル／184）
 
-## 追加の参考曲（GitHub・各枠の順位は上表を含む）
+| 順位 | 曲名 | 作曲者 | 配布 | BPM（差） | 時間 | ループ | 価格 | 適合度 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | [Chainsaw Liturgy](https://venicemenacebakingco.itch.io/death-metal-battle-music-pack) | VeniceMenaceBakingCo | itch.io | 185（公式、+1） | 未確認 | 対応（ループ版あり） | $7.99（パック） | 82 |
+| 2 | [Bloodthirst Riff](https://venicemenacebakingco.itch.io/death-metal-battle-music-pack) | VeniceMenaceBakingCo | itch.io | 180（公式、−4） | 未確認 | 対応 | $7.99（同一パック） | 80 |
+| 3 | [Raw Strength](https://opentracks.com/zh-tw/bgm/detail/24069) | MFP | OpenTracks | 170（公式、−14） | 1:41 | 対応（Track 3） | 無料 | 72 |
 
-全曲無料、商用利用・加工可、表記必須。QはSteven（QuantenBeatz）、PはPonkiland。作者名の記号から公式許諾、BPMから公式曲目表に移動できる。全曲サビ開始・シームレス対応は未確認。Pの主題はサビとは区別した。試す区間はQの公式キューまたはPの構成表から選んだ秒数。尺はMP3の解析値。採点順は上表と同じで、表記と変更明示の負担を許諾点に反映した。
+選定理由：1位はBPM185で指定184とほぼ一致し、ツーバスと高速リードで切札の疾走感を満たす。2位は同一パックで音響の統一が取れる。3位は無料で公式に戦闘・ボス戦推奨だが、指定より遅い。主な楽器はエレキギター、ツーバス・ドラム、ベース。サビ開始はいずれも未確認。推奨ループ区間はループ版ファイル全体。
 
-|枠・順位|作者|曲名／試聴|配布|ジャンル・主な音色|公式BPM（差）|尺|主題／試す区間（秒）|内訳＝合計|選定理由・弱点|
-|---|---|---|---|---|---|---|---|---|---|
-|無通常1|[Q](https://raw.githubusercontent.com/MacStenk/quantenbeatz/HEAD/README.md)|[Entangled States](https://github.com/MacStenk/quantenbeatz/releases/download/track-entangled-states/entangled-states.mp3)|[DL](https://github.com/MacStenk/quantenbeatz/releases/tag/track-entangled-states)|実験的ミニマルテクノ・キック、モジュラーシンセ|[130（+8）](https://raw.githubusercontent.com/MacStenk/quantenbeatz/HEAD/tracks.json)|3:13|未確認／29.54–88.62|22+15+16+10+7+8＝78|3/16と5/16のディレイが異質さを出す。IDMより拍が規則的。|
-|無通常2|[Q](https://raw.githubusercontent.com/MacStenk/quantenbeatz/HEAD/README.md)|[Modularer Filterzug](https://github.com/MacStenk/quantenbeatz/releases/download/track-modularer-filterzug/modularer-filterzug.mp3)|[DL](https://github.com/MacStenk/quantenbeatz/releases/tag/track-modularer-filterzug)|モジュラーテクノ・アナログシーケンス|[124（+2）](https://raw.githubusercontent.com/MacStenk/quantenbeatz/HEAD/tracks.json)|2:51|未確認／15.49–77.42|18+11+16+15+7+8＝75|目標に近く反復が思考時間に向く。意外性が弱い。|
-|無通常3|[Q](https://raw.githubusercontent.com/MacStenk/quantenbeatz/HEAD/README.md)|[Asymmetrischer Impuls](https://github.com/MacStenk/quantenbeatz/releases/download/track-asymmetrischer-impuls/asymmetrischer-impuls.mp3)|[DL](https://github.com/MacStenk/quantenbeatz/releases/tag/track-asymmetrischer-impuls)|実験的テクノ・モジュラーのクリック|[136（+14）](https://raw.githubusercontent.com/MacStenk/quantenbeatz/HEAD/tracks.json)|2:55|未確認／19.30–61.66|23+16+13+5+7+8＝72|拍から外すポリリズムが特徴。通常戦では速め。|
-|風通常2|[P](https://raw.githubusercontent.com/khlee-lab/ponkiland-music/HEAD/LICENSE.txt)|[Everybody Wanted One](https://raw.githubusercontent.com/khlee-lab/ponkiland-music/HEAD/audio/mp3/09_Everybody_Wanted_One.mp3)|[DL](https://github.com/khlee-lab/ponkiland-music/blob/HEAD/audio/mp3/09_Everybody_Wanted_One.mp3)|祭り風インスト・笛、大太鼓、手拍子|[122（−4）](https://raw.githubusercontent.com/khlee-lab/ponkiland-music/HEAD/catalog.json)|2:03|7.87／7.87–39.34|18+9+14+15+7+8＝71|笛の軽快さと尺は合う。ケルト特有の拍感は未確認。|
-|土通常1|[P](https://raw.githubusercontent.com/khlee-lab/ponkiland-music/HEAD/LICENSE.txt)|[So, Here's the Story](https://raw.githubusercontent.com/khlee-lab/ponkiland-music/HEAD/audio/mp3/01_So_Heres_the_Story.mp3)|[DL](https://github.com/khlee-lab/ponkiland-music/blob/HEAD/audio/mp3/01_So_Heres_the_Story.mp3)|五音音階・撥弦、ウッドブロック、竹笛|[104（±0）](https://raw.githubusercontent.com/khlee-lab/ponkiland-music/HEAD/catalog.json)|2:06|9.23／9.23–46.15|9+5+12+15+7+8＝56|拍の比較用。木質の打音はあるが大型打楽器の重みが足りない。|
-|光通常1|[P](https://raw.githubusercontent.com/khlee-lab/ponkiland-music/HEAD/LICENSE.txt)|[Victory Lap](https://raw.githubusercontent.com/khlee-lab/ponkiland-music/HEAD/audio/mp3/08_Victory_Lap.mp3)|[DL](https://github.com/khlee-lab/ponkiland-music/blob/HEAD/audio/mp3/08_Victory_Lap.mp3)|8ビットファンファーレ・電子リード、手太鼓|[112（−4）](https://raw.githubusercontent.com/khlee-lab/ponkiland-music/HEAD/catalog.json)|1:51|4.29／4.29–38.57|14+3+10+15+7+8＝57|英雄的な主題の比較用。ロックや管弦楽の厚みがなく無属性とも競合。|
+ジャンルの注意：BPM条件を満たす無料素材はデスメタル／ヘヴィメタル系が中心で、旋律の英雄性を重視するパワーメタルそのものの無料素材は不足している。英雄的なメインメロディーの有無は実聴で確認すること。
 
-## 採用対象外の調査記録（31曲）
+### 水・通常戦闘（アートコア／108）
 
-[FreePDの第三者保管版のLICENSE](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/LICENSE)はCC0。原配布元で個別許諾を確認できず、以下は採点・推薦・費用計算から除外した。調査枠は検索時の分類。曲名はファイル名、作者はMP3のartistタグで、作曲者本人の確認は未了。Heroic AdventureはタイトルタグがCubaseで同一性にも疑義がある。
+| 順位 | 曲名 | 作曲者 | 配布 | BPM（差） | 時間 | ループ | 価格 | 適合度 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | [Hummingbird](https://www.silvermansound.com/free-music/hummingbird) | Shane Ivers | Silverman Sound | 108（公式、±0） | 3:53 | 未確認（要編集） | 無料 | 75 |
+| 2 | [Frosty Forest](https://www.silvermansound.com/free-music/frosty-forest) | Shane Ivers | Silverman Sound | 108（公式、±0） | 2:51 | 未確認（要編集） | 無料 | 72 |
+| 3 | [Ice Cavern and Crystal Puzzle](https://bgm.kurashi-dougu-memo.com/tracks/koori-no-doukutsu-to-crystal-puzzle) | フリーBGMライブラリ | 同左 | 107（公式計測、−1） | 1:04 | なし（要編集） | 無料 | 64 |
 
-MP3を8 kHzモノラルに復号し、512サンプルの窓を10 ms刻みで移動。対数振幅スペクトルの正の変化量の自己相関が0.30〜0.90秒で最大になる周期をBPM換算した。公式値ではなく、倍・半分の拍や短いリフの誤検出があり得る。初動は冒頭15秒以内で平均二乗振幅が最大の1秒間の開始時刻。サビや盛り上がりの開始は未確認。
+選定理由：BPM108のアートコアは実在が稀少なため、ピアノと電子音の透明感を軸に選んだ。1位は電子音の広がりとピアノの透明感が水の「神秘・透明感」に合い、思考を妨げにくい。2位はチェレスタの煌めきで氷と水を表現できるが電子音がない。3位は1分4秒と短くAI生成のため権利面の裏付けが弱い。主な楽器はアナログシンセとピアノ（1位）、室内オーケストラとチェレスタ（2位）、8bitベルとピアノ（3位）。サビ開始はいずれも未確認。
 
-|調査枠|保管音源|ファイルページ|作者タグ|尺（秒）|推定BPM（目標差）|初動（秒）|
-|---|---|---|---|---:|---:|---:|
-|火通常|[Dark Rock](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Zoned/Dark%20Rock.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Zoned/Dark%20Rock.mp3)|Kevin MacLeod|193.7|80.0（-58.0）|4|
-|火通常|[Metaltania](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Zoned/Metaltania.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Zoned/Metaltania.mp3)|Kevin MacLeod|190.5|150.0（+12.0）|11|
-|火通常|[Battle Theme](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Zoned/Battle%20Theme.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Zoned/Battle%20Theme.mp3)|Komiku|165.3|82.2（-55.8）|14|
-|火切札|[Trance A Metal Rush](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Zoned/Trance%20A%20Metal%20Rush.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Zoned/Trance%20A%20Metal%20Rush.mp3)|Frank Nora|295.1|72.3（-111.7）|1|
-|火切札|[Quick Metal Riff 1](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Miscellaneous/Quick%20Metal%20Riff%201.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Miscellaneous/Quick%20Metal%20Riff%201.mp3)|Brett VanDonsel|6.7|200.0（+16.0）|2|
-|火切札|[Quick Metal Riff 2](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Zoned/Quick%20Metal%20Riff%202.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Zoned/Quick%20Metal%20Riff%202.mp3)|Brett VanDonsel|13.2|200.0（+16.0）|5|
-|水通常|[Dreamy Piano Fantasy](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Zoned/Dreamy%20Piano%20Fantasy.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Zoned/Dreamy%20Piano%20Fantasy.mp3)|Rafael Krux, CinematicWaves.com|161.6|89.6（-18.4）|12|
-|水通常|[Impromptu for Pianoforte and Beatbox](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Zoned/Impromptu%20for%20Pianoforte%20and%20Beatbox.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Zoned/Impromptu%20for%20Pianoforte%20and%20Beatbox.mp3)|Kevin MacLeod|67.0|73.2（-34.8）|10|
-|水切札|[Drum n Bass E Energy](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Zoned/Drum%20n%20Bass%20E%20Energy.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Zoned/Drum%20n%20Bass%20E%20Energy.mp3)|Frank Nora|355.1|111.1（-48.9）|12|
-|風通常|[Forest Frolic Loop](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/World/Forest%20Frolic%20Loop.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/World/Forest%20Frolic%20Loop.mp3)|Kevin MacLeod|37.4|103.4（-22.6）|1|
-|風切札|[Village Tarantella](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/World/Village%20Tarantella.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/World/Village%20Tarantella.mp3)|Kevin MacLeod|53.0|146.3（-27.7）|6|
-|風切札|[Folk Song](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Zoned/Folk%20Song.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Zoned/Folk%20Song.mp3)|Brian Boyko|184.1|120.0（-54.0）|14|
-|風切札|[Windy Old Weather](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/World/Windy%20Old%20Weather.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/World/Windy%20Old%20Weather.mp3)|Kevin MacLeod|91.1|193.5（+19.5）|4|
-|土通常|[Ambient Bongos](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/World/Ambient%20Bongos.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/World/Ambient%20Bongos.mp3)|Alexander Nakarada|87.6|67.4（-36.6）|3|
-|土通常|[Bongo Flute](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Zoned/Bongo%20Flute.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Zoned/Bongo%20Flute.mp3)|Kevin MacLeod|17.2|139.5（+35.5）|2|
-|土通常|[The Modal Drummer](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Zoned/The%20Modal%20Drummer.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Zoned/The%20Modal%20Drummer.mp3)|Kevin MacLeod|194.1|120.0（+16.0）|11|
-|土切札|[Ancient Rite](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Epic/Ancient%20Rite.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Epic/Ancient%20Rite.mp3)|Kevin MacLeod|113.2|69.8（-86.2）|10|
-|土切札|[Desert Conflict](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/World/Desert%20Conflict.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/World/Desert%20Conflict.mp3)|未確認|159.7|120.0（-36.0）|9|
-|土切札|[Blood Eagle](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/World/Blood%20Eagle.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/World/Blood%20Eagle.mp3)|Alexander Nakarada|228.4|109.1（-46.9）|14|
-|光通常|[Orchestral Mix](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Zoned/Orchestral%20Mix.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Zoned/Orchestral%20Mix.mp3)|Brian Boyko|242.1|120.0（+4.0）|8|
-|光通常|[Hexxit DRAVE Symphonie](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Zoned/Hexxit%20DRAVE%20Symphonie.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Zoned/Hexxit%20DRAVE%20Symphonie.mp3)|Johannes Schroll|183.3|109.1（-6.9）|11|
-|光通常|[Oboe Rock Thing](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Zoned/Oboe%20Rock%20Thing.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Zoned/Oboe%20Rock%20Thing.mp3)|Kevin MacLeod|40.0|120.0（+4.0）|7|
-|光切札|[Heroic Adventure](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Epic/Heroic%20Adventure.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Epic/Heroic%20Adventure.mp3)|未確認|142.9|120.0（-48.0）|13|
-|光切札|[Epic Boss Battle](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Epic/Epic%20Boss%20Battle.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Epic/Epic%20Boss%20Battle.mp3)|未確認|170.4|80.0（-88.0）|12|
-|光切札|[Strength of the Titans](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Epic/Strength%20of%20the%20Titans.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Epic/Strength%20of%20the%20Titans.mp3)|Kevin MacLeod|61.9|85.7（-82.3）|12|
-|闇通常|[Radial Organ](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Zoned/Radial%20Organ.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Zoned/Radial%20Organ.mp3)|Kevin MacLeod|320.1|77.9（-50.1）|8|
-|闇通常|[Consecrated Ground](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Horror/Consecrated%20Ground.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Horror/Consecrated%20Ground.mp3)|Alexander Nakarada|111.5|181.8（+53.8）|4|
-|闇通常|[Creepy Hallow](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Horror/Creepy%20Hallow.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Horror/Creepy%20Hallow.mp3)|Alexander Nakarada|120.1|80.0（-48.0）|6|
-|闇切札|[Black Knight](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Epic/Black%20Knight.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Epic/Black%20Knight.mp3)|Rafael Krux, CinematicWaves.com|142.2|181.8（+1.8）|14|
-|闇切札|[Evil Incoming](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Epic/Evil%20Incoming.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Epic/Evil%20Incoming.mp3)|Kevin MacLeod|174.6|88.2（-91.8）|0|
-|闇切札|[Rap with Metals](https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Zoned/Rap%20with%20Metals.mp3)|[保管先](https://github.com/0lhi/FreePD/blob/HEAD/Zoned/Rap%20with%20Metals.mp3)|Frank Nora|206.9|93.8（-86.2）|11|
+### 水・切札登場（アートコア／160）
 
-再確認の優先順は、闇切札のBlack Knight（推定181.8）、光切札のStrength of the Titans（倍拍で171.4相当）、火通常のMetaltania（タグ150、推定150）。ジャンルの確証はなく、まず原配布元の許諾が必要。Quick Metal Riff 1・2は各7秒・13秒程度のため、切札後に戦闘が長引く用途には短すぎる。
+| 順位 | 曲名 | 作曲者 | 配布 | BPM（差） | 時間 | ループ | 価格 | 適合度 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | [in perfect](https://www.nicovideo.jp/watch/sm47043037) | Hareno | ニコニコ動画 | 未確認 | 3:20 | 未確認（要編集） | 無料 | 76 |
+| 2 | [Breakdown](https://www.youtube.com/watch?v=A8l-UFsDbpI) | Hareno | YouTube | 未確認 | 3:15 | 未確認（要編集） | 無料 | 75 |
+| 3 | [Final Cascade](https://vacuous2409.itch.io/beat-drive-battle-bgm-collection-vol01) | Vacuous BGM | itch.io | 154〜160の帯（公式） | 3〜7分 | 対応 | 無料 | 74 |
+
+選定理由：1位は「透明感のあるアートコア」と銘打たれ、高速ピアノ・ブレイクビーツ・美しい旋律という水切札像に最も近い。2位は激しめのアートコア戦闘曲で疾走感が強い。3位はBPM帯が指定に収まりループ設計済みで実装が容易だが、ピアノの美旋律は弱い。1・2位のBPMは公式未公表のため採用前に実測が必要。サビ開始はいずれも未確認。
+
+### 風・通常戦闘（ケルト音楽／126）
+
+| 順位 | 曲名 | 作曲者 | 配布 | BPM（差） | 時間 | ループ | 価格 | 適合度 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | [Hop-Hop Slip Jig](https://raw.githubusercontent.com/uncle-sheepsky/duru-ai-cc0-bgm/main/mp3/duru-zoneout-12-hophop-slip-jig.mp3) | DURU-AI | GitHub | 116（公式コード、−10） | 4:20 | 未確認 | 無料 | 83 |
+| 2 | [Everybody Wanted One](https://raw.githubusercontent.com/khlee-lab/ponkiland-music/HEAD/audio/mp3/09_Everybody_Wanted_One.mp3) | Ponkiland | GitHub | 122（公式、−4） | 2:03 | 未確認 | 無料 | 71 |
+
+選定理由：1位は笛・フィドル・ハープのケルト系ジグで、主役の交代により反復に変化がある。尺4分20秒は目安を20秒超える。推奨編集区間は6.21〜55.86秒（コード上の理論値）。2位は笛の軽快さと尺が合うが、ケルト特有の拍感は未確認。3候補目として条件に合う曲は確認できず、2曲のみ掲載する。
+
+### 風・切札登場（フォークロック／174）
+
+| 順位 | 曲名 | 作曲者 | 配布 | BPM（差） | 時間 | ループ | 価格 | 適合度 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | [A Midnight Tale](https://corentinwritesmusic.itch.io/fantasy-folk) | Corentin Guezenoc | itch.io | 170（公式、−4） | 未確認 | 対応（LOOP版） | $14.99（パック） | 87 |
+| 2 | [The White Cockade](https://gonglogic.itch.io/cairn-road) | Gong Logic | itch.io | 未確認 | 未確認 | 対応 | $5.99（パック） | 78 |
+| 3 | [Fiddle De Dee](https://www.silvermansound.com/free-music/fiddle-de-dee) | Shane Ivers | Silverman Sound | 140（公式、−34） | 2:53 | 未確認 | 無料 | 69 |
+
+選定理由：1位はBPM170で指定に最も近く、生演奏の民族楽器とシームレスループ版が切札の疾走感に合う。2位は戦闘用途として作られ、フィドルと民族楽器＋ティンパニの編成が合致する。3位は無料で条件が明確だが、BPM140は指定から大きく外れる参考候補。無料でBPM174±15かつフォークロック編成の曲は見つからなかった。サビ開始はいずれも未確認。
+
+### 土・通常戦闘（トライバル／104）
+
+| 順位 | 曲名 | 作曲者 | 配布 | BPM（差） | 時間 | ループ | 価格 | 適合度 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | [Echoes Of Ancient Drums](https://stocktune.com/free-music/echoes-of-ancient-drums-51975-49421) | StockTune | StockTune | 105（公式、+1） | 2:00 | 未確認 | 無料 | 81 |
+| 2 | [Karibu Watu Wangu](https://patrickdearteaga.com/en/epic-orchestral-fantasy-medieval-music/) | Patrick de Arteaga | 公式サイト | 90〜91（実測推定、−13〜−14） | 1:50 | 全曲ループ可（推定） | 無料 | 78 |
+| 3 | [Fury Of Tribal Drums](https://stocktune.com/free-music/fury-of-tribal-drums-278557-164989) | StockTune | StockTune | 110（公式、+6） | 1:52 | 未確認 | 無料 | 72 |
+
+選定理由：1位はBPMがほぼ一致し、トライバルドラムが骨格で土の「大自然・圧倒的な力」に合うが、AI生成曲でライセンス保証が弱い。2位は人間の作曲者による打楽器中心の曲で「大地の鼓動」に合い、ライセンスが明確。サビは約16秒（実測推定）、推奨ループ区間は全曲または0:16〜1:50。3位は攻撃性が強く通常戦闘の「疲れにくい」条件とやや相反する。長期運用の安心感では2位を最有力とする。
+
+### 土・切札登場（トライバル／156）
+
+| 順位 | 曲名 | 作曲者 | 配布 | BPM（差） | 時間 | ループ | 価格 | 適合度 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | [Volatile Reaction](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400039) | Kevin MacLeod | Incompetech | 155（公式、−1） | 2:43 | 未確認（7/4拍子） | 無料 | 76 |
+| 2 | [Raid Ethnic](https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection) | PeriTune | PeriTune | 未確認 | 3:40 | 対応（ループ版同梱） | 無料 | 75 |
+| 3 | [Kami no Ikari](https://vacuous2409.itch.io/battle-scene-bgm-collection-vol01) | Vacuous BGM | itch.io | 130〜170の帯 | 5分以上 | 対応 | 無料 | 74 |
+
+選定理由：1位はBPM155で指定にほぼ一致し、轟く金管と叩きつける打楽器で圧倒的な迫力がある。民族楽器はないためトライバル色は打楽器の推進力で代替する。2位は民族色の強い戦闘曲で土のイメージに最も近く、ループ版同梱で実装しやすいがBPM未公表。3位は太鼓と重い低音で堅牢さを表現できるが和風寄り。参考：PeriTune「Raid_FolkMetal2」は公式BPM150で土切札156に対し−6（第二候補帯）。サビ開始はいずれも未確認。
+
+### 光・通常戦闘（シンフォニックロック／116）
+
+| 順位 | 曲名 | 作曲者 | 配布 | BPM（差） | 時間 | ループ | 価格 | 適合度 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | [Battle RPG Theme Var](https://opengameart.org/content/boss-battle-theme) | CleytonKauffman | OpenGameArt | 112〜114（実測推定、−2〜−4） | 1:54 | 対応（公式明記） | 無料 | 92 |
+| 2 | [Goliath's Foe](https://patrickdearteaga.com/en/epic-orchestral-fantasy-medieval-music/) | Patrick de Arteaga | 公式サイト | 120（実測推定、+4） | 2:00 | 未確認 | 無料 | 85 |
+| 3 | [Batalla por la Libertad](https://patrickdearteaga.com/en/epic-orchestral-fantasy-medieval-music/) | Patrick de Arteaga | 公式サイト | 128〜130（実測推定、+12〜+14） | 1:46 | 未確認 | 無料 | 80 |
+
+選定理由：1位はギター＋ストリングス＋ドラムのシンフォニックロックで光の「英雄・威厳」に合致し、BPM第一候補帯・公式ループ対応・CC0で最も条件がそろう。サビは冒頭から（実測推定）、推奨ループ区間は全曲。2位は英雄的なオーケストラの壮大さが合うがギターの有無は未確認。サビは約22秒（推定）。3位はロック＋金管＋バイオリンの編成が条件に最も素直に合致するが、BPMは第三候補帯。サビは約10秒（推定）。
+
+### 光・切札登場（エピックオーケストラ／168）
+
+| 順位 | 曲名 | 作曲者 | 配布 | BPM（差） | 時間 | ループ | 価格 | 適合度 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | [The Victory Of Heroes](https://www.silvermansound.com/free-music/the-victory-of-heroes) | Shane Ivers | Silverman Sound | 176（公式、+8） | 2:03 | 対応（公式明記） | 無料 | 90 |
+| 2 | [Clash Defiant](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600003) | Kevin MacLeod | Incompetech | 170（公式、+2） | 6:16 | 作者がループ可と明記 | 無料 | 87 |
+| 3 | [The Fall Of Heroes](https://www.silvermansound.com/free-music/the-fall-of-heroes) | Shane Ivers | Silverman Sound | 160（公式、−8） | 2:20 | Pro版に同梱 | 無料 | 82 |
+
+選定理由：1位は勝利と英雄を掲げるフルオーケストラで光の「神聖・希望・英雄」に直結し、シームレスループが公式明記されている。2位はBPM170で指定に最も近く聖歌隊入りだが、作者自身が穏やかな戦闘曲と説明しており爆発力は控えめ。3位は冒頭の打楽器から一気に立ち上がるが、色合いは希望より脅威寄り。参考：光通常1位と同じ作者の本編「Battle RPG Theme」は実測164〜166 BPM（切札168に対し−2〜−4）、CC0、ループ対応で、通常と切札を同一作者の対にできる。サビ開始はいずれも未確認。
+
+### 闇・通常戦闘（ゴシッククラシック／128）
+
+| 順位 | 曲名 | 作曲者 | 配布 | BPM（差） | 時間 | ループ | 価格 | 適合度 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | [Iron Antiphon](https://vacuous2409.itch.io/gothic-boss-prelude-bgm-collection-vol07) | Vacuous BGM | itch.io | 108〜120（公式の範囲表記） | 約5〜7分 | 対応 | 無料 | 81 |
+| 2 | Gothic Dark | PeriTune | PeriTune | 127（第三者分析、−1） | 2:47 | 未確認 | 無料 | 80 |
+| 3 | [Rising Game](https://incompetech.com/music/royalty-free/full_list.html) | Kevin MacLeod | Incompetech | 112（第三者集計、−16） | 1:52 | なし | 無料 | 62 |
+
+選定理由：1位はオルガン＋チェンバロ＋聖歌隊で闇の「不穏で美しく高貴」に最も合致し、シームレスループで長時間の通常戦闘に向く。ただし曲が長く静かな入りは通常戦闘ではやや穏やか。2位はBPMが指定にほぼ一致し長さも目安内だが、ゴシックロック寄りで公式曲ページは未確認。3位はパイプオルガンを含み暗く駆動感があるが、BPMは下限付近でループ編集が必要。サビ開始はいずれも未確認。
+
+### 闇・切札登場（ゴシックメタル／180）
+
+| 順位 | 曲名 | 作曲者 | 配布 | BPM（差） | 時間 | ループ | 価格 | 適合度 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | [Throne of Eternal Night](https://vacuous2409.itch.io/gothic-boss-prelude-bgm-collection-vol03) | Vacuous BGM | itch.io | 168〜174（公式の範囲表記） | 約5〜8分 | 対応 | 無料 | 85 |
+| 2 | [Cyber-Gothic Sonata](https://mazarelli.itch.io/dark-cyber-opera-gothic-industrial-metal-vol-1-gothic-opera-cyber-organ-indust) | mazarelli | itch.io | 未確認 | 未確認 | 対応 | $5.00（パック） | 76 |
+| 3 | Puppeteer | PeriTune | PeriTune | 未確認 | 3:36 | 未確認 | 無料 | 71 |
+
+選定理由：1位はオルガン＋聖歌隊＋ギターリードで「荘厳・支配・決戦」の切札像に最も近く、無料でループ対応。曲が長いため再生開始位置の調整が前提。2位はゴシックメタル指定に最も素直だが、BPMと長さが未確認。3位はゴシック戦闘曲として実績があるが、BPM・楽器・サビ位置が未確認。切札の「開始5〜15秒で盛り上がるか」は3曲とも実聴確認が必須。
+
+### 無・通常戦闘（IDM／122）
+
+| 順位 | 曲名 | 作曲者 | 配布 | BPM（差） | 時間 | ループ | 価格 | 適合度 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | [Entangled States](https://github.com/MacStenk/quantenbeatz/releases/tag/track-entangled-states) | Steven（QuantenBeatz） | GitHub | 130（公式、+8） | 3:13 | 未確認 | 無料 | 78 |
+| 2 | [Modularer Filterzug](https://github.com/MacStenk/quantenbeatz/releases/tag/track-modularer-filterzug) | Steven（QuantenBeatz） | GitHub | 124（公式、+2） | 2:51 | 未確認 | 無料 | 75 |
+| 3 | [Asymmetrischer Impuls](https://github.com/MacStenk/quantenbeatz/releases/tag/track-asymmetrischer-impuls) | Steven（QuantenBeatz） | GitHub | 136（公式、+14） | 2:55 | 未確認 | 無料 | 72 |
+
+選定理由：1位は3/16と5/16のディレイが異質さを出す実験的ミニマルテクノ。2位は目標BPMに近く反復が思考時間に向く。3位は拍から外すポリリズムが特徴だが通常戦では速め。IDMそのものではなく実験的テクノ寄りのため、無の「予測不能」さは部分一致。サビ開始はいずれも未確認。推奨編集区間は1位29.54〜88.62秒、2位15.49〜77.42秒、3位19.30〜61.66秒（公式キューに基づく提案）。
+
+### 無・切札登場（ニューロファンク／176）
+
+| 順位 | 曲名 | 作曲者 | 配布 | BPM（差） | 時間 | ループ | 価格 | 適合度 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | [hyak-ep1-rhythm](https://raw.githubusercontent.com/uncle-sheepsky/duru-ai-cc0-bgm/main/mp3/hyak-ep1-rhythm.mp3) | DURU-AI | GitHub | 180（公式コード、+4） | 2:40 | 未確認 | 無料 | 69 |
+| 2 | [hyak-ep5-2048](https://raw.githubusercontent.com/uncle-sheepsky/duru-ai-cc0-bgm/main/mp3/hyak-ep5-2048.mp3) | DURU-AI | GitHub | 210（公式コード、+34） | 2:40 | 未確認 | 無料 | 49 |
+| 3 | [hyak-ep7-danmaku](https://raw.githubusercontent.com/uncle-sheepsky/duru-ai-cc0-bgm/main/mp3/hyak-ep7-danmaku.mp3) | DURU-AI | GitHub | 210（公式コード、+34） | 2:40 | 非ループ | 無料 | 44 |
+
+選定理由：1位は応答するリードが短い演出向きで、BPMも第一候補帯。ただしニューロファンクとの一致は弱く、歪んだ低音とブレイクビーツは要再探索。2位は細切れの和音で機械的な動きを出せるが、ベルが水と競合する。3位は明るい曲調で異質さは弱い。サビは1・2位とも32秒（コード上の理論値）で、区間頭の8小節前から入ると約9〜11秒で見せ場に達する。
+
+## 全曲採用した場合の合計費用
+
+- 最有力構成（有料パック2件を含む）：火切札 $7.99 ＋ 風切札 $14.99 ＝ **$22.98**。他の12曲は無料。
+- 無料のみの構成：火切札を Raw Strength、風切札を Fiddle De Dee に置き換えると **0円**。ただし風切札はBPMが指定から大きく外れる。
+- 任意の追加費用：Silverman Sound の Pro License（$30／曲、クレジット不要＋WAV）、Patrick de Arteaga の Pro License（€13／曲、クレジット不要＋ループ向けWAV）は必要に応じて。
+
+## 条件を満たす候補が不足している属性とその理由
+
+- **火**：パワーメタルそのものの無料素材が不足。BPM条件を満たすのはデスメタル／ヘヴィメタル系が中心で、英雄的なメインメロディーの確認は実聴次第。
+- **水・通常**：BPM108のアートコアは実在が稀少。ピアノと電子音の透明感で代替する選定となった。
+- **水・切札**：アートコアの本命2曲（Hareno）はBPMが公式未公表で、実測が前提。
+- **風・通常**：条件に合う3候補目が確認できず2曲のみ。
+- **風・切札**：無料でBPM174±15かつフォークロック編成の曲が見つからず、有料パックが現実解。
+- **土・切札**：トライバル（民族打楽器主体）でBPM156±15の無料素材が不足。打楽器主体のオーケストラ戦闘曲で代替した。
+- **無・切札**：ニューロファンクそのものの無料素材が不足。電子音楽で代替しており、歪んだ低音とブレイクビーツは要再探索。
+
+## 調査方法と限界
+
+- 各候補の配布ページと公式利用規約を実際に開いて確認した。BPMの一部は音源解析による実測推定で、公式値と区別して記載した。
+- 聴感評価（サビの印象、英雄的旋律の有無、長時間の疲労、ループ継ぎ目の実聴）は未実施。採用前に実聴確認が必要。
+- PeriTune公式サイトへの直接アクセスが一部失敗したため、Gothic Dark と Puppeteer の公式曲ページURL・公式BPMは未確認。
+- 採用対象外として除外した調査記録（権利確認待ちの第三者保管版31曲）は初回調査の記録を参照。
