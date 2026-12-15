@@ -291,6 +291,7 @@ namespace EnergyCharge.Tests
                     case UiState.TriggerOrder:
                     case UiState.DiscardChoice:
                     case UiState.ChargeErase:
+                    case UiState.OwnDiscard: // MC-20261215-05 で追加した選択状態
                         m.ChooseOption(rng.Next(m.Options.Count)); a = m.Confirm(); break;
                     case UiState.ChargeColor:
                         a = m.ChooseOption(rng.Next(m.Options.Count)); break;
