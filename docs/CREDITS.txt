@@ -172,13 +172,13 @@
    - 未定 / bgm_dark_trump  属性別BGM・切札（未生成・未入稿・予約）
    - 未定 / bgm_none  属性別BGM・通常（未生成・未入稿・予約）
    - 未定 / bgm_none_trump  属性別BGM・切札（未生成・未入稿・予約）
-   - GPT / bg_battle_dark  全属性グラフィック（MC-20261215-18）
-   - GPT / bg_battle_earth  全属性グラフィック（MC-20261215-18）
-   - GPT / bg_battle_fire  全属性グラフィック（MC-20261215-18）
-   - GPT / bg_battle_light  全属性グラフィック（MC-20261215-18）
-   - GPT / bg_battle_none  全属性グラフィック（MC-20261215-18）
-   - GPT / bg_battle_water  全属性グラフィック（MC-20261215-18）
-   - GPT / bg_battle_wind  全属性グラフィック（MC-20261215-18）
+   - GPT / bg_battle_dark  属性別対戦フィールド（MC-20261215-21）
+   - GPT / bg_battle_earth  属性別対戦フィールド（MC-20261215-21）
+   - GPT / bg_battle_fire  属性別対戦フィールド（MC-20261215-21）
+   - GPT / bg_battle_light  属性別対戦フィールド（MC-20261215-21）
+   - GPT / bg_battle_none  属性別対戦フィールド（MC-20261215-21）
+   - GPT / bg_battle_water  属性別対戦フィールド（MC-20261215-21）
+   - GPT / bg_battle_wind  属性別対戦フィールド（MC-20261215-21）
    - GPT / button_hover  全属性グラフィック（MC-20261215-18）
    - GPT / button_normal  全属性グラフィック（MC-20261215-18）
    - GPT / button_pressed  全属性グラフィック（MC-20261215-18）
