@@ -199,6 +199,7 @@ namespace MiraesChronicle.View
             startBtn = UIFactory.Button(root, "Start", "対戦開始", 40, new Color(0.20f, 0.55f, 0.32f), () => StartBattle());
             UIFactory.Place((RectTransform)startBtn.transform, 1440, BottomY, 440, 110);
             UIFactory.AddOutline(startBtn.targetGraphic, Palette.Accent, 2f);
+            UIFactory.ApplyButtonArt(startBtn); // MC-20261215-10: ボタン素材（無ければ現行の色）
             startReason = UIFactory.Text(root, "StartReason", "", 20, new Color(1f, 0.6f, 0.45f), TextAnchor.MiddleCenter);
             UIFactory.Place(startReason.rectTransform, 1440, BottomY + 116, 440, 36);
         }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using MiraesChronicle.Core;
 using MiraesChronicle.Core.Presentation;
@@ -42,6 +43,8 @@ namespace MiraesChronicle.View
             if (current != null) UnityEngine.Object.Destroy(current);
             current = null;
             SfxPlayer.Menu();
+            // MC-20261215-10: 画面切り替えの暗転（明けるまでクリックを受け付けない。新しい画面はすぐに作るので API は同期のまま）
+            ScreenFader.FadeIn();
         }
 
         public static void ShowTitle()
@@ -194,50 +197,81 @@ namespace MiraesChronicle.View
         }
     }
 
+    /// <summary>
+    /// タイトル画面（MC-20261215-10 裁定2：起動時の最初の画面。メニューは「対戦開始」「デッキ編集」「設定」の 3 つ）。
+    /// 遊び方・クレジット・音量は「設定」の中に入れた。ロゴと背景は Resources/Graphics/logo・bg_title があれば使い、
+    /// 無ければ現行の仮表示（文字のタイトルとグラデーション＋属性アイコン）のまま。
+    /// </summary>
     public static class TitleScreen
     {
+        /// <summary>設定パネルの名前（AutoTest が「設定 → クレジット」の導線をたどる）。</summary>
+        public const string SettingsPanelPath = "SettingsShade/Settings";
+
         public static RectTransform Create(RectTransform stage)
         {
             var root = UIFactory.Rect(stage, "TitleScreen");
             UIFactory.Stretch(root);
-            var bg = UIFactory.Image(root, "Bg", new Color(0.10f, 0.09f, 0.16f), SpriteFactory.Gradient, true);
-            UIFactory.Stretch(bg.rectTransform);
-
-            // 装飾: 属性のアイコン（無属性以外。ColorOrder の順。v0.8 で 6 色）
-            var deco = Rules.NonNeutralColors;
-            float size = 240, pitch = deco.Count > 1 ? (1920f - 120 - size) / (deco.Count - 1) : 0;
-            for (int i = 0; i < deco.Count; i++)
+            var bgTex = GraphicsProvider.Get(CardSkin.TitleBackgroundKey);
+            if (bgTex != null)
             {
-                var col = deco[i];
-                var tex = CardArtProvider.ColorIcon(col);
-                if (tex == null) continue;
-                var k = Palette.Of(col);
-                var r = UIFactory.Raw(root, "Deco" + i, tex, new Color(k.r, k.g, k.b, 0.18f));
-                UIFactory.Place(r.rectTransform, 60 + i * pitch, 30, size, size);
+                var bgArt = UIFactory.Raw(root, "BgArt", bgTex, Color.white);
+                UIFactory.Stretch(bgArt.rectTransform);
+                bgArt.raycastTarget = true;
+            }
+            else
+            {
+                // 素材の差し替え箇所：Resources/Graphics/bg_title.png（未納品のため仮表示）
+                var bg = UIFactory.Image(root, "Bg", new Color(0.10f, 0.09f, 0.16f), SpriteFactory.Gradient, true);
+                UIFactory.Stretch(bg.rectTransform);
+
+                // 装飾: 属性のアイコン（無属性以外。ColorOrder の順。v0.8 で 6 色）
+                var deco = Rules.NonNeutralColors;
+                float size = 240, pitch = deco.Count > 1 ? (1920f - 120 - size) / (deco.Count - 1) : 0;
+                for (int i = 0; i < deco.Count; i++)
+                {
+                    var col = deco[i];
+                    var tex = CardArtProvider.ColorIcon(col);
+                    if (tex == null) continue;
+                    var k = Palette.Of(col);
+                    var r = UIFactory.Raw(root, "Deco" + i, tex, new Color(k.r, k.g, k.b, 0.18f));
+                    UIFactory.Place(r.rectTransform, 60 + i * pitch, 30, size, size);
+                }
             }
 
-            var title = UIFactory.Text(root, "Title", "エナジーチャージ・デュエル", 84, Palette.Accent, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIFactory.Place(title.rectTransform, 0, 70, 1920, 120);
-            UIFactory.AddOutline(title, new Color(0.3f, 0.1f, 0f), 3f);
-            var sub = UIFactory.Text(root, "Sub", "手札をエネルギーにチャージして戦う、1対1のカードバトル", 30, Palette.Text);
-            UIFactory.Place(sub.rectTransform, 0, 190, 1920, 50);
+            var logoTex = GraphicsProvider.Get(CardSkin.TitleLogoKey);
+            if (logoTex != null)
+            {
+                var logo = UIFactory.Raw(root, "Logo", logoTex, Color.white);
+                float lh = 230, lw = Mathf.Min(1400f, lh * logoTex.width / Mathf.Max(1f, logoTex.height));
+                UIFactory.Place(logo.rectTransform, (1920 - lw) / 2, 40, lw, lh);
+            }
+            else
+            {
+                // 素材の差し替え箇所：Resources/Graphics/logo.png（未納品のため文字のタイトル）
+                var title = UIFactory.Text(root, "Title", "エナジーチャージ・デュエル", 84, Palette.Accent, TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIFactory.Place(title.rectTransform, 0, 70, 1920, 120);
+                UIFactory.AddOutline(title, new Color(0.3f, 0.1f, 0f), 3f);
+                var sub = UIFactory.Text(root, "Sub", "手札をエネルギーにチャージして戦う、1対1のカードバトル", 30, Palette.Text);
+                UIFactory.Place(sub.rectTransform, 0, 190, 1920, 50);
+            }
 
-            var pick = UIFactory.Text(root, "Pick", "「対戦する」で自分のデッキと CPU のデッキを選んで対戦／「マイデッキ」で自作デッキの編集", 26, Palette.TextDim);
+            var pick = UIFactory.Text(root, "Pick", "「対戦開始」で自分のデッキと CPU のデッキを選んで対戦／「デッキ編集」で自作デッキの作成と編集", 26, Palette.TextDim);
             UIFactory.Place(pick.rectTransform, 0, 282, 1920, 50);
+            UIFactory.AddOutline(pick, new Color(0, 0, 0, 0.6f), 1.5f);
 
-            // メニュー（縦に 4 個。中央 x=760、幅 400）
-            float bx = 760, bw = 400, bh = 92, by = 372, gap = 24;
-            var battle = UIFactory.Button(root, "Battle", "対戦する", 36, new Color(0.20f, 0.55f, 0.32f), () => ScreenRouter.ShowBattleSetup(null, ReturnTo.Title));
+            // メニュー（縦に 3 個。中央 x=730、幅 460）。ボタン素材があれば 3 状態の絵にする
+            float bx = 730, bw = 460, bh = 104, by = 400, gap = 34;
+            var battle = UIFactory.Button(root, "Battle", "対戦開始", 40, new Color(0.20f, 0.55f, 0.32f), () => ScreenRouter.ShowBattleSetup(null, ReturnTo.Title));
             UIFactory.Place((RectTransform)battle.transform, bx, by, bw, bh);
             UIFactory.AddOutline(battle.targetGraphic, Palette.Accent, 2f);
-            var mine = UIFactory.Button(root, "MyDecks", "マイデッキ（編集・対戦）", 30, Palette.Button, () => ScreenRouter.ShowDeckList());
+            var mine = UIFactory.Button(root, "MyDecks", "デッキ編集", 36, Palette.Button, () => ScreenRouter.ShowDeckList());
             UIFactory.Place((RectTransform)mine.transform, bx, by + (bh + gap), bw, bh);
-            var how = UIFactory.Button(root, "HowTo", "遊び方", 30, Palette.PanelLight, () => HowToPanel.Show(root));
-            UIFactory.Place((RectTransform)how.transform, bx, by + 2 * (bh + gap), bw, bh);
-            var credits = UIFactory.Button(root, "Credits", "クレジット", 30, Palette.PanelLight, () => CreditsPanel.Show(root));
-            UIFactory.Place((RectTransform)credits.transform, bx, by + 3 * (bh + gap), bw, bh);
-            var audio = UIFactory.Button(root, "Audio", "音量設定", 30, Palette.PanelLight, () => AudioSettings(root));
-            UIFactory.Place((RectTransform)audio.transform, bx, by + 4 * (bh + gap), bw, bh);
+            var settings = UIFactory.Button(root, "Settings", "設定", 36, Palette.PanelLight, () => ShowSettings(root));
+            UIFactory.Place((RectTransform)settings.transform, bx, by + 2 * (bh + gap), bw, bh);
+            UIFactory.ApplyButtonArt(battle);
+            UIFactory.ApplyButtonArt(mine);
+            UIFactory.ApplyButtonArt(settings);
+
             var quit = UIFactory.Button(root, "Quit", "終了", 24, Palette.Danger, () => Application.Quit());
             UIFactory.Place((RectTransform)quit.transform, 1660, 980, 200, 64);
 
@@ -246,30 +280,38 @@ namespace MiraesChronicle.View
             return root;
         }
 
-        static void AudioSettings(RectTransform root)
+        /// <summary>設定（音量・遊び方・クレジット）。タイトルの上に重ね、「閉じる」でタイトルへ戻る。</summary>
+        public static RectTransform ShowSettings(RectTransform root)
         {
-            var panel = UIFactory.Panel(root, "AudioSettings", new Color(0.06f, 0.07f, 0.11f, 0.98f));
-            UIFactory.Stretch(panel.rectTransform);
-            panel.raycastTarget = true;
+            var existing = root.Find(SettingsPanelPath);
+            if (existing != null) return (RectTransform)existing;
+            var panel = HowToPanel.Modal(root, "Settings", 900, 660);
+            var head = UIFactory.Text(panel, "Head", "設定", 44, Palette.Accent, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIFactory.Place(head.rectTransform, 0, 20, 900, 70);
             void Row(string key, string label, float y)
             {
                 int Read() => key == SettingsCodec.KeyBgm ? SettingsStore.Bgm : SettingsStore.Se;
-                var text = UIFactory.Text(panel.transform, key, label + " " + Read() + "%", 30, Palette.Text);
-                UIFactory.Place(text.rectTransform, 790, y, 340, 76);
+                var text = UIFactory.Text(panel, key, label + " " + Read() + "%", 30, Palette.Text);
+                UIFactory.Place(text.rectTransform, 280, y, 340, 76);
                 void Change(int delta)
                 {
                     bool saved = SettingsStore.SaveVolume(key, Read() + delta);
                     text.text = label + " " + Read() + (saved ? "%" : "%（保存不可）");
                 }
-                var minus = UIFactory.Button(panel.transform, "Minus", "−", 36, Palette.Button, () => Change(-10));
-                var plus = UIFactory.Button(panel.transform, "Plus", "＋", 36, Palette.Button, () => Change(10));
-                UIFactory.Place((RectTransform)minus.transform, 670, y, 100, 76);
-                UIFactory.Place((RectTransform)plus.transform, 1150, y, 100, 76);
+                var minus = UIFactory.Button(panel, "Minus", "−", 36, Palette.Button, () => Change(-10));
+                var plus = UIFactory.Button(panel, "Plus", "＋", 36, Palette.Button, () => Change(10));
+                UIFactory.Place((RectTransform)minus.transform, 160, y, 100, 76);
+                UIFactory.Place((RectTransform)plus.transform, 640, y, 100, 76);
             }
-            Row(SettingsCodec.KeyBgm, "BGM", 380);
-            Row(SettingsCodec.KeySe, "効果音", 490);
-            var back = UIFactory.Button(panel.transform, "Back", "戻る", 28, Palette.Button, () => UnityEngine.Object.Destroy(panel.gameObject));
-            UIFactory.Place((RectTransform)back.transform, 810, 640, 300, 76);
+            Row(SettingsCodec.KeyBgm, "BGM", 110);
+            Row(SettingsCodec.KeySe, "効果音", 210);
+            var how = UIFactory.Button(panel, "HowTo", "遊び方", 30, Palette.PanelLight, () => HowToPanel.Show(root));
+            UIFactory.Place((RectTransform)how.transform, 160, 330, 280, 80);
+            var credits = UIFactory.Button(panel, "Credits", "クレジット", 30, Palette.PanelLight, () => CreditsPanel.Show(root));
+            UIFactory.Place((RectTransform)credits.transform, 460, 330, 280, 80);
+            var close = UIFactory.Button(panel, "Close", "閉じる", 28, Palette.Danger, () => UnityEngine.Object.Destroy(panel.parent.gameObject));
+            UIFactory.Place((RectTransform)close.transform, 300, 520, 300, 80);
+            return panel;
         }
     }
 
@@ -277,7 +319,7 @@ namespace MiraesChronicle.View
     {
         static readonly string[] Pages =
         {
-            "<b>勝利条件</b>\n\n相手のライフ（初期20）を0にすれば勝ち。\n自分のドローの時に山札が無いと負けになります。\n\n山札は40枚、最初の手札は6枚。先攻は1ターン目にドローせず、後攻は1ターン目に2枚ドローします。\n\nタイトルの「対戦する」で、自分のデッキ（プリセットかマイデッキ）とCPUのデッキを選んで対戦します。「マイデッキ」では、自分のデッキ（40枚・同じカードは3枚まで）を作れます。",
+            "<b>勝利条件</b>\n\n相手のライフ（初期20）を0にすれば勝ち。\n自分のドローの時に山札が無いと負けになります。\n\n山札は40枚、最初の手札は6枚。先攻は1ターン目にドローせず、後攻は1ターン目に2枚ドローします。\n\nタイトルの「対戦開始」で、自分のデッキ（プリセットかマイデッキ）とCPUのデッキを選んで対戦します。「デッキ編集」では、自分のデッキ（40枚・同じカードは3枚まで）を作れます。音量・遊び方・クレジットは「設定」にあります。",
             "<b>チャージとエネルギー</b>\n\n1ターンに1回、手札のカードを1枚「チャージ」してエネルギーにできます（カードの効果で1ターン最大2回まで増やせます）。\nチャージしたターンからすぐ使えます。\n\nカードを使うには、コストの数だけエネルギーをタップ（使用済み）にします。\nさらに、カードと同じ属性のエネルギーが1枚以上必要です（無属性カードは不要）。\n無属性のエネルギーはどの属性の条件も満たしません。\nエネルギーは自分のターンの開始時にすべて回復します。",
             "<b>属性（7つ）</b>\n\n属性は、カードの枠の色・右上のアイコン・「ユニット／土」の文字で見分けます。\n炎：速攻とダメージで攻める\n水：ドローとバウンス\n森：成長とエネルギーの加速\n土：高い体力と守護、追加チャージ、堅牢\n光：回復と守護、トークン\n闇：破壊、吸命、手札破壊\n無：属性の条件が無く、どのデッキにも入る",
             "<b>ユニットと攻撃</b>\n\nユニットは場に出たターンは「召喚酔い」で攻撃できません。\n次の自分のターンから、相手プレイヤーか相手ユニットを攻撃できます（攻撃するとタップ）。\nユニット同士は互いの攻撃力ぶんダメージを与え合い、体力が0になると破壊されます。\nダメージは回復しません。場に出せるユニットは5体まで。",
@@ -389,9 +431,13 @@ namespace MiraesChronicle.View
             if (s.Winner == BattleScreen.Human) { head = "勝利！"; c = Palette.Accent; }
             else if (s.Winner == BattleScreen.Cpu) { head = "敗北…"; c = new Color(0.6f, 0.65f, 0.9f); }
             else { head = "引き分け"; c = Palette.Text; }
+            // MC-20261215-10: 勝敗が一目で分かる演出（見出しの後ろの光、パネルの拡大表示、見出しの脈動）。入力は止めない
+            var glow = UIFactory.Image(root, "HeadGlow", new Color(c.r, c.g, c.b, 0.30f), SpriteFactory.Circle);
+            UIFactory.Place(glow.rectTransform, 150, 10, 600, 170);
             var t = UIFactory.Text(root, "Head", head, 96, c, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIFactory.Place(t.rectTransform, 0, 20, 900, 150);
             UIFactory.AddOutline(t, Color.black, 3f);
+            if (CoroutineHost.Instance != null) CoroutineHost.Start(Reveal(root, t.rectTransform, glow, s.Winner == BattleScreen.Human));
             var me = s.Players[BattleScreen.Human];
             string info = GameEngine.ReasonText(s.OverReason) + "\n\n" +
                 "ターン数：" + s.PlayerTurnOf(BattleScreen.Human) + "　／　あなたが与えたダメージ：" + me.DamageDealt + "\n" +
@@ -404,6 +450,7 @@ namespace MiraesChronicle.View
             if (back == null)
             {
                 UIFactory.Place((RectTransform)b1.transform, 60, 430, 400, 80);
+                UIFactory.ApplyButtonArt(b1);
                 var b2 = UIFactory.Button(root, "Title", "タイトルへ", 26, Palette.PanelLight, title);
                 UIFactory.Place((RectTransform)b2.transform, 480, 430, 360, 80);
             }
@@ -411,11 +458,80 @@ namespace MiraesChronicle.View
             {
                 // 2 段: 上段 = もう一度（幅広）、下段 = 戻り先 / タイトルへ
                 UIFactory.Place((RectTransform)b1.transform, 150, 420, 600, 76);
+                UIFactory.ApplyButtonArt(b1);
                 var b3 = UIFactory.Button(root, "Back", backLabel ?? "デッキ一覧へ", 26, Palette.Button, back);
                 UIFactory.Place((RectTransform)b3.transform, 150, 520, 290, 76);
                 var b2 = UIFactory.Button(root, "Title", "タイトルへ", 26, Palette.PanelLight, title);
                 UIFactory.Place((RectTransform)b2.transform, 460, 520, 290, 76);
             }
+        }
+
+        /// <summary>結果パネルの登場（拡大）と見出しの演出（勝ちは大きく弾み、負けは沈む）。光は 3 秒脈動する。</summary>
+        static IEnumerator Reveal(RectTransform panel, RectTransform head, Image glow, bool win)
+        {
+            var shade = panel != null ? panel.parent : null;
+            var g = shade != null ? shade.gameObject.AddComponent<CanvasGroup>() : null;
+            float d = PresentationTiming.ResultReveal;
+            yield return Tweener.Run(d, k =>
+            {
+                float e = Tweener.EaseOut(k);
+                if (g != null) g.alpha = k;
+                if (panel != null) panel.localScale = Vector3.one * Mathf.LerpUnclamped(0.75f, 1f, e);
+                if (head != null && win) head.localScale = Vector3.one * Mathf.LerpUnclamped(1.6f, 1f, e);
+                if (head != null && !win) head.anchoredPosition = new Vector2(0, -20 - 30f * (1 - e));
+            });
+            float t = 0;
+            while (glow != null && t < 3f)
+            {
+                t += Time.unscaledDeltaTime;
+                var col = glow.color;
+                glow.color = new Color(col.r, col.g, col.b, 0.22f + 0.12f * Mathf.Sin(t * 4f));
+                yield return null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// MC-20261215-10: 画面遷移の基本演出（暗転から明ける）。最前面の専用キャンバスに幕を置き、明けるまで（PresentationTiming.ScreenFadeIn）
+    /// クリックを幕で受け止めて、遷移中にボタンが二重に押されないようにする。画面の生成は同期のまま（ScreenRouter の戻り値・AutoTest に影響しない）。
+    /// </summary>
+    public static class ScreenFader
+    {
+        static CanvasGroup group;
+        static Coroutine running;
+        /// <summary>幕が出ている（遷移中）。</summary>
+        public static bool Busy { get; private set; }
+
+        static void Ensure()
+        {
+            if (group != null) return;
+            var canvas = UIFactory.Canvas("FadeCanvas", 1000);
+            var curtain = UIFactory.Image(canvas.transform, "Curtain", Color.black, null, true);
+            UIFactory.Stretch(curtain.rectTransform);
+            group = curtain.gameObject.AddComponent<CanvasGroup>();
+            group.alpha = 0;
+            curtain.gameObject.SetActive(false);
+        }
+
+        public static void FadeIn()
+        {
+            if (CoroutineHost.Instance == null) return;
+            Ensure();
+            if (running != null) CoroutineHost.Instance.StopCoroutine(running);
+            running = CoroutineHost.Start(Run());
+        }
+
+        static IEnumerator Run()
+        {
+            Busy = true;
+            group.gameObject.SetActive(true);
+            group.blocksRaycasts = true;
+            group.alpha = PresentationTiming.ScreenFadeStartAlpha;
+            yield return Tweener.Fade(group, PresentationTiming.ScreenFadeStartAlpha, 0f, PresentationTiming.ScreenFadeIn);
+            group.blocksRaycasts = false;
+            group.gameObject.SetActive(false);
+            Busy = false;
+            running = null;
         }
     }
 

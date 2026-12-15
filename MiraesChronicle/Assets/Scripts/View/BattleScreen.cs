@@ -27,7 +27,8 @@ namespace MiraesChronicle.View
     public sealed class BattleScreen : MonoBehaviour
     {
         public const int Human = 0, Cpu = 1;
-        const float BoardX = 290, BoardW = 1200;
+        // MC-20261215-10: 配置は全属性共通の固定座標（Core の BattleLayout）。盤面画像を差し替えても配置は動かない
+        const float BoardX = BattleLayout.LaneX, BoardW = BattleLayout.LaneW;
 
         // 進行
         GameEngine engine;
@@ -93,6 +94,15 @@ namespace MiraesChronicle.View
         readonly Dictionary<int, List<int>> stackMembers = new Dictionary<int, List<int>>();
         EscMenu escMenu;
         int hoveredId;
+        // MC-20261215-10: 墓地（行の左）と山札（行の右）の置き場、対戦背景、再生中のイベント列（反応の単独／連動の判別用）
+        Text oppDeckText, myDeckText, oppGraveText, myGraveText;
+        RectTransform oppDeckRT, myDeckRT, oppGraveRT, myGraveRT;
+        List<GameEvent> playingBatch;
+        int playingIndex = -1;
+        /// <summary>対戦背景の属性（自分のデッキの最多属性）。</summary>
+        public CardColor BackgroundTheme { get; private set; }
+        /// <summary>対戦背景に素材（Resources/Graphics/bg_battle_*）を使っているか。</summary>
+        public bool UsesBackgroundArt { get; private set; }
 
         public static BattleScreen Create(RectTransform stage, string playerDeckId, string cpuDeckId, bool autoPlay, int seed)
         {
@@ -124,79 +134,104 @@ namespace MiraesChronicle.View
 
         // ================================================================== レイアウト
 
+        static RectTransform PlaceBox(RectTransform rt, LayoutBox b) { return UIFactory.Place(rt, b.X, b.Y, b.W, b.H); }
+
         void BuildLayout()
         {
-            var bgTop = UIFactory.Image(stage, "BgTop", Palette.BoardTop, SpriteFactory.Gradient);
-            UIFactory.Place(bgTop.rectTransform, 0, 0, 1500, 475);
+            // 対戦背景（盤面画像）：自分のデッキの最多属性の素材を全面に敷き、暗幕を重ねて盤面の視認性を保つ。
+            // 配置は BattleLayout の固定座標だけで決め、画像には依存しない（盤面画像は作り直し中）。
+            var defs = new List<CardDefinition>();
+            if (playerDeck != null && playerDeck.Cards != null)
+                foreach (var id in playerDeck.Cards) if (CardDatabase.Exists(id)) defs.Add(CardDatabase.Get(id));
+            BackgroundTheme = CardSkin.BattleTheme(defs);
+            var bgTex = GraphicsProvider.Get(CardSkin.BattleBackgroundKey(BackgroundTheme));
+            UsesBackgroundArt = bgTex != null;
+            if (bgTex != null)
+            {
+                var bgArt = UIFactory.Raw(stage, "BgArt", bgTex, Color.white);
+                UIFactory.Place(bgArt.rectTransform, 0, 0, BattleLayout.ScreenW, BattleLayout.ScreenH);
+                var shade = UIFactory.Image(stage, "BgShade", new Color(0, 0, 0, PresentationTiming.BattleBackgroundShade), null);
+                UIFactory.Place(shade.rectTransform, 0, 0, BattleLayout.ScreenW, BattleLayout.ScreenH);
+            }
+            float bandAlpha = bgTex != null ? 0.35f : 1f;
+            var bgTop = UIFactory.Image(stage, "BgTop", WithAlpha(Palette.BoardTop, bandAlpha), SpriteFactory.Gradient);
+            UIFactory.Place(bgTop.rectTransform, 0, 0, BattleLayout.BoardRight, BattleLayout.DividerY);
             bgTop.raycastTarget = true; // 盤面の空白クリックでキャンセル
             bgTop.gameObject.AddComponent<LeaderClick>().Clicked = (p, e) => BackgroundClicked(e);
-            var bgBot = UIFactory.Image(stage, "BgBottom", Palette.BoardBottom, SpriteFactory.Gradient);
-            UIFactory.Place(bgBot.rectTransform, 0, 475, 1500, 605);
+            var bgBot = UIFactory.Image(stage, "BgBottom", WithAlpha(Palette.BoardBottom, bandAlpha), SpriteFactory.Gradient);
+            UIFactory.Place(bgBot.rectTransform, 0, BattleLayout.DividerY, BattleLayout.BoardRight, BattleLayout.ScreenH - BattleLayout.DividerY);
             bgBot.raycastTarget = true;
             bgBot.gameObject.AddComponent<LeaderClick>().Clicked = (p, e) => BackgroundClicked(e);
-            var line = UIFactory.Image(stage, "MidLine", new Color(1, 1, 1, 0.08f));
-            UIFactory.Place(line.rectTransform, 280, 474, 1220, 2);
+            var line = UIFactory.Image(stage, "MidLine", new Color(1, 1, 1, 0.12f));
+            PlaceBox(line.rectTransform, BattleLayout.Divider);
 
-            var right = UIFactory.Image(stage, "RightPanel", new Color(0.06f, 0.07f, 0.10f), null, true);
-            UIFactory.Place(right.rectTransform, 1500, 0, 420, 1080);
+            var right = UIFactory.Image(stage, "RightPanel", new Color(0.06f, 0.07f, 0.10f, bgTex != null ? 0.93f : 1f), null, true);
+            PlaceBox(right.rectTransform, BattleLayout.RightPanel);
 
-            // リーダー
-            oppLeaderRT = BuildLeader(Cpu, 20, 20, out oppLeaderGlow, out oppLeaderText, out oppLifeText);
-            myLeaderRT = BuildLeader(Human, 20, 885, out myLeaderGlow, out myLeaderText, out myLifeText);
+            // ライフ（相手＝左上、自分＝右下）
+            oppLeaderRT = BuildLeader(Cpu, BattleLayout.OppLife, out oppLeaderGlow, out oppLeaderText, out oppLifeText);
+            myLeaderRT = BuildLeader(Human, BattleLayout.MyLife, out myLeaderGlow, out myLeaderText, out myLifeText);
             oppLeaderPos = oppLeaderRT.anchoredPosition; myLeaderPos = myLeaderRT.anchoredPosition;
             oppLeaderDim = LeaderDim(oppLeaderRT); myLeaderDim = LeaderDim(myLeaderRT);
 
             // 残響（両者公開。属性表示順 火・水・風・土・光・闇）と境界融合（中心地ゲージと段階効果の常時表示）
             oppResPanel = UIFactory.Rect(stage, "OppResonance");
-            UIFactory.Place(oppResPanel, 20, 205, 250, 118);
+            PlaceBox(oppResPanel, BattleLayout.OppResonance);
             fusionPanel = UIFactory.Rect(stage, "Fusion");
-            UIFactory.Place(fusionPanel, 20, 333, 250, 404);
+            PlaceBox(fusionPanel, BattleLayout.Fusion);
             myResPanel = UIFactory.Rect(stage, "MyResonance");
-            UIFactory.Place(myResPanel, 20, 747, 250, 128);
+            PlaceBox(myResPanel, BattleLayout.MyResonance);
+
+            // 墓地（行の左）と山札（行の右）
+            oppGraveRT = BuildPile("OppGrave", BattleLayout.OppGrave, false, out oppGraveText);
+            oppDeckRT = BuildPile("OppDeck", BattleLayout.OppDeck, true, out oppDeckText);
+            myGraveRT = BuildPile("MyGrave", BattleLayout.MyGrave, false, out myGraveText);
+            myDeckRT = BuildPile("MyDeck", BattleLayout.MyDeck, true, out myDeckText);
 
             // 行
-            oppHandRow = Row("OppHand", 10, 105, -22);
-            oppEnergyRow = Row("OppEnergy", 125, 50, 8);
-            oppBattleRow = Row("OppBattle", 190, 200, 16);
-            myBattleRow = Row("MyBattle", 485, 200, 16);
-            myEnergyRow = Row("MyEnergy", 700, 50, 8);
-            myHandRow = Row("MyHand", 790, 225, 8);
+            oppHandRow = Row("OppHand", BattleLayout.OppHand, -22);
+            oppEnergyRow = Row("OppEnergy", BattleLayout.OppEnergy, 8);
+            oppBattleRow = Row("OppBattle", BattleLayout.OppBattle, 16);
+            myBattleRow = Row("MyBattle", BattleLayout.MyBattle, 16);
+            myEnergyRow = Row("MyEnergy", BattleLayout.MyEnergy, 8);
+            myHandRow = Row("MyHand", BattleLayout.MyHand, 8);
             myHandLayout = myHandRow.GetComponent<HorizontalLayoutGroup>();
             myHandLayout.childAlignment = TextAnchor.LowerCenter;
 
-            // 中央バナー
+            // 仕切りの帯のバナー
             var bannerBg = UIFactory.Panel(stage, "BannerBg", new Color(0, 0, 0, 0.0f), false);
-            UIFactory.Place(bannerBg.rectTransform, BoardX, 405, BoardW, 70);
+            PlaceBox(bannerBg.rectTransform, BattleLayout.Banner);
             bannerText = UIFactory.Text(bannerBg.transform, "Banner", "", 24, Palette.Accent, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIFactory.Stretch(bannerText.rectTransform, 10, 0, 10, 0);
             UIFactory.AddOutline(bannerText, Color.black, 1.5f);
 
             skipTargetButton = UIFactory.Button(stage, "SkipTarget", "対象を選ばずに出す", 20, Palette.Button, () => Submit(ism.SkipTarget()));
-            UIFactory.Place((RectTransform)skipTargetButton.transform, 1010, 412, 230, 52);
+            PlaceBox((RectTransform)skipTargetButton.transform, BattleLayout.SkipTargetButton);
             cancelButton = UIFactory.Button(stage, "CancelTarget", "キャンセル", 20, Palette.Danger, () => { ism.Cancel(); RefreshInteraction(); });
-            UIFactory.Place((RectTransform)cancelButton.transform, 1255, 412, 160, 52);
+            PlaceBox((RectTransform)cancelButton.transform, BattleLayout.CancelButton);
 
             // 右パネル
             turnText = UIFactory.Text(stage, "Turn", "", 24, Palette.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIFactory.Place(turnText.rectTransform, 1510, 12, 400, 44);
+            PlaceBox(turnText.rectTransform, BattleLayout.Turn);
 
             detailHolder = UIFactory.Rect(stage, "Detail");
-            UIFactory.Place(detailHolder, 1560, 62, 300, 420);
+            PlaceBox(detailHolder, BattleLayout.Detail);
             detailHint = UIFactory.Text(detailHolder, "Hint", "カードにマウスを乗せると\nここに詳細が表示されます", 20, Palette.TextDim);
             UIFactory.Stretch(detailHint.rectTransform);
 
             var logBg = UIFactory.Panel(stage, "LogBg", Palette.Panel);
-            UIFactory.Place(logBg.rectTransform, 1515, 495, 390, 326);
+            PlaceBox(logBg.rectTransform, BattleLayout.Log);
             BuildLog(logBg.rectTransform);
 
             reactButton = UIFactory.Button(stage, "React", "反応を宣言（残響2個）", 22, new Color(0.45f, 0.30f, 0.70f), () => { ism.OpenReactMenu(); RefreshInteraction(); });
-            UIFactory.Place((RectTransform)reactButton.transform, 1545, 830, 330, 50);
+            PlaceBox((RectTransform)reactButton.transform, BattleLayout.ReactButton);
             endTurnButton = UIFactory.Button(stage, "EndTurn", "ターン終了", 30, new Color(0.85f, 0.55f, 0.15f), () => Submit(ism.EndTurnPressed()));
-            UIFactory.Place((RectTransform)endTurnButton.transform, 1545, 890, 330, 80);
+            PlaceBox((RectTransform)endTurnButton.transform, BattleLayout.EndTurnButton);
+            UIFactory.ApplyButtonArt(endTurnButton);
             speedButton = UIFactory.Button(stage, "Speed", "演出速度 x1", 18, Palette.PanelLight, ToggleSpeed);
-            UIFactory.Place((RectTransform)speedButton.transform, 1545, 985, 160, 48);
+            PlaceBox((RectTransform)speedButton.transform, BattleLayout.SpeedButton);
             var menuBtn = UIFactory.Button(stage, "Menu", "メニュー(ESC)", 18, Palette.PanelLight, () => escMenu.Toggle());
-            UIFactory.Place((RectTransform)menuBtn.transform, 1715, 985, 160, 48);
+            PlaceBox((RectTransform)menuBtn.transform, BattleLayout.MenuButton);
             UIFactory.SetButtonLabel(speedButton, "演出速度 x" + (Tweener.Speed > 1.5f ? "2" : "1"));
 
             // オーバーレイ
@@ -215,10 +250,35 @@ namespace MiraesChronicle.View
             escMenu = EscMenu.Create(modal, this);
         }
 
-        RectTransform Row(string name, float y, float h, float spacing)
+        static Color WithAlpha(Color c, float a) { return new Color(c.r, c.g, c.b, a); }
+
+        /// <summary>墓地・山札の置き場（枚数の表示。山札は裏面の絵）。</summary>
+        RectTransform BuildPile(string name, LayoutBox box, bool deck, out Text count)
+        {
+            var bg = UIFactory.Panel(stage, name, deck ? new Color(0.18f, 0.16f, 0.32f, 0.92f) : new Color(0.08f, 0.08f, 0.11f, 0.85f), false);
+            PlaceBox(bg.rectTransform, box);
+            UIFactory.AddOutline(bg, deck ? new Color(0.65f, 0.55f, 1f, 0.8f) : new Color(1, 1, 1, 0.25f), 1.5f);
+            if (deck)
+            {
+                var tex = CardArtProvider.Get("card_back");
+                if (tex != null)
+                {
+                    var r = UIFactory.Raw(bg.transform, "Emblem", tex, new Color(1f, 0.85f, 0.45f, 0.55f));
+                    UIFactory.Center(r.rectTransform, box.W * 0.7f, box.W * 0.7f, 0, 8);
+                }
+            }
+            var label = UIFactory.Text(bg.transform, "Label", deck ? "山札" : "墓地", 18, Palette.TextDim, TextAnchor.UpperCenter, FontStyle.Bold);
+            UIFactory.Place(label.rectTransform, 0, 6, box.W, 24);
+            count = UIFactory.Text(bg.transform, "Count", "0", 34, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIFactory.Place(count.rectTransform, 0, box.H - 52, box.W, 44);
+            UIFactory.AddOutline(count, Color.black, 1.5f);
+            return bg.rectTransform;
+        }
+
+        RectTransform Row(string name, LayoutBox box, float spacing)
         {
             var rt = UIFactory.Rect(stage, name);
-            UIFactory.Place(rt, BoardX, y, BoardW, h);
+            PlaceBox(rt, box);
             var hl = rt.gameObject.AddComponent<HorizontalLayoutGroup>();
             hl.childAlignment = TextAnchor.MiddleCenter;
             hl.spacing = spacing;
@@ -227,10 +287,10 @@ namespace MiraesChronicle.View
             return rt;
         }
 
-        RectTransform BuildLeader(int player, float x, float y, out Image glow, out Text info, out Text life)
+        RectTransform BuildLeader(int player, LayoutBox box, out Image glow, out Text info, out Text life)
         {
             var rt = UIFactory.Rect(stage, player == Human ? "MyLeader" : "OppLeader");
-            UIFactory.Place(rt, x, y, 250, 175);
+            PlaceBox(rt, box);
             glow = UIFactory.Image(rt, "Glow", Palette.Target, SpriteFactory.Rounded);
             UIFactory.Stretch(glow.rectTransform, -7, -7, -7, -7);
             glow.enabled = false;
@@ -241,9 +301,20 @@ namespace MiraesChronicle.View
             bg.GetComponent<LeaderClick>().Player = player;
             var name = UIFactory.Text(rt, "Name", player == Human ? "あなた" : "CPU", 24, Palette.Text, TextAnchor.UpperLeft, FontStyle.Bold);
             UIFactory.Place(name.rectTransform, 14, 8, 220, 34);
-            var heart = UIFactory.Image(rt, "LifeBg", Palette.HpColor, SpriteFactory.Circle);
-            UIFactory.Place(heart.rectTransform, 150, 10, 88, 88);
-            UIFactory.AddOutline(heart, Color.white, 2f);
+            Graphic heart;
+            var heartTex = GraphicsProvider.Get(CardSkin.HeartKey);
+            if (heartTex != null)
+            {
+                // ライフの記号（Resources/Graphics/heart.png）
+                heart = UIFactory.Raw(rt, "LifeBg", heartTex, Color.white);
+                UIFactory.Place(heart.rectTransform, 140, 2, 104, 104);
+            }
+            else
+            {
+                heart = UIFactory.Image(rt, "LifeBg", Palette.HpColor, SpriteFactory.Circle);
+                UIFactory.Place(heart.rectTransform, 150, 10, 88, 88);
+                UIFactory.AddOutline(heart, Color.white, 2f);
+            }
             life = UIFactory.Text(heart.transform, "Life", "20", 44, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIFactory.Stretch(life.rectTransform);
             life.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -251,7 +322,7 @@ namespace MiraesChronicle.View
             var lifeLabel = UIFactory.Text(rt, "LifeLabel", "ライフ", 16, Palette.TextDim, TextAnchor.MiddleLeft);
             UIFactory.Place(lifeLabel.rectTransform, 92, 40, 60, 30);
             info = UIFactory.Text(rt, "Info", "", 18, Palette.TextDim, TextAnchor.LowerLeft);
-            UIFactory.Place(info.rectTransform, 14, 100, 230, 70);
+            UIFactory.Place(info.rectTransform, 14, 100, 230, box.H - 105);
             return rt;
         }
 
@@ -405,8 +476,11 @@ namespace MiraesChronicle.View
         IEnumerator PlayEvents(List<GameEvent> events)
         {
             playing = true;
-            foreach (var e in events)
+            playingBatch = events;
+            for (int ei = 0; ei < events.Count; ei++)
             {
+                var e = events[ei];
+                playingIndex = ei;
                 // 演出途中の降参: 残りの演出は打ち切る（状態は下の自己修復で揃える）
                 if (engine.State.IsOver && engine.State.OverReason == GameOverReason.Concede && e.Type != EventType.GameOver) continue;
                 try
@@ -430,6 +504,7 @@ namespace MiraesChronicle.View
                     yield return cur;
                 }
             }
+            playingBatch = null; playingIndex = -1;
             // 自己修復
             string diff = mirror.Diff(engine.State);
             if (diff != "")
@@ -448,7 +523,8 @@ namespace MiraesChronicle.View
                 case EventType.TurnStarted:
                     SyncBoard();
                     SfxPlayer.Play(Sfx.Turn);
-                    yield return ShowBanner(e.Player == Human ? "あなたのターン" : "CPUのターン", e.Player == Human ? Palette.Highlight : Palette.Target, 0.9f);
+                    SpawnBanner(e.Player == Human ? "あなたのターン" : "CPUのターン", e.Player == Human ? Palette.Highlight : Palette.Target, PresentationTiming.TurnBannerShow);
+                    yield return Tweener.Wait(PresentationTiming.TurnBannerBlock);
                     break;
                 case EventType.CardDrawn:
                     SyncBoard();
@@ -463,10 +539,22 @@ namespace MiraesChronicle.View
                     yield return PopupAt(e.Player == Human ? myEnergyRow : oppEnergyRow, "+エネルギー", Palette.Accent, 0.45f);
                     break;
                 case EventType.CardPlayed:
-                    SyncBoard();
-                    SfxPlayer.Play(Sfx.Play);
-                    if (HasEffect(e.DefId, EffectKind.Drain)) CountDrainPlayed++;
-                    yield return ShowPlayedCard(e.DefId, e.Player);
+                    {
+                        // MC-20261215-10: 手札のカードを盤面（ユニット）または対象（スペル）へ飛ばす（入力を止めずに並行して再生）
+                        string handKey = (e.Player == Human ? "hand" : "ohand") + e.CardId;
+                        CardView src;
+                        if (views.TryGetValue(handKey, out src) && src != null)
+                        {
+                            views.Remove(handKey);
+                            if (hoveredId == src.InstanceId) ClearDetail();
+                            StartCoroutine(FlyCard(src, CardFlyDestination(e)));
+                        }
+                        SyncBoard();
+                        SfxPlayer.Play(Sfx.Play);
+                        if (HasEffect(e.DefId, EffectKind.Drain)) CountDrainPlayed++;
+                        SpawnPlayedCard(e.DefId, e.Player);
+                        yield return Tweener.Wait(e.Player == Human ? PresentationTiming.PlayedCardBlockHuman : PresentationTiming.PlayedCardBlockCpu);
+                    }
                     break;
                 case EventType.EnergyTapped:
                     break;
@@ -487,8 +575,8 @@ namespace MiraesChronicle.View
                         if (a != null && target != null)
                         {
                             Vector2 dir = (Vector2)(target.position - a.Root.position);
-                            float dist = Mathf.Min(140f, dir.magnitude * 0.5f / Mathf.Max(0.0001f, stage.lossyScale.x));
-                            yield return Tweener.Lunge(a.Body, dir, dist, 0.35f);
+                            float dist = Mathf.Min(PresentationTiming.AttackLungeMaxDistance, dir.magnitude * 0.5f / Mathf.Max(0.0001f, stage.lossyScale.x));
+                            yield return Tweener.Lunge(a.Body, dir, dist, PresentationTiming.AttackLungeBlock);
                         }
                     }
                     break;
@@ -497,14 +585,14 @@ namespace MiraesChronicle.View
                         SfxPlayer.Play(Sfx.Damage);
                         var v = Find(e.CardId, "battle");
                         SyncBoard();
-                        if (v != null) { CoroutineHost.Start(Tweener.Shake(v.Body, 8, 0.25f, Vector2.zero)); yield return PopupAt(v.Root, "-" + e.Amount, new Color(1f, 0.35f, 0.3f), 0.35f); }
+                        if (v != null) { CoroutineHost.Start(Tweener.Shake(v.Body, 8, 0.25f, Vector2.zero)); yield return DamagePopup(v.Root, e.Amount, PresentationTiming.DamagePopupBlock); }
                     }
                     break;
                 case EventType.PlayerDamaged:
                     SfxPlayer.Play(Sfx.Damage);
                     SyncBoard();
                     CoroutineHost.Start(Tweener.Shake(e.Player == Human ? myLeaderRT : oppLeaderRT, 10, 0.3f, e.Player == Human ? myLeaderPos : oppLeaderPos));
-                    yield return PopupAt(e.Player == Human ? myLeaderRT : oppLeaderRT, "-" + e.Amount, new Color(1f, 0.35f, 0.3f), 0.45f);
+                    yield return DamagePopup(e.Player == Human ? myLeaderRT : oppLeaderRT, e.Amount, PresentationTiming.PlayerDamagePopupBlock);
                     break;
                 case EventType.PlayerHealed:
                     SfxPlayer.Play(Sfx.Heal);
@@ -520,9 +608,18 @@ namespace MiraesChronicle.View
                     }
                     break;
                 case EventType.UnitDestroyed:
-                    SfxPlayer.Play(Sfx.Destroy);
-                    SyncBoard(); // 消えるビューはフェードアウト
-                    yield return Tweener.Wait(0.3f);
+                    {
+                        SfxPlayer.Play(Sfx.Destroy);
+                        // MC-20261215-10: 砕け散る演出（破片を属性色で飛ばす。並行して再生）
+                        var dv = Find(e.CardId, "battle");
+                        if (dv != null)
+                        {
+                            var dd = dv.Def;
+                            SpawnShatter(dv.Root, dd != null ? Palette.Of(dd.Color) : Color.white);
+                        }
+                        SyncBoard(); // 消えるビューはフェードアウト
+                        yield return Tweener.Wait(PresentationTiming.DestroyBlock);
+                    }
                     break;
                 case EventType.UnitBounced:
                     SyncBoard();
@@ -538,14 +635,22 @@ namespace MiraesChronicle.View
                     // v0.8 手札破壊: 捨てたカードを表向きで 1 秒見せる（ログは e.Message で双方の視点の文になる）
                     CountDiscarded++;
                     SyncBoard();
-                    yield return ShowDiscardedCard(e.DefId, e.Player);
+                    SpawnDiscardedCard(e.DefId, e.Player);
+                    yield return Tweener.Wait(PresentationTiming.DiscardBlock);
                     break;
                 case EventType.DamageReduced:
                     {
                         // v0.8 堅牢: 「−1 堅牢」を出す（続く UnitDamaged の数字と重ならないよう上にずらす）
                         CountReduced++;
                         var v = Find(e.CardId, "battle");
-                        if (v != null) yield return PopupAt(v.Root, "−" + e.Amount + " 堅牢", new Color(0.70f, 0.85f, 1f), 0.35f, new Vector2(0, 60), 30);
+                        if (v != null) yield return PopupAt(v.Root, "−" + e.Amount + " 堅牢（軽減）", new Color(0.70f, 0.85f, 1f), PresentationTiming.GuardPopupBlock, new Vector2(0, 60), 30);
+                    }
+                    break;
+                case EventType.DamageEvaded:
+                    {
+                        // MC-20261215-10: 回避で無効化したことを数字の代わりに出す
+                        var v = Find(e.CardId, "battle");
+                        if (v != null) yield return PopupAt(v.Root, "回避", new Color(0.55f, 0.95f, 1f), PresentationTiming.GuardPopupBlock, new Vector2(0, 30), 40);
                     }
                     break;
                 case EventType.HandOverflow:
@@ -559,6 +664,7 @@ namespace MiraesChronicle.View
                 case EventType.GameOver:
                     SyncBoard();
                     SfxPlayer.Result(e.Player, Human);
+                    SpawnResultFlash(e.Player); // 勝敗が一目で分かる全面の光（結果画面の演出は ResultPanel）
                     break;
                 // MC-20261215-02
                 case EventType.UnitHealed:
@@ -566,8 +672,15 @@ namespace MiraesChronicle.View
                     SyncBoard();
                     break;
                 case EventType.ResonanceGenerated:
-                    SfxPlayer.Play(Sfx.Resonance);
-                    goto case EventType.ResonanceConsumed;
+                    {
+                        // MC-20261215-10: 生成した属性色の小さなマーカー（残響アイコン）を残響欄のその属性に出す。入力は止めない
+                        SfxPlayer.Play(Sfx.Resonance);
+                        SyncBoard();
+                        SpawnEchoMarker(e.Player, (CardColor)e.Value, e.Amount);
+                        float echoBlock = PresentationTiming.EchoMarkerBlock; // 既定 0（入力を止めない）
+                        if (echoBlock > 0) yield return Tweener.Wait(echoBlock);
+                    }
+                    break;
                 case EventType.ResonanceConsumed:
                 case EventType.ResonanceErased:
                     {
@@ -584,7 +697,19 @@ namespace MiraesChronicle.View
                         SfxPlayer.Play(Sfx.Reaction);
                         var r = FindReaction(e.DefId);
                         string name = r != null ? r.Name : e.DefId;
-                        yield return ShowBanner("反応「" + name + "」" + (r != null ? "　" + Rules.ColorName(r.A) + "＋" + Rules.ColorName(r.B) : ""), e.Player == Human ? Palette.Highlight : Palette.Target, 0.7f);
+                        // MC-20261215-10: 属性色の光と、単独発動／カード連動の別（イベント列から判別。エンジンは変えない）
+                        var ca = (CardColor)e.Value; var cb = (CardColor)e.Value2;
+                        int li = PresentationCues.LinkedCardIndex(playingBatch, playingIndex);
+                        string kind = "単独発動";
+                        if (li >= 0)
+                        {
+                            var ld = playingBatch[li].DefId;
+                            kind = "カード連動" + (ld != null && CardDatabase.Exists(ld) ? "：" + CardDatabase.Get(ld).Name : "");
+                        }
+                        SpawnReactionGlow(ca, cb);
+                        SpawnBanner("反応「" + name + "」　" + Rules.ColorName(ca) + "＋" + Rules.ColorName(cb) + "\n<size=30>" + kind + "</size>",
+                            e.Player == Human ? Palette.Highlight : Palette.Target, PresentationTiming.ReactionShow, Color.Lerp(Palette.Of(ca), Palette.Of(cb), 0.5f));
+                        yield return Tweener.Wait(PresentationTiming.ReactionBlock);
                     }
                     break;
                 case EventType.FusionStageChanged:
@@ -593,7 +718,8 @@ namespace MiraesChronicle.View
                         SyncBoard();
                         var st = (FusionStage)e.Value;
                         SfxPlayer.Play(Sfx.Turn);
-                        yield return ShowBanner("境界融合「" + Rules.StageName(st) + "」到達：" + Rules.StageEffectText(st), Palette.Accent, 1.4f);
+                        SpawnBanner("境界融合「" + Rules.StageName(st) + "」到達：" + Rules.StageEffectText(st), Palette.Accent, PresentationTiming.FusionBannerShow);
+                        yield return Tweener.Wait(PresentationTiming.FusionBannerBlock);
                     }
                     break;
                 case EventType.MulliganDone:
@@ -619,23 +745,52 @@ namespace MiraesChronicle.View
             return null;
         }
 
-        IEnumerator ShowBanner(string text, Color color, float duration)
+        // ------------------------------------------------------------ MC-20261215-10 演出（入力を止めずに並行して再生する部品）
+        // 長さ・強さは PresentationTiming（Core）の定数。同じ演出が続いたら前のものを消して短縮する（重ねない）。
+
+        void RemoveOverlayChildren(string name)
         {
+            if (overlay == null) return;
+            for (int i = overlay.childCount - 1; i >= 0; i--)
+            {
+                var c = overlay.GetChild(i);
+                if (c.name == name) Destroy(c.gameObject);
+            }
+        }
+
+        /// <summary>全幅のバナー（ターン開始・反応・境界融合）。表示は並行、呼び出し側が入力を止める長さだけ待つ。</summary>
+        void SpawnBanner(string text, Color color, float duration, Color? band = null)
+        {
+            RemoveOverlayChildren("TurnBanner");
             var bg = UIFactory.Panel(overlay, "TurnBanner", new Color(0, 0, 0, 0.75f), false);
-            UIFactory.Center(bg.rectTransform, 1920, 120, 0, 0);
+            UIFactory.Center(bg.rectTransform, 1920, 140, 0, 0);
+            if (band.HasValue)
+            {
+                var b = band.Value;
+                var stripe = UIFactory.Image(bg.transform, "Band", new Color(b.r, b.g, b.b, 0.35f), SpriteFactory.Gradient);
+                UIFactory.Stretch(stripe.rectTransform, 0, 0, 0, 0);
+            }
             var t = UIFactory.Text(bg.transform, "Text", text, 54, color, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIFactory.Stretch(t.rectTransform);
             UIFactory.AddOutline(t, Color.black, 2f);
             var g = bg.gameObject.AddComponent<CanvasGroup>();
             g.blocksRaycasts = false;
+            StartCoroutine(BannerRoutine(g, duration));
+        }
+
+        IEnumerator BannerRoutine(CanvasGroup g, float duration)
+        {
             yield return Tweener.Fade(g, 0, 1, 0.15f);
             yield return Tweener.Wait(duration * 0.6f);
             yield return Tweener.Fade(g, 1, 0, 0.2f);
-            Destroy(bg.gameObject);
+            if (g != null) Destroy(g.gameObject);
         }
 
-        IEnumerator ShowPlayedCard(string defId, int player)
+        /// <summary>使ったカードの拡大表示（並行。次のカードが来たら前の表示を消す）。</summary>
+        void SpawnPlayedCard(string defId, int player)
         {
+            if (defId == null || !CardDatabase.Exists(defId)) return;
+            RemoveOverlayChildren("Played");
             var def = CardDatabase.Get(defId);
             var holder = UIFactory.Rect(overlay, "Played");
             UIFactory.Center(holder, 260, 364, -210, 0);
@@ -648,25 +803,215 @@ namespace MiraesChronicle.View
             UIFactory.AddOutline(label, Color.black, 1.5f);
             var g = holder.gameObject.AddComponent<CanvasGroup>();
             g.blocksRaycasts = false;
-            yield return Tweener.Scale(holder, 0.5f, 1f, 0.18f);
-            yield return Tweener.Wait(player == Human ? 0.35f : 0.8f);
+            StartCoroutine(ShowAndFade(holder, g, 0.5f, PresentationTiming.PlayedCardShow));
+        }
+
+        IEnumerator ShowAndFade(RectTransform holder, CanvasGroup g, float fromScale, float total)
+        {
+            yield return Tweener.Scale(holder, fromScale, 1f, 0.18f);
+            yield return Tweener.Wait(Mathf.Max(0f, total - 0.38f));
             yield return Tweener.Fade(g, 1, 0, 0.2f);
-            Destroy(holder.gameObject);
+            if (holder != null) Destroy(holder.gameObject);
         }
 
-        static bool HasEffect(string defId, EffectKind kind)
+        /// <summary>カードの移動先（ユニット＝その持ち主の行の右端、対象つき＝対象、それ以外＝盤面の中央）。ワールド座標。</summary>
+        Vector3 CardFlyDestination(GameEvent e)
         {
-            var def = defId != null && CardDatabase.Exists(defId) ? CardDatabase.Get(defId) : null;
-            if (def == null) return false;
-            foreach (var ef in def.Effects) if (ef.Kind == kind) return true;
-            return false;
+            var def = e.DefId != null && CardDatabase.Exists(e.DefId) ? CardDatabase.Get(e.DefId) : null;
+            if (def != null && def.Type == CardType.Unit)
+            {
+                var row = e.Player == Human ? myBattleRow : oppBattleRow;
+                int n = row.childCount;
+                float x = row.rect.center.x + Mathf.Min(row.rect.width / 2f - BattleLayout.BattleCardW / 2f, n * (BattleLayout.BattleCardW + 16f) / 2f);
+                return row.TransformPoint(new Vector3(x, row.rect.center.y, 0));
+            }
+            if (e.Target.Kind == TargetKind.Player) { var l = e.Target.Player == Human ? myLeaderRT : oppLeaderRT; return l.TransformPoint(l.rect.center); }
+            if (e.Target.Kind == TargetKind.Unit) { var tv = Find(e.Target.UnitId, "battle"); if (tv != null) return tv.Root.TransformPoint(tv.Root.rect.center); }
+            return overlay.TransformPoint(Vector3.zero);
         }
 
-        /// <summary>手札破壊で捨てたカードを表向きで見せる（約 1 秒）。</summary>
-        IEnumerator ShowDiscardedCard(string defId, int player)
+        /// <summary>手札のビューを盤面・対象へ飛ばして消す（入力は止めない）。</summary>
+        IEnumerator FlyCard(CardView v, Vector3 to)
+        {
+            if (v == null) yield break;
+            Vector3 from = v.Root.TransformPoint(v.Root.rect.center);
+            v.transform.SetParent(overlay, true);
+            v.Clicked = null; v.HoverEnter = null; v.HoverExit = null;
+            var img = v.GetComponent<Image>(); if (img != null) img.raycastTarget = false;
+            var le = v.GetComponent<LayoutElement>(); if (le != null) le.ignoreLayout = true;
+            var g = v.gameObject.AddComponent<CanvasGroup>();
+            g.blocksRaycasts = false;
+            var rt = v.Root;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            v.Body.anchoredPosition = Vector2.zero;
+            float endScale = PresentationTiming.CardFlyEndScale;
+            yield return Tweener.Run(PresentationTiming.CardFly, k =>
+            {
+                if (v == null) return;
+                float e2 = Tweener.EaseInOut(k);
+                rt.position = Vector3.Lerp(from, to, e2) + new Vector3(0, Mathf.Sin(k * Mathf.PI) * 40f * stage.lossyScale.y, 0);
+                rt.localScale = Vector3.one * Mathf.Lerp(1f, endScale, e2);
+                g.alpha = k < 0.7f ? 1f : 1f - (k - 0.7f) / 0.3f;
+            });
+            if (v != null) Destroy(v.gameObject);
+        }
+
+        /// <summary>ダメージ数字（大きさはダメージ量で変える。並行して浮き上がり、呼び出し側は block 秒だけ待つ）。</summary>
+        IEnumerator DamagePopup(RectTransform anchor, int amount, float block)
+        {
+            if (anchor == null) yield break;
+            bool big = amount >= PresentationTiming.DamagePopupBigThreshold;
+            string text = amount > 0 ? "-" + amount : "0";
+            var color = amount > 0 ? (big ? new Color(1f, 0.25f, 0.15f) : new Color(1f, 0.38f, 0.30f)) : new Color(0.8f, 0.8f, 0.85f);
+            var t = MakePopup(anchor, text, color, big ? PresentationTiming.DamagePopupBigFontSize : PresentationTiming.DamagePopupFontSize, Vector2.zero);
+            var rt = t.rectTransform;
+            Vector2 p0 = rt.anchoredPosition;
+            var g = t.GetComponent<CanvasGroup>();
+            StartCoroutine(Tweener.Run(PresentationTiming.DamagePopupRise + 0.3f, k =>
+            {
+                if (rt == null) return;
+                float punch = k < 0.15f ? Mathf.Lerp(1.8f, 1f, k / 0.15f) : 1f;
+                rt.localScale = Vector3.one * punch;
+                rt.anchoredPosition = p0 + new Vector2(0, 60f * Tweener.EaseOut(k));
+                if (g != null) g.alpha = k < 0.65f ? 1f : 1f - (k - 0.65f) / 0.35f;
+            }));
+            StartCoroutine(DestroyAfter(t.gameObject, PresentationTiming.DamagePopupRise + 0.35f));
+            yield return Tweener.Wait(block);
+        }
+
+        Text MakePopup(RectTransform anchor, string text, Color color, int fontSize, Vector2 offset)
+        {
+            var t = UIFactory.Text(overlay, "Popup", text, fontSize, color, TextAnchor.MiddleCenter, FontStyle.Bold);
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            UIFactory.AddOutline(t, Color.black, 2.5f);
+            var rt = t.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(240, 80);
+            Vector3 world = anchor.TransformPoint(anchor.rect.center);
+            rt.anchoredPosition = (Vector2)overlay.InverseTransformPoint(world) + offset;
+            t.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false;
+            return t;
+        }
+
+        IEnumerator DestroyAfter(GameObject go, float seconds)
+        {
+            yield return Tweener.Wait(seconds);
+            if (go != null) Destroy(go);
+        }
+
+        /// <summary>ユニット破壊：破片を属性色で放射状に飛ばす。</summary>
+        void SpawnShatter(RectTransform anchor, Color c)
+        {
+            if (anchor == null || overlay == null) return;
+            Vector2 center = overlay.InverseTransformPoint(anchor.TransformPoint(anchor.rect.center));
+            int n = Mathf.Max(1, PresentationTiming.DestroyShards);
+            for (int i = 0; i < n; i++)
+            {
+                float ang = (i + 0.5f) / n * Mathf.PI * 2f;
+                var dir = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
+                var shard = UIFactory.Image(overlay, "Shard", i % 2 == 0 ? c : Color.Lerp(c, Color.white, 0.5f), null);
+                var rt = shard.rectTransform;
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+                float size = 14f + (i % 3) * 6f;
+                rt.sizeDelta = new Vector2(size, size * 1.4f);
+                rt.anchoredPosition = center;
+                float dist = 90f + (i % 4) * 25f, spin = (i % 2 == 0 ? 1 : -1) * (180f + i * 40f);
+                StartCoroutine(ShardRoutine(rt, center, dir * dist, spin));
+            }
+        }
+
+        IEnumerator ShardRoutine(RectTransform rt, Vector2 from, Vector2 delta, float spin)
+        {
+            var g = rt.gameObject.AddComponent<CanvasGroup>();
+            g.blocksRaycasts = false;
+            yield return Tweener.Run(PresentationTiming.DestroyShatter, k =>
+            {
+                if (rt == null) return;
+                rt.anchoredPosition = from + delta * Tweener.EaseOut(k) + new Vector2(0, -60f * k * k);
+                rt.localRotation = Quaternion.Euler(0, 0, spin * k);
+                g.alpha = 1f - k;
+            });
+            if (rt != null) Destroy(rt.gameObject);
+        }
+
+        /// <summary>反応：盤面を 2 属性の色で光らせる（左＝属性 A、右＝属性 B）。</summary>
+        void SpawnReactionGlow(CardColor a, CardColor b)
+        {
+            RemoveOverlayChildren("ReactionGlow");
+            var holder = UIFactory.Rect(overlay, "ReactionGlow");
+            UIFactory.Place(holder, 0, 0, BattleLayout.BoardRight, BattleLayout.ScreenH);
+            float alpha = PresentationTiming.ReactionGlowAlpha;
+            var ka = Palette.Of(a); var kb = Palette.Of(b);
+            var left = UIFactory.Image(holder, "A", new Color(ka.r, ka.g, ka.b, alpha), SpriteFactory.Gradient);
+            UIFactory.Place(left.rectTransform, 0, 0, BattleLayout.BoardRight / 2f, BattleLayout.ScreenH);
+            var right = UIFactory.Image(holder, "B", new Color(kb.r, kb.g, kb.b, alpha), SpriteFactory.Gradient);
+            UIFactory.Place(right.rectTransform, BattleLayout.BoardRight / 2f, 0, BattleLayout.BoardRight / 2f, BattleLayout.ScreenH);
+            var g = holder.gameObject.AddComponent<CanvasGroup>();
+            g.blocksRaycasts = false;
+            holder.SetAsFirstSibling(); // バナー・数字より下
+            StartCoroutine(GlowRoutine(g, PresentationTiming.ReactionGlow));
+        }
+
+        IEnumerator GlowRoutine(CanvasGroup g, float duration)
+        {
+            yield return Tweener.Fade(g, 0, 1, duration * 0.25f);
+            yield return Tweener.Fade(g, 1, 0, duration * 0.75f);
+            if (g != null) Destroy(g.gameObject);
+        }
+
+        /// <summary>残響の生成：残響欄のその属性の位置に、属性色の小さなマーカー（残響アイコン）を出す。</summary>
+        void SpawnEchoMarker(int player, CardColor col, int amount)
+        {
+            var panel = player == Human ? myResPanel : oppResPanel;
+            if (panel == null) return;
+            var cell = panel.Find("Res_" + col) as RectTransform;
+            var anchor = cell != null ? cell : panel;
+            Vector2 at = overlay.InverseTransformPoint(anchor.TransformPoint(anchor.rect.center));
+            var k = Palette.Of(col);
+            var marker = UIFactory.Image(overlay, "EchoMarker", Palette.Dark(col), SpriteFactory.Circle);
+            var rt = marker.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(40, 40);
+            rt.anchoredPosition = at;
+            UIFactory.AddOutline(marker, k, 2f);
+            var tex = GraphicsProvider.Get(CardSkin.EchoIconKey(col));
+            if (tex != null) { var r = UIFactory.Raw(marker.transform, "Icon", tex, Color.white); UIFactory.Center(r.rectTransform, 36, 36); }
+            else { var ic = CardArtProvider.ColorIcon(col); if (ic != null) { var r = UIFactory.Raw(marker.transform, "Icon", ic, Palette.Light(col)); UIFactory.Center(r.rectTransform, 28, 28); } }
+            var num = UIFactory.Text(marker.transform, "N", "+" + amount, 20, Palette.Light(col), TextAnchor.MiddleLeft, FontStyle.Bold);
+            num.horizontalOverflow = HorizontalWrapMode.Overflow;
+            UIFactory.Place(num.rectTransform, 42, 8, 60, 24);
+            UIFactory.AddOutline(num, Color.black, 1.5f);
+            var g = marker.gameObject.AddComponent<CanvasGroup>();
+            g.blocksRaycasts = false;
+            StartCoroutine(Tweener.Run(PresentationTiming.EchoMarkerShow, t =>
+            {
+                if (rt == null) return;
+                float s = t < 0.2f ? Mathf.Lerp(0.3f, 1.25f, t / 0.2f) : Mathf.Lerp(1.25f, 1f, Mathf.Min(1f, (t - 0.2f) / 0.2f));
+                rt.localScale = Vector3.one * s;
+                rt.anchoredPosition = at + new Vector2(0, 46f * Tweener.EaseOut(t));
+                g.alpha = t < 0.7f ? 1f : 1f - (t - 0.7f) / 0.3f;
+            }));
+            StartCoroutine(DestroyAfter(marker.gameObject, PresentationTiming.EchoMarkerShow + 0.05f));
+        }
+
+        /// <summary>決着：勝ち＝金、負け＝青灰、引き分け＝灰の全面の光。</summary>
+        void SpawnResultFlash(int winner)
+        {
+            if (overlay == null) return;
+            Color c = winner == Human ? Palette.Accent : winner == Cpu ? new Color(0.35f, 0.42f, 0.70f) : new Color(0.7f, 0.7f, 0.75f);
+            var img = UIFactory.Image(overlay, "ResultFlash", new Color(c.r, c.g, c.b, 0.55f), SpriteFactory.Gradient);
+            UIFactory.Stretch(img.rectTransform);
+            var g = img.gameObject.AddComponent<CanvasGroup>();
+            g.blocksRaycasts = false;
+            StartCoroutine(GlowRoutine(g, PresentationTiming.ResultFlash));
+        }
+
+        /// <summary>手札破壊で捨てたカードを表向きで見せる（約 1 秒。並行）。</summary>
+        void SpawnDiscardedCard(string defId, int player)
         {
             var def = defId != null && CardDatabase.Exists(defId) ? CardDatabase.Get(defId) : null;
-            if (def == null) yield break;
+            if (def == null) return;
+            RemoveOverlayChildren("Discarded");
             var holder = UIFactory.Rect(overlay, "Discarded");
             UIFactory.Center(holder, 220, 308, 210, 0);
             var cv = CardView.Create(holder, def, 0, player, CardViewMode.Full, 220, 308);
@@ -679,10 +1024,15 @@ namespace MiraesChronicle.View
             UIFactory.AddOutline(label, Color.black, 1.5f);
             var g = holder.gameObject.AddComponent<CanvasGroup>();
             g.blocksRaycasts = false;
-            yield return Tweener.Scale(holder, 0.6f, 1f, 0.15f);
-            yield return Tweener.Wait(0.75f);
-            yield return Tweener.Fade(g, 1, 0, 0.2f);
-            Destroy(holder.gameObject);
+            StartCoroutine(ShowAndFade(holder, g, 0.6f, PresentationTiming.DiscardShow));
+        }
+
+        static bool HasEffect(string defId, EffectKind kind)
+        {
+            var def = defId != null && CardDatabase.Exists(defId) ? CardDatabase.Get(defId) : null;
+            if (def == null) return false;
+            foreach (var ef in def.Effects) if (ef.Kind == kind) return true;
+            return false;
         }
 
         IEnumerator PopupAt(RectTransform anchor, string text, Color color, float duration)
@@ -809,8 +1159,8 @@ namespace MiraesChronicle.View
         {
             if (mirror == null) return;
             var keep = new HashSet<string>();
-            SyncZone(mirror.P[Human].Hand, "hand", myHandRow, CardViewMode.Hand, 150, 210, keep);
-            SyncZone(mirror.P[Cpu].Hand, "ohand", oppHandRow, CardViewMode.Back, 68, 95, keep);
+            SyncZone(mirror.P[Human].Hand, "hand", myHandRow, CardViewMode.Hand, BattleLayout.HandCardW, BattleLayout.HandCardH, keep);
+            SyncZone(mirror.P[Cpu].Hand, "ohand", oppHandRow, CardViewMode.Back, BattleLayout.OppHandCardW, BattleLayout.OppHandCardH, keep);
             stackRep.Clear(); stackMembers.Clear();
             SyncBattleZone(mirror.P[Human].Battle, myBattleRow, keep);
             SyncBattleZone(mirror.P[Cpu].Battle, oppBattleRow, keep);
@@ -829,7 +1179,7 @@ namespace MiraesChronicle.View
 
             // 手札の間隔
             int n = mirror.P[Human].Hand.Count;
-            myHandLayout.spacing = n <= 1 ? 8 : Mathf.Min(8f, (BoardW - n * 150f) / (n - 1));
+            myHandLayout.spacing = n <= 1 ? 8 : Mathf.Min(8f, (BoardW - n * BattleLayout.HandCardW) / (n - 1));
 
             SyncEnergy(oppEnergyRow, mirror.P[Cpu], mirror.Active == Cpu);
             SyncEnergy(myEnergyRow, mirror.P[Human], mirror.Active == Human);
@@ -893,7 +1243,7 @@ namespace MiraesChronicle.View
                 CardView v;
                 if (!views.TryGetValue(key, out v) || v == null)
                 {
-                    v = CardView.Create(row, m.Def, m.Id, m.Owner, CardViewMode.Battle, 140, 185);
+                    v = CardView.Create(row, m.Def, m.Id, m.Owner, CardViewMode.Battle, BattleLayout.BattleCardW, BattleLayout.BattleCardH);
                     v.Clicked = OnCardClicked;
                     v.HoverEnter = OnCardHover;
                     v.HoverExit = OnCardHoverExit;
@@ -1055,11 +1405,13 @@ namespace MiraesChronicle.View
                 var cell = UIFactory.Image(panel, "Res_" + c, n > 0 ? Palette.Dark(c) : new Color(0.12f, 0.12f, 0.15f), SpriteFactory.Rounded);
                 UIFactory.Place(cell.rectTransform, 8 + i * 39, 54, 36, 62);
                 UIFactory.AddOutline(cell, n > 0 ? Palette.Of(c) : new Color(1, 1, 1, 0.15f), 1.5f);
-                var tex = CardArtProvider.ColorIcon(c);
+                // MC-20261215-10: 残響アイコン（Resources/Graphics/icon_echo_<属性>）。無ければ属性アイコンで代用
+                var echo = GraphicsProvider.Get(CardSkin.EchoIconKey(c));
+                var tex = echo != null ? echo : CardArtProvider.ColorIcon(c);
                 if (tex != null)
                 {
-                    var r = UIFactory.Raw(cell.transform, "Icon", tex, n > 0 ? Palette.Light(c) : new Color(1, 1, 1, 0.3f));
-                    UIFactory.Place(r.rectTransform, 4, 4, 28, 28);
+                    var r = UIFactory.Raw(cell.transform, "Icon", tex, echo != null ? (n > 0 ? Color.white : new Color(1, 1, 1, 0.3f)) : (n > 0 ? Palette.Light(c) : new Color(1, 1, 1, 0.3f)));
+                    UIFactory.Place(r.rectTransform, 2, 2, 32, 32);
                 }
                 var name = UIFactory.Text(cell.transform, "Name", Rules.ColorName(c), 13, n > 0 ? Color.white : Palette.TextDim, TextAnchor.UpperCenter);
                 UIFactory.Place(name.rectTransform, 0, 30, 36, 16);
@@ -1230,6 +1582,10 @@ namespace MiraesChronicle.View
             oppLifeText.text = Mathf.Max(0, op.Life).ToString();
             myLeaderText.text = "山札 " + me.DeckCount + "　墓地 " + me.GraveCount + "\n手札 " + me.Hand.Count;
             oppLeaderText.text = "山札 " + op.DeckCount + "　墓地 " + op.GraveCount + "\n手札 " + op.Hand.Count;
+            if (myDeckText != null) myDeckText.text = me.DeckCount.ToString();
+            if (oppDeckText != null) oppDeckText.text = op.DeckCount.ToString();
+            if (myGraveText != null) myGraveText.text = me.GraveCount.ToString();
+            if (oppGraveText != null) oppGraveText.text = op.GraveCount.ToString();
             if (engine != null && engine.State != null)
             {
                 var s = engine.State;
