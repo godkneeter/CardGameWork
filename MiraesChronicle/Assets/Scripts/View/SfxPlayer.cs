@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using MiraesChronicle.Core;
 using MiraesChronicle.Core.Presentation;
 using UnityEngine;
 
@@ -10,8 +9,8 @@ namespace MiraesChronicle.View
     public sealed class SfxPlayer : MonoBehaviour
     {
         const float FadeSeconds = 0.4f;
-        const int ClimaxLife = 5;
-        const FusionStage ClimaxStage = FusionStage.Singularity;
+        const float BattleFadeSeconds = 0.25f; // アウト・インで計0.5秒
+        float fadeSeconds = FadeSeconds;
         static SfxPlayer instance;
         readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         AudioSource effects, music;
@@ -53,11 +52,10 @@ namespace MiraesChronicle.View
             if (instance != null) instance.requested = "bgm_title";
         }
 
-        public static void Battle(BoardMirror state)
+        public static void Battle(BoardMirror state, MiraesChronicle.Core.CardColor? fieldColor)
         {
             if (instance == null || state.IsOver) return;
-            bool climax = state.Stage >= ClimaxStage || state.P[0].Life <= ClimaxLife || state.P[1].Life <= ClimaxLife;
-            instance.requested = climax ? "bgm_battle_climax" : "bgm_battle";
+            instance.requested = BattleMusic.Track(fieldColor, BattleMusic.ShouldPlayTrump(state));
         }
 
         public static void Result(int winner, int human)
@@ -67,10 +65,15 @@ namespace MiraesChronicle.View
             if (winner >= 0) Play(winner == human ? Sfx.Win : Sfx.Lose);
         }
 
+        static bool IsFieldMusic(string key) =>
+            key != null && (key.EndsWith("_normal") || key.EndsWith("_trump"));
+
         void Update()
         {
             effects.volume = SettingsStore.Se / 100f;
-            fade = Mathf.MoveTowards(fade, current == requested ? 1f : 0f, Time.unscaledDeltaTime / FadeSeconds);
+            if (current != requested)
+                fadeSeconds = IsFieldMusic(current) && IsFieldMusic(requested) ? BattleFadeSeconds : FadeSeconds;
+            fade = Mathf.MoveTowards(fade, current == requested ? 1f : 0f, Time.unscaledDeltaTime / fadeSeconds);
             if (current != requested && (fade == 0 || !music.isPlaying))
             {
                 fade = 0;

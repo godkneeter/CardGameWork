@@ -13,6 +13,63 @@ namespace MiraesChronicle.Tests
     {
         static void RunUiFollowupTests()
         {
+            T("舞台属性 同数なら表示順を優先", () =>
+            {
+                var ids = new[] { "fire_imp", "wave_sprite", "squirrel", "clay_gnome",
+                    "blessing", "shadow_familiar", "watchdog" };
+                for (int i = 1; i < ids.Length; i++)
+                    Eq((CardColor?)CardDatabase.Get(ids[i - 1]).Color,
+                        BattleField.MainColor(new[] { ids[i], ids[i - 1] }), ids[i - 1]);
+            });
+            T("舞台属性 複合カードを両方に1枚ずつ加算", () =>
+            {
+                Eq((CardColor?)CardColor.Fire, BattleField.MainColor(new[] { "gale_rider", "wave_sprite" }), "火も加算");
+                var field = BattleField.MainColor(new[] { "gale_rider", "squirrel", "wave_sprite" });
+                Eq((CardColor?)CardColor.Nature, field, "風も加算");
+                Eq("bgm_wind_normal", BattleMusic.Track(field, false), "通常");
+                Eq("bgm_wind_trump", BattleMusic.Track(field, true), "切札");
+            });
+            T("舞台属性 無のみと無が最多のデッキ", () =>
+            {
+                Eq((CardColor?)CardColor.Neutral, BattleField.MainColor(new[] { "watchdog" }), "無のみ");
+                Eq((CardColor?)CardColor.Neutral,
+                    BattleField.MainColor(new[] { "watchdog", "fire_imp", "watchdog" }), "同名も枚数で集計");
+            });
+
+            T("BGM 終盤判定と未設定", () =>
+            {
+                var state = new BoardMirror(40, 40);
+                state.P[0].Life = state.P[1].Life = 6;
+                state.FusionGauge = (int)FusionStage.Fusion;
+                Check(!BattleMusic.ShouldPlayTrump(state), "双方6");
+                foreach (var player in state.P)
+                {
+                    player.Life = 5;
+                    Check(BattleMusic.ShouldPlayTrump(state), "片方5");
+                    player.Life = 6;
+                }
+                state.FusionGauge = (int)FusionStage.Singularity;
+                Check(BattleMusic.ShouldPlayTrump(state), "特異点");
+                Eq("bgm_battle", BattleMusic.Track(null, false), "未設定");
+                Eq("bgm_battle", BattleMusic.Track(null, true), "未設定の終盤");
+            });
+
+            foreach (var (color, key) in new[] {
+                (CardColor.Fire, "fire"), (CardColor.Water, "water"), (CardColor.Nature, "wind"),
+                (CardColor.Earth, "earth"), (CardColor.Light, "light"), (CardColor.Dark, "dark"),
+                (CardColor.Neutral, "none") })
+            foreach (bool trump in new[] { false, true })
+            {
+                string name = "bgm_" + key + (trump ? "_trump" : "_normal");
+                T(name, () =>
+                {
+                    Eq(name, BattleMusic.Track(color, trump), "属性別BGM");
+                    string audio = System.IO.Path.Combine(ProjectRoot, "MiraesChronicle", "Assets", "Resources", "Audio");
+                    Check(System.IO.File.Exists(System.IO.Path.Combine(audio, name + ".ogg")), name + ".ogg");
+                    Eq(1, System.IO.Directory.GetFiles(audio, name + ".*").Count(f => !f.EndsWith(".meta")), "同名音源");
+                });
+            }
+
             // ---------------------------------------------------------------- 1. マリガンの候補 API
             T("UF-01 mulligan: engine candidate API bounds the UI, one redraw only", () =>
             {
