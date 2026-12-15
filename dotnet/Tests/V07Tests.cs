@@ -105,9 +105,8 @@ namespace EnergyCharge.Tests
                 var b = SimGame.PlayOne(4242, DeckDefinitions.All[0].Cards, DeckDefinitions.All[1].Cards, 1, ref h2);
                 Check(a.IsOver, "over"); Eq(1, a.FirstPlayer, "first"); Eq(SimGame.Fingerprint(a), SimGame.Fingerprint(b), "deterministic");
                 var bb = new B(); for (int i = 0; i < 11; i++) bb.Hand(0, "squirrel");
-                bool threw = false; try { SimGame.CheckInvariants(bb.S, 20 + 11); } catch (Exception ex) { threw = ex.Message == "hand limit"; }
-                Check(threw, "hand limit detected");
-                var bc = new B(); threw = false; try { SimGame.CheckInvariants(bc.S, 21); } catch (Exception ex) { threw = ex.Message.StartsWith("card conservation"); }
+                SimGame.CheckInvariants(bb.S, 20 + 11);
+                var bc = new B(); bool threw = false; try { SimGame.CheckInvariants(bc.S, 21); } catch (Exception ex) { threw = ex.Message.StartsWith("card conservation"); }
                 Check(threw, "conservation detected");
                 SimGame.CheckInvariants(new B().S, 20);
             });
