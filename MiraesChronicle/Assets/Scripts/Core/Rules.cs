@@ -274,15 +274,15 @@ namespace MiraesChronicle.Core
             }
         }
 
-        /// <summary>境界融合の段階効果（エンジンの実装どおりの説明。表示用）。</summary>
+        /// <summary>境界融合の段階効果（表示用の正式文言。MC-20261215-07A 裁定1）。</summary>
         public static string StageEffectText(FusionStage s)
         {
             switch (s)
             {
-                case FusionStage.Contact: return "複数勢力カードのコスト−1（各ターン1回）";
-                case FusionStage.Crossing: return "ターン開始時、提示2枚から融合カードを1枚選ぶ";
-                case FusionStage.Fusion: return "複数勢力・融合ユニットに+1/+1";
-                case FusionStage.Singularity: return "到達2ラウンド後から、ターン開始時に自軍ユニット攻撃力+1";
+                case FusionStage.Contact: return "複数勢力カード：各ターン最初の1枚はコスト−1／勢力条件を1つ代用（各ターン1回）";
+                case FusionStage.Crossing: return "ターン開始時：融合カード2枚から1枚を手札に";
+                case FusionStage.Fusion: return "複数勢力・融合カードのユニット：+1/+1";
+                case FusionStage.Singularity: return "到達2ラウンド後：ターン開始時、手番側の全ユニット攻撃力+1（そのターン中）";
                 default: return "";
             }
         }
@@ -290,42 +290,27 @@ namespace MiraesChronicle.Core
         /// <summary>境界融合の段階一覧（低い順）。</summary>
         public static readonly IReadOnlyList<FusionStage> StageOrder = Array.AsReadOnly(new[] { FusionStage.Contact, FusionStage.Crossing, FusionStage.Fusion, FusionStage.Singularity });
 
-        /// <summary>反応の分類（表示用アイコンの文字。最初の効果ステップの種類から決める）。</summary>
+        /// <summary>
+        /// 反応の分類（表示用アイコンの文字）。MC-20261215-07A: 分類は反応の主な目的として反応定義のデータ
+        /// （ReactionDefinition.Category）に持たせ、ここでは表示の文字に置き換えるだけにする（判定はしない）。
+        /// </summary>
         public static string ReactionCategory(ReactionDefinition r)
         {
-            if (r == null || r.Steps.Count == 0) return "他";
-            foreach (var st in r.Steps)
-            {
-                if (st.Independent) continue;
-                return StepCategory(st.Kind);
-            }
-            return StepCategory(r.Steps[0].Kind);
+            if (r == null) return "他";
+            return ReactionCategoryIcon(r.Category);
         }
 
-        static string StepCategory(ReactionStepKind k)
+        /// <summary>分類の表示文字（攻・守・強・妨・補）。</summary>
+        public static string ReactionCategoryIcon(ReactionCategoryKind k)
         {
             switch (k)
             {
-                case ReactionStepKind.Damage:
-                case ReactionStepKind.DamageAllEnemy:
-                case ReactionStepKind.AttackPlayerBonus:
-                case ReactionStepKind.SelfDamage:
-                    return "攻";
-                case ReactionStepKind.GrantProtection:
-                case ReactionStepKind.GrantEvasion:
-                case ReactionStepKind.GrantStealth:
-                case ReactionStepKind.GrantReduction:
-                case ReactionStepKind.HealUnit:
-                    return "守";
-                case ReactionStepKind.Buff:
-                case ReactionStepKind.ExtraAction:
-                    return "強";
-                case ReactionStepKind.Debuff:
-                case ReactionStepKind.Delay:
-                case ReactionStepKind.RevealHand:
-                    return "妨";
-                default:
-                    return "補";
+                case ReactionCategoryKind.Attack: return "攻";
+                case ReactionCategoryKind.Defense: return "守";
+                case ReactionCategoryKind.Enhance: return "強";
+                case ReactionCategoryKind.Disrupt: return "妨";
+                case ReactionCategoryKind.Supply: return "補";
+                default: return "他";
             }
         }
 
@@ -401,6 +386,7 @@ namespace MiraesChronicle.Core
                     else if (e.Trigger == Trigger.OnReactionResolved) sb.Append("反応解決時：");
                     else if (e.Trigger == Trigger.OnDeathWatch) sb.Append("死亡監視：");
                 }
+                sb.Append(ConditionPhrase(e));
                 if (e.ResonanceConsume > 0)
                     sb.Append(e.ConsumeOptional ? "残響" + e.ResonanceConsume + "個を消費してもよい。そうした場合、" : "残響" + e.ResonanceConsume + "個を消費する。");
                 sb.Append(Effect(e));
@@ -412,6 +398,32 @@ namespace MiraesChronicle.Core
             if (d.IsFusionCard) sb.Append("（交錯専用）");
             if (d.IsToken) { if (sb.Length > 0) sb.Append("\n"); sb.Append("（トークン）"); }
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// 効果の成立条件を文頭に置く句（MC-20261215-07A）。条件なしは空文字。
+        /// 例：森の鹿王「自軍ユニットが4体以上いる場合、自軍ユニット最大2体を追加行動させる」。
+        /// </summary>
+        public static string ConditionPhrase(EffectSpec e)
+        {
+            switch (e.Condition)
+            {
+                case EffectCondition.FriendlyUnitsAtLeast: return "自軍ユニットが" + e.ConditionAmount + "体以上いる場合、";
+                case EffectCondition.IfPreviousDiscarded: return "そうした場合、";
+                default: return "";
+            }
+        }
+
+        /// <summary>
+        /// 効果の対象の句（MC-20261215-07A）。対象なし（TargetRule.None：エンジンは発生源のユニットに適用する）は「このユニット」、
+        /// 「最大 N 体まで」の対象は「自軍ユニット最大N体」（N は EffectSpec.Amount2。エンジンの対象数の上限と同じ値）。
+        /// </summary>
+        static string Subject(EffectSpec e)
+        {
+            if (e.Target == TargetRule.None) return "このユニット";
+            if (e.Target == TargetRule.FriendlyUnitsUpTo || e.Target == TargetRule.EnemyUnitsUpTo)
+                return TargetPhrase(e.Target) + "最大" + e.Amount2 + "体";
+            return TargetPhrase(e.Target);
         }
 
         static string TargetPhrase(TargetRule t)
@@ -447,13 +459,17 @@ namespace MiraesChronicle.Core
         {
             switch (e.Kind)
             {
-                case EffectKind.Damage: return TargetPhrase(e.Target) + "に" + e.Amount + "ダメージ";
+                case EffectKind.Damage: return Subject(e) + "に" + e.Amount + "ダメージ";
                 case EffectKind.Heal: return "自分のライフを" + e.Amount + "回復";
                 case EffectKind.Draw: return e.Amount + "枚ドロー";
                 case EffectKind.Boost: return "山札の上から" + e.Amount + "枚をタップ状態でエネルギーに置く";
-                case EffectKind.DestroyAtkLE: return "攻撃力" + e.Amount + "以下の" + TargetPhrase(e.Target) + "を破壊";
-                case EffectKind.Bounce: return TargetPhrase(e.Target) + "を持ち主の手札に戻す";
-                case EffectKind.Buff: return TargetPhrase(e.Target) + "に+" + e.Amount + "/+" + e.Amount2;
+                case EffectKind.DestroyAtkLE: return "攻撃力" + e.Amount + "以下の" + Subject(e) + "を破壊";
+                case EffectKind.Bounce: return Subject(e) + "を持ち主の手札に戻す";
+                case EffectKind.Buff:
+                    // 対象なし（発生源のユニット自身）は「このユニットは（永続）+X/+Yを得る」（仮面の巨像の正式文）
+                    if (e.Target == TargetRule.None)
+                        return "このユニットは" + (e.Duration == DurationKind.Permanent ? "永続" : "") + "+" + e.Amount + "/+" + e.Amount2 + "を得る";
+                    return Subject(e) + "に+" + e.Amount + "/+" + e.Amount2;
                 case EffectKind.Summon:
                     {
                         var tok = CardDatabase.Get(e.TokenId);
@@ -466,13 +482,13 @@ namespace MiraesChronicle.Core
                     ? "相手は手札を" + e.Amount + "枚選んで捨てる"
                     : "相手の手札をランダムに" + e.Amount + "枚捨てさせる";
                 case EffectKind.GenerateResonance: return "残響を" + e.Amount + "個生成する";
-                case EffectKind.DestroyUnit: return TargetPhrase(e.Target) + "を破壊する";
+                case EffectKind.DestroyUnit: return Subject(e) + "を破壊する";
                 case EffectKind.SelfDamage: return "自分は" + e.Amount + "ダメージを受ける";
                 case EffectKind.DiscardSelf: return "手札を" + e.Amount + "枚捨てる";
                 case EffectKind.PutHandToDeckBottom: return "手札" + e.Amount + "枚を山札の下に置く";
-                case EffectKind.ExtraAction: return TargetPhrase(e.Target) + "を追加行動させる";
-                case EffectKind.GrantKeyword: return TargetPhrase(e.Target) + "に" + Rules.KeywordNames(e.GrantedKeyword) + "を与える";
-                case EffectKind.DelayUnit: return TargetPhrase(e.Target) + "に遅延を与える";
+                case EffectKind.ExtraAction: return Subject(e) + "を追加行動させる";
+                case EffectKind.GrantKeyword: return Subject(e) + "に" + Rules.KeywordNames(e.GrantedKeyword) + "を与える";
+                case EffectKind.DelayUnit: return Subject(e) + "に遅延を与える";
                 case EffectKind.RevealHand: return "相手の手札" + e.Amount + "枚を公開する";
                 case EffectKind.ReviveToHand: return "自分の墓地のユニット1体を手札に戻す";
                 default: return e.Kind.ToString();

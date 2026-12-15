@@ -26,6 +26,19 @@ namespace MiraesChronicle.Core
         ReviveToHand,    // スロット対象（墓地のユニット）を手札に戻し、このターンコストを Amount 少なくする
     }
 
+    /// <summary>
+    /// 反応の分類（反応の主な目的。MC-20261215-07A 裁定2）。表示のアイコン（攻・守・強・妨・補）は Rules.ReactionCategory が文字に置き換える。
+    /// 数値は保存データに使わないが、並びは変えない。
+    /// </summary>
+    public enum ReactionCategoryKind
+    {
+        Attack,   // 攻
+        Defense,  // 守
+        Enhance,  // 強
+        Disrupt,  // 妨
+        Supply,   // 補
+    }
+
     /// <summary>反応の対象スロット定義。</summary>
     public sealed class ReactionSlot
     {
@@ -80,6 +93,8 @@ namespace MiraesChronicle.Core
         public string Name;
         public CardColor A;
         public CardColor B;
+        /// <summary>分類（反応の主な目的。MC-20261215-07A でデータ化）。</summary>
+        public ReactionCategoryKind Category;
         public List<ReactionSlot> Slots = new List<ReactionSlot>();
         public List<ReactionStep> Steps = new List<ReactionStep>();
         /// <summary>宣言に相手ユニット 1 体以上を要する全体効果か（霧爆）。</summary>
@@ -93,7 +108,7 @@ namespace MiraesChronicle.Core
         }
     }
 
-    /// <summary>属性反応 21 種（単独発動＝残響 2 個、カード連動＝カード属性 1 つ＋残響 1 個。効果は同一）。</summary>
+    /// <summary>属性反応 21 種（分類の内訳: 攻4・守6・強7・妨2・補2。単独発動＝残響 2 個、カード連動＝カード属性 1 つ＋残響 1 個。効果は同一）。</summary>
     public static class Reactions
     {
         static readonly List<ReactionDefinition> all = Build();
@@ -122,9 +137,9 @@ namespace MiraesChronicle.Core
             return byPair.TryGetValue(PairKey(a, b), out r) ? r : null;
         }
 
-        static ReactionDefinition R(string id, string name, CardColor a, CardColor b)
+        static ReactionDefinition R(string id, string name, CardColor a, CardColor b, ReactionCategoryKind category)
         {
-            return new ReactionDefinition { Id = id, Name = name, A = a, B = b };
+            return new ReactionDefinition { Id = id, Name = name, A = a, B = b, Category = category };
         }
 
         static List<ReactionDefinition> Build()
@@ -134,38 +149,38 @@ namespace MiraesChronicle.Core
             var E = CardColor.Earth; var L = CardColor.Light; var D = CardColor.Dark;
 
             // 同属性
-            var r = R("fire_fire", "炎上連撃", F, F);
+            var r = R("fire_fire", "炎上連撃", F, F, ReactionCategoryKind.Enhance);
             r.Slots.Add(new ReactionSlot(TargetRule.FriendlyUnit, true));
             r.Steps.Add(new ReactionStep(ReactionStepKind.Buff, 4, 0, 0));
             r.Steps.Add(new ReactionStep(ReactionStepKind.AttackPlayerBonus, 1, 0, 0));
             list.Add(r);
 
-            r = R("water_water", "清流循環", W, W);
+            r = R("water_water", "清流循環", W, W, ReactionCategoryKind.Supply);
             r.RequiresHand = true;
             r.Steps.Add(new ReactionStep(ReactionStepKind.DiscardSelf, 1));
             r.Steps.Add(new ReactionStep(ReactionStepKind.Draw, 2, 0, -1, false, true));
             list.Add(r);
 
-            r = R("wind_wind", "疾風連舞", N, N);
+            r = R("wind_wind", "疾風連舞", N, N, ReactionCategoryKind.Enhance);
             r.Slots.Add(new ReactionSlot(TargetRule.FriendlyUnit, true));
             r.Steps.Add(new ReactionStep(ReactionStepKind.Buff, 2, 0, 0));
             r.Steps.Add(new ReactionStep(ReactionStepKind.ExtraAction, 0, 0, 0));
             list.Add(r);
 
-            r = R("earth_earth", "大地の守護", E, E);
+            r = R("earth_earth", "大地の守護", E, E, ReactionCategoryKind.Defense);  // MC-20261215-07A 裁定2で変更（強→守）
             r.Slots.Add(new ReactionSlot(TargetRule.FriendlyUnit, true));
             r.Steps.Add(new ReactionStep(ReactionStepKind.Buff, 1, 3, 0));
             r.Steps.Add(new ReactionStep(ReactionStepKind.GrantReduction, 1, 0, 0));
             list.Add(r);
 
-            r = R("light_light", "結束の光", L, L);
+            r = R("light_light", "結束の光", L, L, ReactionCategoryKind.Enhance);
             r.Slots.Add(new ReactionSlot(TargetRule.FriendlyUnitsUpTo, true, 2));
             r.Slots.Add(new ReactionSlot(TargetRule.FriendlyUnit, false));
             r.Steps.Add(new ReactionStep(ReactionStepKind.Buff, 1, 1, 0));
             r.Steps.Add(new ReactionStep(ReactionStepKind.Buff, 0, 1, 1));
             list.Add(r);
 
-            r = R("dark_dark", "影の代償", D, D);
+            r = R("dark_dark", "影の代償", D, D, ReactionCategoryKind.Attack);  // MC-20261215-07A 裁定2で変更（妨→攻）
             r.Slots.Add(new ReactionSlot(TargetRule.EnemyUnit, true));
             r.Steps.Add(new ReactionStep(ReactionStepKind.Debuff, 2, 2, 0));
             r.Steps.Add(new ReactionStep(ReactionStepKind.SelfDamage, 1));
@@ -173,61 +188,61 @@ namespace MiraesChronicle.Core
             list.Add(r);
 
             // 異属性
-            r = R("fire_water", "霧爆", F, W);
+            r = R("fire_water", "霧爆", F, W, ReactionCategoryKind.Attack);
             r.RequiresEnemyUnit = true;
             r.Slots.Add(new ReactionSlot(TargetRule.FriendlyUnit, false, 1, true));
             r.Steps.Add(new ReactionStep(ReactionStepKind.DamageAllEnemy, 1));
             r.Steps.Add(new ReactionStep(ReactionStepKind.HealUnit, 2, 0, 0, false, false, true));
             list.Add(r);
 
-            r = R("fire_wind", "烈風連撃", F, N);
+            r = R("fire_wind", "烈風連撃", F, N, ReactionCategoryKind.Enhance);
             r.Slots.Add(new ReactionSlot(TargetRule.FriendlyUnit, true));
             r.Steps.Add(new ReactionStep(ReactionStepKind.Buff, 1, 0, 0));
             r.Steps.Add(new ReactionStep(ReactionStepKind.ExtraAction, 0, 0, 0));
             list.Add(r);
 
-            r = R("fire_earth", "溶岩要塞", F, E);
+            r = R("fire_earth", "溶岩要塞", F, E, ReactionCategoryKind.Enhance);  // 攻撃力+2が主効果のため「強」のまま（裁定2）
             r.Slots.Add(new ReactionSlot(TargetRule.FriendlyUnit, true));
             r.Steps.Add(new ReactionStep(ReactionStepKind.Buff, 2, 1, 0));
             r.Steps.Add(new ReactionStep(ReactionStepKind.GrantReduction, 1, 0, 0));
             list.Add(r);
 
-            r = R("fire_light", "炎光の顕現", F, L);
+            r = R("fire_light", "炎光の顕現", F, L, ReactionCategoryKind.Attack);
             r.Slots.Add(new ReactionSlot(TargetRule.EnemyUnit, true));
             r.Slots.Add(new ReactionSlot(TargetRule.FriendlyUnit, false));
             r.Steps.Add(new ReactionStep(ReactionStepKind.Damage, 2, 0, 0));
             r.Steps.Add(new ReactionStep(ReactionStepKind.Buff, 1, 1, 1));
             list.Add(r);
 
-            r = R("fire_dark", "焦土の変換", F, D);
+            r = R("fire_dark", "焦土の変換", F, D, ReactionCategoryKind.Attack);
             r.Slots.Add(new ReactionSlot(TargetRule.EnemyUnit, true));
             r.Steps.Add(new ReactionStep(ReactionStepKind.Damage, 3, 0, 0));
             r.Steps.Add(new ReactionStep(ReactionStepKind.SelfDamage, 2));
             r.Steps.Add(new ReactionStep(ReactionStepKind.DeathWatchDraw, 0, 0, 0));
             list.Add(r);
 
-            r = R("water_wind", "清風の巡り", W, N);
+            r = R("water_wind", "清風の巡り", W, N, ReactionCategoryKind.Enhance);
             r.Slots.Add(new ReactionSlot(TargetRule.FriendlyUnit, true));
             r.Steps.Add(new ReactionStep(ReactionStepKind.ExtraAction, 0, 0, 0));
             r.Steps.Add(new ReactionStep(ReactionStepKind.PutHandToDeckBottom, 1));
             r.Steps.Add(new ReactionStep(ReactionStepKind.Draw, 1, 0, -1, false, true));
             list.Add(r);
 
-            r = R("water_earth", "深淵の壁", W, E);
+            r = R("water_earth", "深淵の壁", W, E, ReactionCategoryKind.Defense);  // MC-20261215-07A 裁定2で変更（強→守）
             r.Slots.Add(new ReactionSlot(TargetRule.FriendlyUnit, true));
             r.Steps.Add(new ReactionStep(ReactionStepKind.Buff, 0, 3, 0));
             r.Steps.Add(new ReactionStep(ReactionStepKind.DiscardSelf, 1));
             r.Steps.Add(new ReactionStep(ReactionStepKind.Draw, 1, 0, -1, false, true));
             list.Add(r);
 
-            r = R("water_light", "光水の顕現", W, L);
+            r = R("water_light", "光水の顕現", W, L, ReactionCategoryKind.Defense);
             r.Slots.Add(new ReactionSlot(TargetRule.FriendlyUnitsUpTo, true, 2, true));
             r.Slots.Add(new ReactionSlot(TargetRule.FriendlyUnit, false, 1, false, 0));
             r.Steps.Add(new ReactionStep(ReactionStepKind.HealUnit, 2, 0, 0));
             r.Steps.Add(new ReactionStep(ReactionStepKind.GrantProtection, 0, 0, 1));
             list.Add(r);
 
-            r = R("water_dark", "忘却の霧", W, D);
+            r = R("water_dark", "忘却の霧", W, D, ReactionCategoryKind.Disrupt);
             r.Slots.Add(new ReactionSlot(TargetRule.EnemyUnit, true));
             r.Slots.Add(new ReactionSlot(TargetRule.FriendlyUnit, false));
             r.Steps.Add(new ReactionStep(ReactionStepKind.Delay, 0, 0, 0));
@@ -235,7 +250,7 @@ namespace MiraesChronicle.Core
             r.Steps.Add(new ReactionStep(ReactionStepKind.Buff, 0, 1, 1));
             list.Add(r);
 
-            r = R("wind_earth", "砂塵の陣", N, E);
+            r = R("wind_earth", "砂塵の陣", N, E, ReactionCategoryKind.Defense);
             r.Slots.Add(new ReactionSlot(TargetRule.FriendlyUnit, true));
             r.Slots.Add(new ReactionSlot(TargetRule.FriendlyUnitsUpTo, false, 2));
             r.Steps.Add(new ReactionStep(ReactionStepKind.GrantEvasion, 0, 0, 0));
@@ -243,34 +258,34 @@ namespace MiraesChronicle.Core
             r.Steps.Add(new ReactionStep(ReactionStepKind.Buff, 0, 1, 1));
             list.Add(r);
 
-            r = R("wind_light", "光翼の顕現", N, L);
+            r = R("wind_light", "光翼の顕現", N, L, ReactionCategoryKind.Enhance);
             r.Slots.Add(new ReactionSlot(TargetRule.FriendlyUnitsUpTo, true, 2));
             r.Slots.Add(new ReactionSlot(TargetRule.FriendlyUnit, false, 1, false, 0));
             r.Steps.Add(new ReactionStep(ReactionStepKind.Buff, 1, 0, 0));
             r.Steps.Add(new ReactionStep(ReactionStepKind.ExtraAction, 0, 0, 1));
             list.Add(r);
 
-            r = R("wind_dark", "影渡り", N, D);
+            r = R("wind_dark", "影渡り", N, D, ReactionCategoryKind.Defense);
             r.Slots.Add(new ReactionSlot(TargetRule.FriendlyUnit, true));
             r.Slots.Add(new ReactionSlot(TargetRule.EnemyUnit, false));
             r.Steps.Add(new ReactionStep(ReactionStepKind.GrantStealth, 0, 0, 0));
             r.Steps.Add(new ReactionStep(ReactionStepKind.Debuff, 1, 1, 1));
             list.Add(r);
 
-            r = R("earth_light", "顕光の壁", E, L);
+            r = R("earth_light", "顕光の壁", E, L, ReactionCategoryKind.Defense);  // MC-20261215-07A 裁定2で変更（強→守）
             r.Slots.Add(new ReactionSlot(TargetRule.FriendlyUnitsUpTo, true, 4));
             r.Slots.Add(new ReactionSlot(TargetRule.FriendlyUnit, false, 1, false, 0));
             r.Steps.Add(new ReactionStep(ReactionStepKind.Buff, 0, 1, 0));
             r.Steps.Add(new ReactionStep(ReactionStepKind.GrantProtection, 0, 0, 1));
             list.Add(r);
 
-            r = R("earth_dark", "記憶の継承", E, D);
+            r = R("earth_dark", "記憶の継承", E, D, ReactionCategoryKind.Supply);
             r.Slots.Add(new ReactionSlot(TargetRule.GraveyardUnit, true));
             r.Steps.Add(new ReactionStep(ReactionStepKind.ReviveToHand, 1, 0, 0));
             r.Steps.Add(new ReactionStep(ReactionStepKind.SelfDamage, 1));
             list.Add(r);
 
-            r = R("light_dark", "黄昏の対照", L, D);
+            r = R("light_dark", "黄昏の対照", L, D, ReactionCategoryKind.Disrupt);
             r.Slots.Add(new ReactionSlot(TargetRule.EnemyUnit, true));
             r.Slots.Add(new ReactionSlot(TargetRule.FriendlyUnit, false));
             r.Steps.Add(new ReactionStep(ReactionStepKind.RevealHand, 1, 0, -1, true));

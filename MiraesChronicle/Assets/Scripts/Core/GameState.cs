@@ -488,6 +488,14 @@ namespace MiraesChronicle.Core
         /// </summary>
         public bool DiscardChosen;
 
+        // MC-20261215-07A で追加
+        /// <summary>
+        /// 2 回目の捨てる札（カード ID。0 = 未指定）。カード連動反応とカードの両方に「自分が選ぶ捨てる札」があるとき、
+        /// 連動反応（先に解決する）が DiscardId を、カードの効果（後に解決する）がこの札を捨てる／山札の下に置く。
+        /// 0 または解決時に手札に無い場合は従来どおり（DiscardId、無ければエンジンの既定＝コスト最小）。CPU は指定しない。
+        /// </summary>
+        public int DiscardId2;
+
         public static GameAction Charge(int p, int cardId) { return new GameAction { Type = ActionType.Charge, Player = p, CardId = cardId, Target = Target.None, ColorChoice = -1, ReactionA = -1, ReactionB = -1, LinkedA = -1, LinkedB = -1, ConsumeColor = -1 }; }
         public static GameAction Play(int p, int cardId, Target t) { return new GameAction { Type = ActionType.Play, Player = p, CardId = cardId, Target = t, ColorChoice = -1, ReactionA = -1, ReactionB = -1, LinkedA = -1, LinkedB = -1, ConsumeColor = -1 }; }
         public static GameAction Attack(int p, int attackerId, Target t) { return new GameAction { Type = ActionType.Attack, Player = p, CardId = attackerId, Target = t, ColorChoice = -1, ReactionA = -1, ReactionB = -1, LinkedA = -1, LinkedB = -1, ConsumeColor = -1 }; }

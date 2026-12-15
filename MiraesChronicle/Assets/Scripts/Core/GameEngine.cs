@@ -613,7 +613,10 @@ namespace MiraesChronicle.Core
                                 la.LinkedTargets = filled.Length > 0 ? filled[0] : new List<Target>();
                                 if (filled.Length > 1) la.Targets2 = filled[1];
                                 list.Add(la);
-                                if (cardDiscard || HasOwnDiscardChoice(r)) AddOwnDiscardVariants(list, la, player, c.Id);
+                                bool reactDiscard = HasOwnDiscardChoice(r);
+                                // MC-20261215-07A: 連動反応とカードの両方に自分が選ぶ捨てる札があれば、2 回分の組（DiscardId・DiscardId2）を足す
+                                if (cardDiscard && reactDiscard) AddOwnDiscardPairVariants(list, la, player, c.Id);
+                                else if (cardDiscard || reactDiscard) AddOwnDiscardVariants(list, la, player, c.Id);
                             }
                         }
                     }
@@ -717,6 +720,33 @@ namespace MiraesChronicle.Core
             }
         }
 
+        /// <summary>
+        /// MC-20261215-07A: 捨てる札の選択が 2 回ある行動（連動反応とカードの両方に自分が選ぶ捨てる札がある）の選択肢。
+        /// 1 回目（DiscardId：先に解決する連動反応）と 2 回目（DiscardId2：カードの効果）の組を、元の行動の直後に足す。
+        /// 候補は解決時に手札にあるカード（使用するカード自身を除く）で、2 回目は 1 回目と別の札。
+        /// 2 回目の候補が無い（使用するカード以外の手札が 1 枚）ときは 1 回目だけの選択肢を足す（2 回目はエンジンの既定）。
+        /// </summary>
+        void AddOwnDiscardPairVariants(List<GameAction> list, GameAction a, int player, int excludeId)
+        {
+            var hand = State.Players[player].Hand;
+            int others = 0;
+            foreach (var c in hand) if (c.Id != excludeId) others++;
+            if (others < 2) { AddOwnDiscardVariants(list, a, player, excludeId); return; }
+            foreach (var c1 in hand)
+            {
+                if (c1.Id == excludeId) continue;
+                foreach (var c2 in hand)
+                {
+                    if (c2.Id == excludeId || c2.Id == c1.Id) continue;
+                    var v = a;
+                    v.DiscardId = c1.Id;
+                    v.DiscardId2 = c2.Id;
+                    v.DiscardChosen = true;
+                    list.Add(v);
+                }
+            }
+        }
+
         /// <summary>生成属性として選択できる属性（無以外）。</summary>
         static List<CardColor> GenColorChoices(CardDefinition def)
         {
@@ -811,7 +841,8 @@ namespace MiraesChronicle.Core
                 + " t2=" + a.Target2 + " col=" + a.ColorChoice + " ra=" + a.ReactionA + " rb=" + a.ReactionB
                 + " la=" + a.LinkedA + " lb=" + a.LinkedB + " dis=" + a.DiscardId + " con=" + (a.ConsumeResonance ? 1 : 0)
                 + " ts=" + TargetsText(a.Targets) + " ts2=" + TargetsText(a.Targets2) + " lts=" + TargetsText(a.LinkedTargets)
-                + " er=" + IntsText(a.EraseColors) + " mul=" + IntsText(a.MulliganIds) + " draft=" + (a.DraftDefId ?? "") + " ti=" + a.TriggerIndex);
+                + " er=" + IntsText(a.EraseColors) + " mul=" + IntsText(a.MulliganIds) + " draft=" + (a.DraftDefId ?? "") + " ti=" + a.TriggerIndex
+                + (a.DiscardId2 > 0 ? " dis2=" + a.DiscardId2 : "")); // MC-20261215-07A: 指定時だけ足す（従来の記録は変えない）
         }
 
         static string TargetsText(List<Target> ts)
@@ -1527,6 +1558,12 @@ namespace MiraesChronicle.Core
         {
             var me = State.Players[w.Owner];
             if (me.Hand.Count == 0) return null;
+            // MC-20261215-07A: 2 回目の捨てる札（連動反応の後に解決するカードの効果）。手札に無ければ従来どおり
+            if (w.Action.DiscardId2 > 0)
+            {
+                var c2 = FindIn(me.Hand, w.Action.DiscardId2);
+                if (c2 != null) return c2;
+            }
             if (w.Action.DiscardId > 0)
             {
                 var c = FindIn(me.Hand, w.Action.DiscardId);
