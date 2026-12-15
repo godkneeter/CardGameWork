@@ -86,6 +86,9 @@ namespace EnergyCharge.View
         Coroutine toastRoutine;
         readonly List<string> logLines = new List<string>();
         readonly Dictionary<string, CardView> views = new Dictionary<string, CardView>();
+        // 盤面の同名スタック表示（View だけの圧縮。エンジンの個体は別々のまま）：個体 ID → 代表 ID、代表 ID → 構成個体（並び順）
+        readonly Dictionary<int, int> stackRep = new Dictionary<int, int>();
+        readonly Dictionary<int, List<int>> stackMembers = new Dictionary<int, List<int>>();
         EscMenu escMenu;
         int hoveredId;
 
@@ -736,7 +739,50 @@ namespace EnergyCharge.View
         CardView Find(int id, string zone)
         {
             CardView v;
-            return views.TryGetValue(zone + id, out v) ? v : null;
+            if (views.TryGetValue(zone + id, out v)) return v;
+            // スタックに圧縮された個体は、そのスタックを表すビューで演出する
+            int r;
+            if (zone == "battle" && stackRep.TryGetValue(id, out r) && views.TryGetValue(zone + r, out v)) return v;
+            return null;
+        }
+
+        /// <summary>スタックを構成する個体 ID（並び順）。スタックでなければその個体だけ。</summary>
+        List<int> StackOf(int repId)
+        {
+            List<int> list;
+            return stackMembers.TryGetValue(repId, out list) ? list : new List<int> { repId };
+        }
+
+        /// <summary>
+        /// スタックをクリックしたときに操作する 1 体を選ぶ。合否はエンジンの列挙（ISM の強調・攻撃可否）に従い、UI では判定し直さない。
+        /// 末尾の個体から選ぶ（行動した個体が別スタックに分かれても、元のスタックのビューが残るように）。
+        /// </summary>
+        int PickStackMember(CardView v)
+        {
+            var members = StackOf(v.InstanceId);
+            if (members.Count <= 1) return v.InstanceId;
+            var st = ism.State;
+            if (st == UiState.ReactTarget)
+            {
+                for (int i = members.Count - 1; i >= 0; i--) { var t = Target.ToUnit(members[i], v.Owner); if (ism.IsHighlighted(t) && !ism.IsReactPicked(t)) return members[i]; }
+                for (int i = members.Count - 1; i >= 0; i--) if (ism.IsReactPicked(Target.ToUnit(members[i], v.Owner))) return members[i];
+            }
+            else if (st == UiState.Targeting || st == UiState.AttackSelect)
+            {
+                if (st == UiState.AttackSelect && members.Contains(ism.SelectedAttacker))
+                {
+                    // 攻撃者を選んだスタック自身をもう一度押した（候補でなければ ISM が取り消す）
+                    bool anyTarget = false;
+                    foreach (var id in members) if (ism.IsHighlighted(Target.ToUnit(id, v.Owner))) anyTarget = true;
+                    if (!anyTarget) return ism.SelectedAttacker;
+                }
+                for (int i = members.Count - 1; i >= 0; i--) if (ism.IsHighlighted(Target.ToUnit(members[i], v.Owner))) return members[i];
+            }
+            else if (v.Owner == Human)
+            {
+                for (int i = members.Count - 1; i >= 0; i--) if (engine.CheckAttacker(Human, members[i]) == FailReason.None) return members[i];
+            }
+            return members[members.Count - 1];
         }
 
         void SyncBoard()
@@ -745,8 +791,9 @@ namespace EnergyCharge.View
             var keep = new HashSet<string>();
             SyncZone(mirror.P[Human].Hand, "hand", myHandRow, CardViewMode.Hand, 150, 210, keep);
             SyncZone(mirror.P[Cpu].Hand, "ohand", oppHandRow, CardViewMode.Back, 68, 95, keep);
-            SyncZone(mirror.P[Human].Battle, "battle", myBattleRow, CardViewMode.Battle, 140, 185, keep);
-            SyncZone(mirror.P[Cpu].Battle, "battle", oppBattleRow, CardViewMode.Battle, 140, 185, keep);
+            stackRep.Clear(); stackMembers.Clear();
+            SyncBattleZone(mirror.P[Human].Battle, myBattleRow, keep);
+            SyncBattleZone(mirror.P[Cpu].Battle, oppBattleRow, keep);
 
             // 消えたカードをフェードアウト
             var remove = new List<string>();
@@ -800,6 +847,44 @@ namespace EnergyCharge.View
                     if (ci != null && ci.Zone == Zone.Hand && ci.Owner == Human) v.SetCostState(engine.EffectiveCostFor(Human, ci));
                 }
                 if (mode != CardViewMode.Back) v.SetMarker(GenMarker(m), true);
+            }
+            if (changed) LayoutRebuilder.ForceRebuildLayoutImmediate(row);
+        }
+
+        /// <summary>
+        /// 盤面の同名スタック表示。カード ID が同じで個体状態（実効攻撃力・実効体力・蓄積ダメージ・付与状態・行動済み／召喚酔いの別・
+        /// 生成済みマーカー）がすべて同じユニットが 5 体以上（UnitStacks.MinStack）いるとき、その組を 1 枚に圧縮し「×N」バッジで体数を示す。
+        /// 4 体以下の組は個別表示のまま。状態が 1 つでも違えば別の組。
+        /// スタックは構成個体のうち盤面で最も前の位置に置く。代表の個体は、既にビューを持つ個体を優先する（表示が入れ替わらないように）。
+        /// </summary>
+        void SyncBattleZone(List<MirrorCard> cards, RectTransform row, HashSet<string> keep)
+        {
+            var groups = UnitStacks.Group(cards, GenMarker);
+            bool changed = false;
+            for (int i = 0; i < groups.Count; i++)
+            {
+                var g = groups[i];
+                MirrorCard m = g[0];
+                foreach (var c in g) { CardView ex; if (views.TryGetValue("battle" + c.Id, out ex) && ex != null) { m = c; break; } }
+                var ids = new List<int>();
+                foreach (var c in g) { ids.Add(c.Id); stackRep[c.Id] = m.Id; }
+                stackMembers[m.Id] = ids;
+                string key = "battle" + m.Id;
+                keep.Add(key);
+                CardView v;
+                if (!views.TryGetValue(key, out v) || v == null)
+                {
+                    v = CardView.Create(row, m.Def, m.Id, m.Owner, CardViewMode.Battle, 140, 185);
+                    v.Clicked = OnCardClicked;
+                    v.HoverEnter = OnCardHover;
+                    v.HoverExit = OnCardHoverExit;
+                    views[key] = v;
+                    changed = true;
+                }
+                if (v.transform.GetSiblingIndex() != i) { v.transform.SetSiblingIndex(i); changed = true; }
+                v.SetUnitState(m);
+                v.SetMarker(GenMarker(m), true);
+                v.SetStackCount(g.Count);
             }
             if (changed) LayoutRebuilder.ForceRebuildLayoutImmediate(row);
         }
@@ -1208,15 +1293,24 @@ namespace EnergyCharge.View
                 }
                 else if (kv.Key.StartsWith("battle"))
                 {
-                    var t = Target.ToUnit(v.InstanceId, v.Owner);
-                    if (selecting && ism.IsHighlighted(t))
+                    // スタックは構成個体のどれかが候補なら候補として強調する（操作は 1 体分）
+                    bool cand = false, picked = false, attacker = false, canAttack = false;
+                    foreach (var id in StackOf(v.InstanceId))
+                    {
+                        var t = Target.ToUnit(id, v.Owner);
+                        if (selecting && ism.IsHighlighted(t)) cand = true;
+                        if (st == UiState.ReactTarget && ism.IsReactPicked(t)) picked = true;
+                        if (st == UiState.AttackSelect && ism.SelectedAttacker == id) attacker = true;
+                        if (myTurn && st == UiState.Idle && v.Owner == Human && engine.CheckAttacker(Human, id) == FailReason.None) canAttack = true;
+                    }
+                    if (cand)
                     {
                         hl = true; pulse = true;
-                        c = st == UiState.ReactTarget && ism.IsReactPicked(t) ? Palette.Accent : Palette.Target;
+                        c = picked ? Palette.Accent : Palette.Target;
                     }
-                    else if (st == UiState.AttackSelect && ism.SelectedAttacker == v.InstanceId) { hl = true; c = Palette.Accent; }
+                    else if (attacker) { hl = true; c = Palette.Accent; }
                     else if (selecting) unselectable = true; // 選べない対象は減光（攻撃誘引・隠匿の裁定はエンジンの列挙に従う）
-                    else if (myTurn && st == UiState.Idle && v.Owner == Human && engine.CheckAttacker(Human, v.InstanceId) == FailReason.None) { hl = true; c = Palette.Highlight; }
+                    else if (canAttack) { hl = true; c = Palette.Highlight; }
                 }
                 v.SetGlow(hl, c, pulse);
                 v.SetUnselectable(unselectable);
@@ -1499,7 +1593,7 @@ namespace EnergyCharge.View
             }
             else if (views.ContainsKey("battle" + v.InstanceId))
             {
-                Submit(ism.ClickUnit(v.InstanceId, v.Owner));
+                Submit(ism.ClickUnit(PickStackMember(v), v.Owner)); // スタックは 1 体分として操作する
             }
             else if (views.ContainsKey("ohand" + v.InstanceId))
             {
@@ -1577,6 +1671,52 @@ namespace EnergyCharge.View
                 else if (escMenu != null) escMenu.Toggle();
             }
             if (Input.GetMouseButtonDown(1)) CancelSelection();
+        }
+    }
+
+    /// <summary>
+    /// 盤面の同名スタック表示の組分け（View 専用。エンジンの個体管理には関与しない）。
+    /// カード ID と個体状態がすべて同じユニットを、盤面の並び順を保って 1 組にまとめる。
+    /// </summary>
+    public static class UnitStacks
+    {
+        /// <summary>同じスタックにまとめてよいかを決める鍵。ここに無い状態の違いがあると見た目が同じでも別スタックになる。</summary>
+        public static string Key(MirrorCard m, string marker)
+        {
+            return string.Join("|", new string[] {
+                m.DefId, m.Owner.ToString(),
+                m.Atk.ToString(), m.Health.ToString(), m.MaxHp.ToString(),        // 実効攻撃力・実効体力・蓄積ダメージ（MaxHp − Health）
+                m.Tapped ? "T" : "-", m.Sick ? "S" : "-", m.ActionsUsed.ToString(), m.ExtraAction ? "X" : "-", // 行動済み・召喚酔いの別
+                m.Protection ? "P" : "-", m.Stealth ? "H" : "-", m.Evasion.ToString(), m.GrantedReduction.ToString(),
+                m.Delayed ? "D" + m.DelayedUntilTurn : "-",                        // 付与状態
+                marker ?? "" });                                                   // 生成済みマーカー（見た目が違うため）
+        }
+
+        /// <summary>この体数以上の同名・同状態の組だけを 1 枚に圧縮する（4 体以下は個別表示のまま）。</summary>
+        public const int MinStack = 5;
+
+        public static List<List<MirrorCard>> Group(List<MirrorCard> units, Func<MirrorCard, string> marker)
+        {
+            var keys = new List<string>();
+            var count = new Dictionary<string, int>();
+            foreach (var m in units)
+            {
+                string k = Key(m, marker != null ? marker(m) : null);
+                keys.Add(k);
+                int n; count.TryGetValue(k, out n); count[k] = n + 1;
+            }
+            // 盤面の並び順を保つ：圧縮する組は最初の個体の位置に置き、圧縮しない個体はそれぞれの位置に 1 枚ずつ置く
+            var result = new List<List<MirrorCard>>();
+            var index = new Dictionary<string, int>();
+            for (int j = 0; j < units.Count; j++)
+            {
+                string k = keys[j];
+                if (count[k] < MinStack) { result.Add(new List<MirrorCard> { units[j] }); continue; }
+                int i;
+                if (index.TryGetValue(k, out i)) result[i].Add(units[j]);
+                else { index[k] = result.Count; result.Add(new List<MirrorCard> { units[j] }); }
+            }
+            return result;
         }
     }
 }

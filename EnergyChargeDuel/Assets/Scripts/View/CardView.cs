@@ -797,6 +797,37 @@ namespace EnergyCharge.View
             SetMarker(m.Tapped ? "タップ" : Rules.ColorName(m.ChargeColor) + "エネルギー", true);
         }
 
+        Image stackBadge;          // 盤面の同名スタックの体数バッジ（×N）
+        Text stackText;
+
+        /// <summary>
+        /// 盤面の同名スタック表示：このビューがまとめて表している体数。2 以上で左上に「×N」バッジを出す（1 以下は消す）。
+        /// 個体はエンジン側で別々のまま。View が同一状態の個体を 1 枚に圧縮して見せるだけ。
+        /// </summary>
+        public int StackCount { get; private set; } = 1;
+
+        public void SetStackCount(int n)
+        {
+            StackCount = Mathf.Max(1, n);
+            if (stackBadge == null)
+            {
+                if (n <= 1) return;
+                float k = Root.rect.height > 0 ? Root.rect.height / 210f : 185f / 210f;
+                stackBadge = UIFactory.Image(Body, "StackBadge", new Color(0.10f, 0.10f, 0.14f, 0.95f), SpriteFactory.Rounded);
+                var rt = stackBadge.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0, 1); rt.pivot = new Vector2(0, 1);
+                rt.sizeDelta = new Vector2(44 * k, 26 * k); rt.anchoredPosition = new Vector2(-6 * k, -40 * k);
+                UIFactory.AddOutline(stackBadge, Palette.Accent, 1.5f);
+                stackText = UIFactory.Text(stackBadge.transform, "StackText", "", Mathf.RoundToInt(18 * k), Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIFactory.Stretch(stackText.rectTransform);
+                stackText.horizontalOverflow = HorizontalWrapMode.Overflow;
+                stackBadge.raycastTarget = false; stackText.raycastTarget = false;
+            }
+            stackBadge.gameObject.SetActive(n > 1);
+            stackText.text = "×" + n;
+            stackBadge.transform.SetAsLastSibling();
+        }
+
         /// <summary>マーカー層の重ね表示（残響生成済み等）。label が null なら消す。</summary>
         public void SetMarker(string label, bool on = true)
         {
