@@ -3,6 +3,32 @@ using System.Collections.Generic;
 
 namespace MiraesChronicle.Core.Presentation
 {
+    // 対戦画面の音楽選択。未設定と無属性を区別する。
+    public static class BattleMusic
+    {
+        const int ClimaxLife = 5;
+
+        public static bool ShouldPlayTrump(BoardMirror state) =>
+            state.Stage >= FusionStage.Singularity ||
+            state.P[0].Life <= ClimaxLife || state.P[1].Life <= ClimaxLife;
+
+        public static string Track(CardColor? field, bool trump)
+        {
+            string key = field switch
+            {
+                CardColor.Fire => "fire",
+                CardColor.Water => "water",
+                CardColor.Nature => "wind",
+                CardColor.Earth => "earth",
+                CardColor.Light => "light",
+                CardColor.Dark => "dark",
+                CardColor.Neutral => "none",
+                _ => null
+            };
+            return key == null ? "bgm_battle" : "bgm_" + key + (trump ? "_trump" : "_normal");
+        }
+    }
+
     public sealed class MirrorCard
     {
         public int Id;

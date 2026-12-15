@@ -35,6 +35,7 @@ namespace MiraesChronicle.View
         CpuPlayer cpu;
         CpuPlayer autoHuman;
         BoardMirror mirror;
+        CardColor? fieldColor;
         GameAction? pending;
         bool playing;
         DeckSpec playerDeck, cpuDeck;
@@ -92,13 +93,13 @@ namespace MiraesChronicle.View
         EscMenu escMenu;
         int hoveredId;
 
-        public static BattleScreen Create(RectTransform stage, string playerDeckId, string cpuDeckId, bool autoPlay, int seed)
+        public static BattleScreen Create(RectTransform stage, string playerDeckId, string cpuDeckId, bool autoPlay, int seed, CardColor? fieldColor = null)
         {
-            return Create(stage, DeckSpec.FromPreset(DeckDefinitions.Get(playerDeckId)), DeckSpec.FromPreset(DeckDefinitions.Get(cpuDeckId)), autoPlay, seed);
+            return Create(stage, DeckSpec.FromPreset(DeckDefinitions.Get(playerDeckId)), DeckSpec.FromPreset(DeckDefinitions.Get(cpuDeckId)), autoPlay, seed, fieldColor);
         }
 
         /// <summary>対戦画面を作る。デッキが無効なら作らずに null を返す（CardDatabase.Get の例外で画面が固まるのを防ぐ）。</summary>
-        public static BattleScreen Create(RectTransform stage, DeckSpec player, DeckSpec cpu, bool autoPlay, int seed)
+        public static BattleScreen Create(RectTransform stage, DeckSpec player, DeckSpec cpu, bool autoPlay, int seed, CardColor? fieldColor = null)
         {
             string w1 = ScreenRouter.BattleBlockReason(player), w2 = ScreenRouter.BattleBlockReason(cpu);
             if (w1 != null || w2 != null)
@@ -114,6 +115,7 @@ namespace MiraesChronicle.View
             bs.cpuDeck = cpu;
             bs.AutoPlay = autoPlay;
             bs.seed = seed;
+            bs.fieldColor = fieldColor;
             bs.BuildLayout();
             bs.StartCoroutine(bs.MainLoop());
             return bs;
@@ -296,6 +298,7 @@ namespace MiraesChronicle.View
             if (AutoPlay) autoHuman = new CpuPlayer(Human);
             var pc = new List<string>(playerDeck.Cards); var cc = new List<string>(cpuDeck.Cards);
             mirror = new BoardMirror(pc.Count, cc.Count);
+            SfxPlayer.Battle(mirror, fieldColor);
             var startEvents = engine.StartGame(seed, pc, cc, -1);
             ism = new InteractionStateMachine(engine, Human);
             ism.Lock();
@@ -408,7 +411,7 @@ namespace MiraesChronicle.View
                 try
                 {
                     mirror.Apply(e);
-                    SfxPlayer.Battle(mirror);
+                    SfxPlayer.Battle(mirror, fieldColor);
                     if (!string.IsNullOrEmpty(e.Message)) AddLog(e.Message);
                 }
                 catch (Exception ex) { Debug.LogException(ex); }

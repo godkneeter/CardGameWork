@@ -13,6 +13,40 @@ namespace MiraesChronicle.Tests
     {
         static void RunUiFollowupTests()
         {
+            T("BGM 終盤判定と未設定", () =>
+            {
+                var state = new BoardMirror(40, 40);
+                state.P[0].Life = state.P[1].Life = 6;
+                state.FusionGauge = (int)FusionStage.Fusion;
+                Check(!BattleMusic.ShouldPlayTrump(state), "双方6");
+                foreach (var player in state.P)
+                {
+                    player.Life = 5;
+                    Check(BattleMusic.ShouldPlayTrump(state), "片方5");
+                    player.Life = 6;
+                }
+                state.FusionGauge = (int)FusionStage.Singularity;
+                Check(BattleMusic.ShouldPlayTrump(state), "特異点");
+                Eq("bgm_battle", BattleMusic.Track(null, false), "未設定");
+                Eq("bgm_battle", BattleMusic.Track(null, true), "未設定の終盤");
+            });
+
+            foreach (var (color, key) in new[] {
+                (CardColor.Fire, "fire"), (CardColor.Water, "water"), (CardColor.Nature, "wind"),
+                (CardColor.Earth, "earth"), (CardColor.Light, "light"), (CardColor.Dark, "dark"),
+                (CardColor.Neutral, "none") })
+            foreach (bool trump in new[] { false, true })
+            {
+                string name = "bgm_" + key + (trump ? "_trump" : "_normal");
+                T(name, () =>
+                {
+                    Eq(name, BattleMusic.Track(color, trump), "属性別BGM");
+                    string audio = System.IO.Path.Combine(ProjectRoot, "MiraesChronicle", "Assets", "Resources", "Audio");
+                    Check(System.IO.File.Exists(System.IO.Path.Combine(audio, name + ".ogg")), name + ".ogg");
+                    Eq(1, System.IO.Directory.GetFiles(audio, name + ".*").Count(f => !f.EndsWith(".meta")), "同名音源");
+                });
+            }
+
             // ---------------------------------------------------------------- 1. マリガンの候補 API
             T("UF-01 mulligan: engine candidate API bounds the UI, one redraw only", () =>
             {

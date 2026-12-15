@@ -158,20 +158,15 @@
    - Muse / fusion_ember_shadow_beast  仮絵（AI生成）
    - Muse / fusion_tide_rock_giant  仮絵（AI生成）
    - Muse / fusion_sun_wing  仮絵（AI生成）
-   - Stable Audio / bgm_fire  属性別BGM第1弾（通常／切札）・通常（AI生成）
-   - Stable Audio / bgm_fire_trump  属性別BGM第1弾（通常／切札）・切札（AI生成）
-   - Stable Audio / bgm_water  属性別BGM第1弾（通常／切札）・通常（AI生成）
-   - Stable Audio / bgm_water_trump  属性別BGM第1弾（通常／切札）・切札（AI生成）
-   - Stable Audio / bgm_wind  属性別BGM第1弾（通常／切札）・通常（AI生成）
-   - Stable Audio / bgm_wind_trump  属性別BGM第1弾（通常／切札）・切札（AI生成）
-   - Stable Audio / bgm_earth  属性別BGM第1弾（通常／切札）・通常（AI生成）
-   - Stable Audio / bgm_earth_trump  属性別BGM第1弾（通常／切札）・切札（AI生成）
-   - Stable Audio / bgm_light  属性別BGM第1弾（通常／切札）・通常（AI生成）
-   - 未定 / bgm_light_trump  属性別BGM・切札（未生成・未入稿・予約）
-   - 未定 / bgm_dark  属性別BGM・通常（未生成・未入稿・予約）
-   - 未定 / bgm_dark_trump  属性別BGM・切札（未生成・未入稿・予約）
-   - 未定 / bgm_none  属性別BGM・通常（未生成・未入稿・予約）
-   - 未定 / bgm_none_trump  属性別BGM・切札（未生成・未入稿・予約）
+   - Stable Audio / bgm_fire  属性別BGM第1弾（通常／切札）・通常（AI生成）・置き換え済み（未使用）
+   - Stable Audio / bgm_fire_trump_legacy  属性別BGM第1弾（通常／切札）・切札（AI生成）・置き換え済み（未使用）
+   - Stable Audio / bgm_water  属性別BGM第1弾（通常／切札）・通常（AI生成）・置き換え済み（未使用）
+   - Stable Audio / bgm_water_trump_legacy  属性別BGM第1弾（通常／切札）・切札（AI生成）・置き換え済み（未使用）
+   - Stable Audio / bgm_wind  属性別BGM第1弾（通常／切札）・通常（AI生成）・置き換え済み（未使用）
+   - Stable Audio / bgm_wind_trump_legacy  属性別BGM第1弾（通常／切札）・切札（AI生成）・置き換え済み（未使用）
+   - Stable Audio / bgm_earth  属性別BGM第1弾（通常／切札）・通常（AI生成）・置き換え済み（未使用）
+   - Stable Audio / bgm_earth_trump_legacy  属性別BGM第1弾（通常／切札）・切札（AI生成）・置き換え済み（未使用）
+   - Stable Audio / bgm_light  属性別BGM第1弾（通常／切札）・通常（AI生成）・置き換え済み（未使用）
    - GPT / bg_battle_dark  全属性グラフィック（MC-20261215-18）
    - GPT / bg_battle_earth  全属性グラフィック（MC-20261215-18）
    - GPT / bg_battle_fire  全属性グラフィック（MC-20261215-18）
@@ -209,6 +204,20 @@
    - GPT / rarity_SR  全属性グラフィック（MC-20261215-18）
    - GPT / rarity_SSR  全属性グラフィック（MC-20261215-18）
    - GPT / rarity_UR  全属性グラフィック（MC-20261215-18）
+   - Vacuous BGM / bgm_fire_normal  Blood Forge（itch.io）・個人インディー商用可・表記必須・ループ編集・音量統一
+   - PeriTune / bgm_fire_trump  BattleField5（https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection）・Music by PeriTune、CC BY 4.0 https://creativecommons.org/licenses/by/4.0/、有償販売時の直接抽出防止はUnityビルド同梱で対応・ループ編集・音量統一
+   - Shane Ivers / bgm_water_normal  Hummingbird（https://www.silvermansound.com/licenses）・CC BY 4.0 https://creativecommons.org/licenses/by/4.0/・ループ編集・音量統一
+   - Hareno / bgm_water_trump  in perfect（YouTube／ニコニコ動画）・ゲーム利用可・ループ編集・音量統一
+   - Khlee-lab / bgm_wind_normal  Everybody Wanted One（https://github.com/khlee-lab/ponkiland-music）・Ponkiland（khlee-lab） CC BY 4.0 https://creativecommons.org/licenses/by/4.0/・ループ編集・音量統一
+   - PeriTune / bgm_wind_trump  Prairie5（https://peritune.com/about/）・Music by PeriTune、CC BY 4.0 https://creativecommons.org/licenses/by/4.0/、有償販売時の直接抽出防止はUnityビルド同梱で対応・ループ編集・音量統一
+   - Patrick de Arteaga / bgm_earth_normal  Karibu Watu Wangu（https://patrickdearteaga.com/en/licensing/）・表記必須・ループ編集・音量統一
+   - Kevin MacLeod / bgm_earth_trump  Volatile Reaction（https://incompetech.com/）・CC BY 4.0 https://creativecommons.org/licenses/by/4.0/・ループ編集・音量統一
+   - CleytonKauffman / bgm_light_normal  Battle RPG Theme Var（取得元要確認）・CC0・ループ編集・音量統一
+   - PeriTune / bgm_light_trump  Epic（https://peritune.com/about/）・Music by PeriTune、CC BY 4.0 https://creativecommons.org/licenses/by/4.0/、有償販売時の直接抽出防止はUnityビルド同梱で対応・ループ編集・音量統一
+   - PeriTune / bgm_dark_normal  Gothic Dark（https://peritune.com/about/）・Music by PeriTune、CC BY 4.0 https://creativecommons.org/licenses/by/4.0/、有償販売時の直接抽出防止はUnityビルド同梱で対応・ループ編集・音量統一
+   - Vacuous BGM / bgm_dark_trump  Throne of Eternal Night（itch.io）・個人インディー商用可・表記必須・ループ編集・音量統一
+   - QuantenBeatz / bgm_none_normal  Modularer Filterzug（https://github.com/MacStenk/quantenbeatz）・Steven／QuantenBeatz CC BY 4.0 https://creativecommons.org/licenses/by/4.0/・ループ編集・音量統一
+   - MFP / bgm_none_trump  Binary Drift（https://opentracks.com/）・商用・加工可、容易な抽出の防止はUnityビルド同梱で対応・ループ編集・音量統一
 
 ■ 効果音
   すべてプログラムで生成（外部素材なし）。
