@@ -2,7 +2,7 @@
 setlocal
 set "UNITY=D:\Unity\インストール場所\6000.3.29f1\Editor\Unity.exe"
 set "ROOT=D:\CardGameWork"
-set "PROJ=%ROOT%\EnergyChargeDuel"
+set "PROJ=%ROOT%\MiraesChronicle"
 set "LOG=%ROOT%\logs"
 if not exist "%LOG%" mkdir "%LOG%"
 del /q "%LOG%\build_exitcode.txt" "%LOG%\build_errors.txt" 2>nul

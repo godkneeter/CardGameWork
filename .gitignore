@@ -59,3 +59,8 @@ crashlytics-build.properties
 # Temporary auto-generated Android Assets
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
+
+/dotnet/out/
+/dev_tests/out/
+/dev_tests/foundation/**/bin/
+/dev_tests/foundation/**/obj/

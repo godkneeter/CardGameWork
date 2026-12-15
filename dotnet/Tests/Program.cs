@@ -2,13 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using EnergyCharge.AI;
-using EnergyCharge.Core;
-using EnergyCharge.Core.Interaction;
-using EnergyCharge.Core.Presentation;
-using EnergyCharge.Sim;
+using MiraesChronicle.AI;
+using MiraesChronicle.Core;
+using MiraesChronicle.Core.Interaction;
+using MiraesChronicle.Core.Presentation;
+using MiraesChronicle.Sim;
 
-namespace EnergyCharge.Tests
+namespace MiraesChronicle.Tests
 {
     /// <summary>テスト用の状態ビルダー。</summary>
     sealed class B
@@ -71,6 +71,15 @@ namespace EnergyCharge.Tests
 
         static int Main(string[] args)
         {
+            // 比較元は上書きせず、random を含む全行を別ファイルに再生成する。
+            if (args.Length == 2 && args[0] == "--generate-v06")
+            {
+                var sim = BalanceSim.Run(SimConfig.Legacy(BaselineGamesPerPair, SimSeed));
+                var decks = DeckSim.Run(LegacyDecks.V06Definitions(), true);
+                if (PrintSimulation(sim, "V06 ") != 0 || PrintDeckSimulation(decks, "V06 ") != 0) return 1;
+                System.IO.File.WriteAllText(args[1], GamesCsv(sim, decks));
+                return 0;
+            }
             int simGames = 400, v08Games = V08GamesPerPair; string csvOut = null, csv08Out = null, baselinePath = null, baseline08Path = null, root = null, balanceDir = null; int balanceGames = 400; bool noV08 = false; string catalogOut = null;
             for (int i = 0; i < args.Length; i++)
             {
@@ -219,7 +228,49 @@ namespace EnergyCharge.Tests
         // =====================================================================
         static void RunUnitTests()
         {
-            T("DATA-01 card db valid", () => { var e = CardDatabase.Validate(); Check(e.Count == 0, string.Join(",", e)); Eq(121, CardDatabase.All.Count, "card count incl token"); });
+            T("交錯専用札の登録順・構築制限・ランダム生成", () =>
+            {
+                var ids = new GameConfig().FusionPoolIds;
+                Check(ids.SequenceEqual(new[] { "fusion_steam_runner", "fusion_dune_sentinel", "fusion_twilight_watcher",
+                    "fusion_ember_shadow_beast", "fusion_tide_rock_giant", "fusion_sun_wing" }), "絵のIDと順序");
+                Check(CardDatabase.All.Skip(121).Select(d => d.Id).SequenceEqual(ids), "末尾");
+                foreach (var id in ids)
+                {
+                    var d = CardDatabase.Get(id);
+                    Check(d.IsFusionCard && d.RulesText.Contains("交錯専用") && d.Effects.Count == 0, id);
+                    Eq(AddBlock.FusionOnly, DeckRules.CanAdd(new List<string>(), id), id);
+                    var deck = new List<string>(DeckDefinitions.All[0].Cards);
+                    deck[0] = id;
+                    Check(DeckRules.Check(deck).Issues.Any(i => i.IsError && i.Code == DeckIssueCode.FusionOnly), id);
+                }
+                var rng = new Random(42);
+                for (int i = 0; i < 100; i++) Check(!DeckSim.RandomValidDeck(rng).Any(ids.Contains), "通常札のみ");
+            });
+            T("交錯の抽選・復元・選択ログ・プール復帰", () =>
+            {
+                var b = new B();
+                b.S.FusionGauge = 6;
+                b.S.RngState = GameState.InitialRngState(17);
+                var g = b.E();
+                var pool = g.State.Config.FusionPoolIds.ToArray();
+                for (int i = 0; i < 6; i++)
+                {
+                    var copy = GameEngine.FromState(g.State.Clone());
+                    var end = GameAction.EndTurn(g.State.Active);
+                    Check(g.Apply(end).Ok && copy.Apply(end).Ok, "手番交代");
+                    var p = g.State.Pending;
+                    Eq(PendingChoiceKind.Draft, p.Kind, "交錯");
+                    Eq(2, p.OfferedDefIds.Distinct().Count(), "重複なし");
+                    Check(p.OfferedDefIds.SequenceEqual(copy.State.Pending.OfferedDefIds), "復元後の提示");
+                    Eq(copy.State.RngState, g.State.RngState, "乱数");
+                    var pick = g.GetLegalActions(p.Player)[i % 2];
+                    var result = g.Apply(pick);
+                    Check(result.Ok && result.Events.Any(e => e.Type == EventType.DraftChosen && e.DefId == pick.DraftDefId), "選択ログ");
+                    Check(g.State.Players[p.Player].Hand.Any(c => c.Def.Id == pick.DraftDefId), "手札へ");
+                    Check(pool.SequenceEqual(g.State.Config.FusionPoolIds), "選択・未選択とも次回候補");
+                }
+            });
+            T("DATA-01 card db valid", () => { var e = CardDatabase.Validate(); Check(e.Count == 0, string.Join(",", e)); Eq(127, CardDatabase.All.Count, "card count incl token"); });
             T("DATA-02 decks valid", () => { var e = DeckDefinitions.Validate(); Check(e.Count == 0, string.Join(",", e)); Eq(16, DeckDefinitions.All.Count, "decks"); foreach (var d in DeckDefinitions.All) Eq(40, d.Cards.Count, d.Id); });
             T("DATA-03 rules text for all", () => { foreach (var c in CardDatabase.All) { var t = c.RulesText; Check(t != null, c.Id); foreach (char ch in t) Check(ch < 0xD800 || ch > 0xDFFF, "no emoji/surrogate " + c.Id); } });
 
@@ -428,7 +479,11 @@ namespace EnergyCharge.Tests
             T("EFF-10 temporary buff and kills check uses current atk", () =>
             {
                 var b = new B(); b.Energies(0, "squirrel", 2); var gg = b.Hand(0, "giant_growth"); var u = b.Unit(0, "squirrel"); var g = b.E();
-                g.Apply(GameAction.Play(0, gg.Id, Target.ToUnit(u.Id, 0)));
+                var attack = GameAction.Attack(0, u.Id, Target.ToPlayer(1));
+                Check(g.Apply(attack).Ok && u.Tapped, "通常攻撃");
+                Check(g.Apply(GameAction.Play(0, gg.Id, Target.ToUnit(u.Id, 0))).Ok, "強化");
+                Check(u.ExtraActionUsed && g.Apply(attack).Ok, "追加攻撃");
+                Check(!g.Apply(attack).Ok, "3回目は不可");
                 Eq(5, u.Atk, "atk"); Eq(1, u.Health, "HP不変");
                 Check(g.Apply(GameAction.EndTurn(0)).Ok, "終了");
                 Eq(2, u.Atk, "ターン終了で解除");
@@ -672,7 +727,7 @@ namespace EnergyCharge.Tests
         }
 
         // =====================================================================
-        // シミュレーション本体は EnergyCharge.Sim（BalanceSim）。ここは v0.6 と同じ書式で出力するだけ。
+        // シミュレーション本体は MiraesChronicle.Sim（BalanceSim）。ここは v0.6 と同じ書式で出力するだけ。
         static int PrintSimulation(SimResult r, string tag)
         {
             var decks = r.Config.Decks;
@@ -893,6 +948,8 @@ namespace EnergyCharge.Tests
                 {
                     var c = DeckRules.Check(d.Cards);
                     Check(c.IsValid, d.Id);
+                    bool thin = d.Id == "mono_nature" || d.Id == "mono_light" || d.Id == "earth_dark" || d.Id == "nature_dark";
+                    Eq(thin ? 1 : 0, c.Issues.Count(i => i.Code == DeckIssueCode.SynergyDisconnected), d.Id + " 勢力警告");
                     if (d.Id == "composite_bridge")
                         Eq(Rules.NonNeutralColors.Count(), One(c, DeckIssueCode.ManyColors).Value, "6属性の橋渡し");
                     else
@@ -1080,7 +1137,7 @@ namespace EnergyCharge.Tests
         }
 
         // =====================================================================
-        // 極端デッキ・ランダムデッキのシミュレーション（本体は EnergyCharge.Sim の DeckSim）
+        // 極端デッキ・ランダムデッキのシミュレーション（本体は MiraesChronicle.Sim の DeckSim）
         // =====================================================================
         static int PrintDeckSimulation(DeckSimResult r, string tag)
         {

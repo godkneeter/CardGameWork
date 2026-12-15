@@ -96,7 +96,7 @@
 
 ## 読むもの
 - docs/: SPEC.md、HANDOFF.md、DEVELOPMENT.md、CHANGELOG.md、PROPOSAL_v<X.Y>.md、reviews/
-- コード構成: EnergyChargeDuel/Assets/Scripts/、Assets/Editor/、tools/
+- コード構成: MiraesChronicle/Assets/Scripts/、Assets/Editor/、tools/
 
 ## 作るもの
 1. <ファイル名と、書く内容>

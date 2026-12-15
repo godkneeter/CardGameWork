@@ -1,0 +1,17 @@
+{
+    "name": "EnergyCharge.EditorTools",
+    "references": [
+        "MiraesChronicle.Core",
+        "MiraesChronicle.AI",
+        "MiraesChronicle.Sim",
+        "MiraesChronicle.View",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

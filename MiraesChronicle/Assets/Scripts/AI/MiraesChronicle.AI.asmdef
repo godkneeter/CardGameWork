@@ -1,0 +1,9 @@
+{
+    "name": "MiraesChronicle.AI",
+    "references": ["MiraesChronicle.Core"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

@@ -15,7 +15,7 @@
   SIL Open Font License, Version 1.1 （licenses/OFL.txt 同梱）
   https://openfontlicense.org
 
-■ カードイラスト・アイコン
+■ game-icons.net素材
   game-icons.net (https://game-icons.net) のアイコンを使用しています。
   Icons made by {{AUTHORS}}. Available on https://game-icons.net
   ライセンス: Creative Commons Attribution 3.0 Unported (CC BY 3.0)
@@ -25,6 +25,10 @@
 
   使用アイコン一覧（作者 / アイコン名 / 出典）:
 {{ICONS}}
+
+■ その他の素材
+  AI生成の仮絵（作者 / 素材名 / 出典）
+{{OTHER}}
 
 ■ 効果音
   すべてプログラムで生成（外部素材なし）。

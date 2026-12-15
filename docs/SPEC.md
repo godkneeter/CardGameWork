@@ -8,7 +8,7 @@ v0.1 を、レビュアー A（ゲームデザイン）、B（Unity アーキテ
 ## 0. 環境・制約
 - Unity 6000.3.29f1（Unity 6.3 LTS。D:\Unity\インストール場所\6000.3.29f1。v0.5 で 2022.3.22f1 から移行）、Windows Standalone、Mono バックエンド。
 - 作業フォルダ: D:\CardGameWork（上限 50GB）
-  - EnergyChargeDuel\（Unity プロジェクト）
+  - MiraesChronicle\（Unity プロジェクト）
   - Build_Unity6\（exe、CREDITS.txt、licenses\。旧 Build\ は 2022.3 版で比較用）
   - logs\
   - tools\（build.bat など。Claude 用のスクリプトは tools\dev\）
@@ -183,7 +183,7 @@ v0.1 を、レビュアー A（ゲームデザイン）、B（Unity アーキテ
 - イベント再生: エンジンは状態を即座に更新し、GameEvent（InstanceId と事後の値を持つ）を返す。View は 1 件ずつ演出し、再生が終わったら SyncFromState で状態と同期する。
 
 ## 15. アーキテクチャ（asmdef は名前で参照する）
-- EnergyCharge.Core（noEngineReferences）
+- MiraesChronicle.Core（noEngineReferences）
   - Enums
   - CardDefinition / EffectSpec / CardDatabase / DeckDefinitions
   - CardInstance / PlayerState / GameState（Clone）
@@ -196,9 +196,9 @@ v0.1 を、レビュアー A（ゲームデザイン）、B（Unity アーキテ
   - GameEvent
   - GameRng
   - InteractionStateMachine
-- EnergyCharge.AI（noEngineReferences）: CpuPlayer
-- EnergyCharge.Sim（noEngineReferences、Core と AI を参照。v0.7）: BalanceSim / SimReport（CPU 同士のシミュレーション。dotnet のテストとエディタで共用）
-- EnergyCharge.View（UnityEngine.UI を参照）
+- MiraesChronicle.AI（noEngineReferences）: CpuPlayer
+- MiraesChronicle.Sim（noEngineReferences、Core と AI を参照。v0.7）: BalanceSim / SimReport（CPU 同士のシミュレーション。dotnet のテストとエディタで共用）
+- MiraesChronicle.View（UnityEngine.UI を参照）
   - Bootstrap / ScreenRouter / TitleScreen / HowToPanel / CreditsPanel / ResultPanel / EscMenu（Screens.cs）
   - BattleScreen（対戦画面・イベント再生・CPU の手番）/ CardView
   - DeckListScreen / DeckEditScreen / DeckStore / ModalStack（マイデッキ。v0.6）
@@ -212,7 +212,7 @@ v0.1 を、レビュアー A（ゲームデザイン）、B（Unity アーキテ
 - データ検証
 - イベント列の契約
 - InteractionStateMachine
-- CPU 同士のシミュレーション（v0.8 からはプリセット 14 種の総当たり 14×14。マイデッキ用に極端デッキとランダムな有効デッキも。v0.7 からは EnergyCharge.Sim を使う）。v06 回帰として、凍結した旧 4 種の 4×4 も回す（§24）。
+- CPU 同士のシミュレーション（v0.8 からはプリセット 14 種の総当たり 14×14。マイデッキ用に極端デッキとランダムな有効デッキも。v0.7 からは MiraesChronicle.Sim を使う）。v06 回帰として、凍結した旧 4 種の 4×4 も回す（§24）。
 - 合否条件: 例外 0、全試合が決着、上限到達 0。
 - v0.8 からは勝率も合否に含める（§24、check_all の段 4b）: 各デッキの総合勝率 35〜65%、全体の先攻勝率 45〜55%、プリセットに入っていないカード・使用数 0 のカードが無いこと。1 組で 80% を超える相性などは注意として報告する。v0.7 までは勝率を目標として報告するだけだった。
 
@@ -356,7 +356,7 @@ v0.1 を、レビュアー A（ゲームデザイン）、B（Unity アーキテ
 
 ## 26. v0.7b（開発ツール）: 配布 zip、カードカタログ、組ごとの seed
 仕様の詳細: docs/PROPOSAL_v0.7b.md §9。ゲームのルールは変えていない。
-- 配布（T4）: 選別の規則は `Sim/Tools/ReleaseRules`（許可・除外・どちらでもなければ止める）。zip の中は `EnergyChargeDuel_v<版>/` の 1 フォルダで、ユーザーのデータ（UserDecks・settings.txt）・ログ・デバッグ情報（*.pdb・*_DoNotShip）は入らない。T3 に合格したビルド（`logs/last_build.txt` と summary の guid が一致）だけを包む。
+- 配布（T4）: 選別の規則は `Sim/Tools/ReleaseRules`（許可・除外・どちらでもなければ止める）。zip の中は `ミラエス・クロニクル_v<版>/` の 1 フォルダで、ユーザーのデータ（UserDecks・settings.txt）・ログ・デバッグ情報（*.pdb・*_DoNotShip）は入らない。T3 に合格したビルド（`logs/last_build.txt` と summary の guid が一致）だけを包む。
 - カード一覧（T1）: `docs/cards.csv` の列は id・name・color・cost・type・attack・health・keywords・text・art・art_author・art_icon・preset_copies・preset_decks。カード・効果文・プリセットを変えたら `Tests.dll --catalog` で作り直す。
 - バランスの seed: 既定は通し番号（Sequential。baseline と同じ）。組ごと（PerPair）では各組の seed を FNV-1a 32bit（`BalanceSim.PairSeed`）で決める。PerPair でも、デッキの一覧が違う結果どうしは Markdown の比較で「比較不可」になる（組ごとの比較は CSV の pair の行で行う）。
 - AutoTest のスクショは 25 枚以上（クレジットの先頭・末尾を追加）。

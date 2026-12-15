@@ -1,9 +1,0 @@
-{
-    "name": "EnergyCharge.View",
-    "references": ["EnergyCharge.Core", "EnergyCharge.AI", "UnityEngine.UI"],
-    "includePlatforms": [],
-    "excludePlatforms": [],
-    "allowUnsafeCode": false,
-    "autoReferenced": true,
-    "noEngineReferences": false
-}

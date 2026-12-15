@@ -2,7 +2,7 @@
 """D4 gen_credits.py — art_manifest.tsv と credits_header.txt から CREDITS 3 か所を生成する（PROPOSAL_v0.7 §9.5）。
 
 正本は docs/art_manifest.tsv と docs/credits_header.txt。生成先:
-  docs/CREDITS.txt、docs/CREDITS.md、EnergyChargeDuel/Assets/Resources/Credits.txt
+  docs/CREDITS.txt、docs/CREDITS.md、MiraesChronicle/Assets/Resources/Credits.txt
 規則は Core/Validation.cs の CreditsGenerator と同じ（変えるときは両方を直す）。
 
 使い方:
@@ -14,11 +14,12 @@
 import argparse
 import os
 import sys
+from urllib.parse import urlsplit
 
 AUTHORS = "{{AUTHORS}}"
 ICONS = "{{ICONS}}"
 COMMENT = "#!"
-TARGETS = ["docs/CREDITS.txt", "docs/CREDITS.md", "EnergyChargeDuel/Assets/Resources/Credits.txt"]
+TARGETS = ["docs/CREDITS.txt", "docs/CREDITS.md", "MiraesChronicle/Assets/Resources/Credits.txt"]
 
 
 def normalize(s):
@@ -61,11 +62,21 @@ def icon_line(r):
 
 def generate(header, manifest_tsv):
     rows, _ = parse_manifest(manifest_tsv)
+    icons_rows, other_rows = [], []
+    for row in rows:
+        url = urlsplit(row["source"])
+        is_icon = url.scheme in ("http", "https") and url.hostname == "game-icons.net"
+        (icons_rows if is_icon else other_rows).append(row)
+    other = "\n".join(icon_line(r) for r in other_rows)
+    rows = icons_rows
     authors = sorted({author_name(r["author"]) for r in rows})
     icons = "\n".join(icon_line(r) for r in rows)
     out = []
     for line in normalize(header).split("\n"):
         if line.startswith(COMMENT):
+            continue
+        if line.strip() == "{{OTHER}}":
+            out.append(other)
             continue
         out.append(icons if line.strip() == ICONS else line.replace(AUTHORS, ", ".join(authors)))
     return "\n".join(out)
@@ -113,7 +124,7 @@ def main():
             with open(path, "wb") as f:
                 f.write(data)
             print("書いた " + rel)
-    print("アイコン %d 行、作者 %s" % (len(rows), ", ".join(sorted({author_name(r["author"]) for r in rows}))))
+    print("素材 %d 行、作者 %s" % (len(rows), ", ".join(sorted({author_name(r["author"]) for r in rows}))))
     return 1 if bad else 0
 
 

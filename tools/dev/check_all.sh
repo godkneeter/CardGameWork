@@ -3,8 +3,8 @@
 #   1. Core・AI・Sim を netstandard2.1 だけでコンパイル（エラー 0・警告 0）
 #   2. Unity 6 の参照で Core・AI・Sim・View（エディタ版とプレイヤー版）・Editor をコンパイル（エラー 0・警告 0）
 #   3. dotnet の単体テスト（と tools/dev の gen_credits.py --check・test_sync.sh、docs/cards.csv が最新か: PROPOSAL_v0.7b §9.3）
-#   4. シミュレーション（v06 回帰: 凍結した旧 4 種×4×400 と極端・ランダム。v08: プリセット 14 種×14×100 と極端・ランダム）
-#   4b. PROPOSAL_v0.8 §9.4 の合否（使用数 0 やプリセット外のカード・総合勝率 35〜65%・全体の先攻勝率 45〜55% は NG。80% 超の相性などは注意として表示）
+#   4. シミュレーション（v06 回帰: 凍結した旧 4 種×4×400 と極端・ランダム。v08: プリセット 16 種×16×100 と極端・ランダム）
+#   4b. PROPOSAL_v0.8 §9.4 の合否（使用数 0 やプリセット外のカード・総合勝率 35〜65%・ペア45〜55%・単色47〜53%・先攻48〜52% の帯外 は NG。80% 超の相性などは注意として表示）
 #   5. baseline の照合を 2 本（PROPOSAL_v0.8 §9.4）
 #      5a. v06 回帰: dotnet/baseline_v06.csv の sim・extreme の行と 1 行も違わない（random の行は v0.8 のカードで変わるので除く）
 #      5b. v08: dotnet/baseline_v08.csv と 1 行も違わない
@@ -12,10 +12,11 @@
 # 使い方: bash tools/dev/check_all.sh   （コンテナ専用。Unity 6 の DLL は /home/claude/harness/refs6/）
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-SRC="$ROOT/EnergyChargeDuel/Assets/Scripts"
-EDITOR="$ROOT/EnergyChargeDuel/Assets/Editor"
-CSC="dotnet /usr/lib/dotnet/sdk/8.0.134/Roslyn/bincore/csc.dll"
-NS=/usr/lib/dotnet/packs/NETStandard.Library.Ref/2.1.0/ref/netstandard2.1/netstandard.dll
+SRC="$ROOT/MiraesChronicle/Assets/Scripts"
+EDITOR="$ROOT/MiraesChronicle/Assets/Editor"
+SDK="$(dirname "$(readlink -f "$(command -v dotnet)")")"
+CSC="dotnet $SDK/sdk/$(dotnet --version)/Roslyn/bincore/csc.dll"
+NS=$SDK/packs/NETStandard.Library.Ref/2.1.0/ref/netstandard2.1/netstandard.dll
 U6=/home/claude/harness/check_unity6.sh
 TMP="$(mktemp -d /tmp/check_all.XXXXXX)"
 trap 'rm -rf "$TMP"' EXIT
@@ -56,6 +57,7 @@ else
   line=$(grep -m1 "^Unit tests:" "$TMP/tests.log")
   # tools/dev の Python も確かめる（CREDITS の生成物が今の 3 ファイルと一致、D1・D2 の捨てファイルのテスト）
   gen_ok=1
+  (cd "$ROOT/dev_tests/foundation/Tests" && dotnet "$ROOT/dotnet/out/Foundation.dll") || gen_ok=0
   python3 "$HERE/gen_credits.py" --check > "$TMP/credits.log" 2>&1 || { gen_ok=0; sed 's/^/    /' "$TMP/credits.log"; }
   bash "$HERE/test_sync.sh" > "$TMP/sync.log" 2>&1 || { gen_ok=0; grep -E "NG|FAIL" "$TMP/sync.log" | sed 's/^/    /'; }
   sync_line=$(grep -m1 "^test_sync:" "$TMP/sync.log" | sed 's/^test_sync: //')

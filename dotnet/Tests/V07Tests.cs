@@ -2,12 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using EnergyCharge.Core;
-using EnergyCharge.Sim;
+using MiraesChronicle.Core;
+using MiraesChronicle.Sim;
 
-namespace EnergyCharge.Tests
+namespace MiraesChronicle.Tests
 {
-    /// <summary>v0.7: EnergyCharge.Sim の API と Core.Validation のテスト（PROPOSAL_v0.7 §9.1・§9.2）。</summary>
+    /// <summary>v0.7: MiraesChronicle.Sim の API と Core.Validation のテスト（PROPOSAL_v0.7 §9.1・§9.2）。</summary>
     static partial class Program
     {
         // =====================================================================
@@ -203,6 +203,16 @@ namespace EnergyCharge.Tests
                 i.CreditsTxt = i.CreditsMd = i.CreditsResources = CreditsGenerator.Generate(TestHeader, i.ArtManifest);
                 var l2 = ProjectValidator.Run(i); Eq(0, Errs(l2).Count, Dump(l2)); Eq(1, l2.Count(x => x.Code == ProjectValidator.ArtUnused), "only warning");
             });
+            T("VAL-FRAME 任意枠7種だけを使用済みとする", () =>
+            {
+                var i = GoodInput();
+                foreach (var color in Rules.ColorOrder)
+                    i.CardArtFiles.Add("frame_" + Rules.ColorIconKey(color).Substring(5) + ".png");
+                i.CardArtFiles.Add("frame_unknown.png");
+                var unused = ProjectValidator.Run(i).Where(x => x.Code == ProjectValidator.ArtUnused).ToList();
+                Eq(1, unused.Count, "未使用");
+                Check(unused[0].Message.Contains("frame_unknown"), "未知の枠は警告");
+            });
             T("VAL-04 manifest row missing / format / duplicate", () =>
             {
                 var i = GoodInput(); i.ArtManifest = TestManifest(k => k != "squirrel");
@@ -299,11 +309,18 @@ namespace EnergyCharge.Tests
                 var o = GoodInput(); o.CreditsHeader = null; o.CreditsTxt = o.CreditsMd = o.CreditsResources = o.CreditsTxt.Replace("SIL Open Font License", "フォントのライセンス");
                 Only(ProjectValidator.Run(o), ProjectValidator.LicenseOfl);
             });
+            T("VAL-14 出典URLごとに作者・ライセンスを分離", () =>
+            {
+                string man = "x\tlorc\tx\thttps://game-icons.net/x\ny\tMuse\ty\thttps://game-icons.net.example/y\nz\tpending\tz\tpending\n";
+                string header = "game-icons.net素材 {{AUTHORS}} CC BY 3.0\n{{ICONS}}\nその他の素材 AI生成の仮絵\n{{OTHER}}";
+                Eq("game-icons.net素材 Lorc CC BY 3.0\n   - Lorc / x  https://game-icons.net/x\nその他の素材 AI生成の仮絵\n   - Muse / y  https://game-icons.net.example/y",
+                    CreditsGenerator.Generate(header, man), "予約除外と節分離");
+            });
             T("VAL-13 CreditsGenerator rules", () =>
             {
-                var man = "key\tauthor\ticon\tsource\r\nb\tlorc\tsun\thttps://u/sun\r\na\tdelapouite\tcog\thttps://u/cog\r\nc\tlorc\tdrop\thttps://u/drop\r\n";
+                var man = "key\tauthor\ticon\tsource\r\nb\tlorc\tsun\thttps://game-icons.net/sun\r\na\tdelapouite\tcog\thttps://game-icons.net/cog\r\nc\tlorc\tdrop\thttps://game-icons.net/drop\r\n";
                 var g = CreditsGenerator.Generate("#! comment\nby {{AUTHORS}}.\n{{ICONS}}\nend\n", man);
-                Eq("by Delapouite, Lorc.\n   - Lorc / sun  https://u/sun\n   - Delapouite / cog  https://u/cog\n   - Lorc / drop  https://u/drop\nend\n", g, "generated");
+                Eq("by Delapouite, Lorc.\n   - Lorc / sun  https://game-icons.net/sun\n   - Delapouite / cog  https://game-icons.net/cog\n   - Lorc / drop  https://game-icons.net/drop\nend\n", g, "generated");
                 Eq(3, CreditsGenerator.ParseManifest(man).Count, "rows (CRLF)");
                 Eq("Lorc", CreditsGenerator.AuthorName("lorc"), "author");
             });
@@ -316,7 +333,7 @@ namespace EnergyCharge.Tests
             {
                 Func<string, string> P = rel => Path.Combine(root, rel.Replace('/', Path.DirectorySeparatorChar));
                 Func<string, string> R = path => File.Exists(path) ? File.ReadAllText(path) : null;
-                string artDir = P("EnergyChargeDuel/Assets/Resources/CardArt"), licDir = P("docs/licenses");
+                string artDir = P("MiraesChronicle/Assets/Resources/CardArt"), licDir = P("docs/licenses");
                 var input = new ValidationInput
                 {
                     CardArtFiles = Directory.Exists(artDir) ? Directory.GetFiles(artDir).Select(Path.GetFileName).ToList() : new List<string>(),
@@ -324,13 +341,13 @@ namespace EnergyCharge.Tests
                     CreditsHeader = R(P("docs/credits_header.txt")),
                     CreditsTxt = R(P("docs/CREDITS.txt")),
                     CreditsMd = R(P("docs/CREDITS.md")),
-                    CreditsResources = R(P("EnergyChargeDuel/Assets/Resources/Credits.txt")),
-                    FontExists = File.Exists(P("EnergyChargeDuel/Assets/Resources/Fonts/MPLUS1p-Bold.ttf")),
+                    CreditsResources = R(P("MiraesChronicle/Assets/Resources/Credits.txt")),
+                    FontExists = File.Exists(P("MiraesChronicle/Assets/Resources/Fonts/MPLUS1p-Bold.ttf")),
                     Licenses = Directory.Exists(licDir) ? Directory.GetFiles(licDir).Select(Path.GetFileName).ToList() : new List<string>(),
                 };
-                string pvSource = "/mnt/user-data/uploads/d/CardGameWork/EnergyChargeDuel/ProjectSettings/ProjectVersion.txt";
+                string pvSource = "/mnt/user-data/uploads/d/CardGameWork/MiraesChronicle/ProjectSettings/ProjectVersion.txt";
                 input.ProjectVersion = R(pvSource);
-                if (input.ProjectVersion == null) { pvSource = P("EnergyChargeDuel/ProjectSettings/ProjectVersion.txt"); input.ProjectVersion = R(pvSource); }
+                if (input.ProjectVersion == null) { pvSource = P("MiraesChronicle/ProjectSettings/ProjectVersion.txt"); input.ProjectVersion = R(pvSource); }
                 if (input.ProjectVersion == null) { pvSource = "既定値"; input.ProjectVersion = "m_EditorVersion: 6000.3.29f1\n"; }
                 input.Changelog = R(P("docs/CHANGELOG.md"));
                 string clNote = input.Changelog != null ? "docs/CHANGELOG.md" : "無し（仮の文字列で検証）";
