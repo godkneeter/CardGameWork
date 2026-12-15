@@ -132,13 +132,13 @@ namespace MiraesChronicle.Tests
             });
             T("V7b-R03 case-insensitive and backslashes", () =>
             {
-                Eq(ReleaseClass.Include, ReleaseRules.Classify("energychargeduel.EXE"), "exe");
+                Eq(ReleaseClass.Include, ReleaseRules.Classify("ミラエス・クロニクル.EXE"), "exe");
                 Eq(ReleaseClass.Include, ReleaseRules.Classify("unitycrashhandler64.exe"), "crash handler");
                 Eq(ReleaseClass.Include, ReleaseRules.Classify("UNITYPLAYER.DLL"), "dll");
                 Eq(ReleaseClass.Include, ReleaseRules.Classify("Licenses\\ofl.TXT"), "licenses");
-                Eq(ReleaseClass.Include, ReleaseRules.Classify("energychargeduel_data\\Managed\\x.dll"), "data");
+                Eq(ReleaseClass.Include, ReleaseRules.Classify("ミラエス・クロニクル_data\\Managed\\x.dll"), "data");
                 Eq(ReleaseClass.Include, ReleaseRules.Classify("d3d12/D3D12Core.dll"), "d3d12");
-                Eq(ReleaseClass.Exclude, ReleaseRules.Classify("energychargeduel_data/managed/X.PDB"), "pdb in data (exclude wins)");
+                Eq(ReleaseClass.Exclude, ReleaseRules.Classify("ミラエス・クロニクル_data/managed/X.PDB"), "pdb in data (exclude wins)");
                 Eq(ReleaseClass.Exclude, ReleaseRules.Classify("USERDECKS\\Decks.txt"), "userdecks");
                 Eq(ReleaseClass.Exclude, ReleaseRules.Classify("Settings.TXT"), "settings");
                 Eq("ミラエス・クロニクル_v1.3.1/ミラエス・クロニクル_Data/Managed/x.dll", ReleaseRules.EntryName("1.3.1", "ミラエス・クロニクル_Data\\Managed\\x.dll"), "entry name uses /");
@@ -270,8 +270,8 @@ namespace MiraesChronicle.Tests
                     Check(t.Contains(w + "\r\n"), w);
                 int i1 = t.IndexOf("ミラエス・クロニクル_v1.3.1/CREDITS.txt\t5\t", StringComparison.Ordinal), i2 = t.IndexOf("ミラエス・クロニクル_v1.3.1/ミラエス・クロニクル_Data/a\t1\t", StringComparison.Ordinal),
                     i3 = t.IndexOf("ミラエス・クロニクル_v1.3.1/UnityPlayer.dll\t10\t", StringComparison.Ordinal);
-                Check(i1 > 0 && i1 < i2 && i2 < i3, "ordinal with top folder " + i1 + " " + i2 + " " + i3);
-                Check(t.Contains("ミラエス・クロニクル_Data/Managed/a.pdb\t*.pdb\r\nUserDecks/decks.txt\tUserDecks*/\r\n"), "excluded with rule, ordinal");
+                Check(i1 > 0 && i1 < i3 && i3 < i2, "ordinal with top folder " + i1 + " " + i2 + " " + i3);
+                Check(t.Contains("UserDecks/decks.txt\tUserDecks*/\r\nミラエス・クロニクル_Data/Managed/a.pdb\t*.pdb\r\n"), "excluded with rule, ordinal");
                 Eq(t, ReleaseRules.BuildManifest(m), "same text twice");
             });
             T("V7b-N03 README_PLAYER: only {VERSION} is replaced (BOM and newlines kept), placeholders detected", () =>
@@ -315,7 +315,7 @@ namespace MiraesChronicle.Tests
                 Check(ReleaseRules.VerifyPackage(good(), good(), badCanon, "v1.3.1").Any(x => x.Contains("docs の正本と違う: CREDITS.txt")), "canonical");
                 Check(ReleaseRules.VerifyPackage(good(), good(), canon, "v{VERSION}").Any(x => x.Contains("プレースホルダ")), "placeholder");
                 Check(ReleaseRules.VerifyPackage(good(), good(), canon, null).Any(x => x.Contains("読めません")), "readme missing");
-                a = good(); a.Add(new ReleaseFile("energychargeduel.exe", 1, "01"));
+                a = good(); a.Add(new ReleaseFile("ミラエス・クロニクル.EXE", 1, "01"));
                 Check(ReleaseRules.VerifyPackage(good(), a, canon, "v").Any(x => x.Contains("同じパスが 2 つ")), "duplicate (case-insensitive)");
             });
         }

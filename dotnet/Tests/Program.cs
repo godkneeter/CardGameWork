@@ -231,7 +231,8 @@ namespace MiraesChronicle.Tests
             T("交錯専用札の登録順・構築制限・ランダム生成", () =>
             {
                 var ids = new GameConfig().FusionPoolIds;
-                Eq(6, ids.Count, "専用6種");
+                Check(ids.SequenceEqual(new[] { "fusion_steam_runner", "fusion_dune_sentinel", "fusion_twilight_watcher",
+                    "fusion_ember_shadow_beast", "fusion_tide_rock_giant", "fusion_sun_wing" }), "絵のIDと順序");
                 Check(CardDatabase.All.Skip(121).Select(d => d.Id).SequenceEqual(ids), "末尾");
                 foreach (var id in ids)
                 {

@@ -203,6 +203,16 @@ namespace MiraesChronicle.Tests
                 i.CreditsTxt = i.CreditsMd = i.CreditsResources = CreditsGenerator.Generate(TestHeader, i.ArtManifest);
                 var l2 = ProjectValidator.Run(i); Eq(0, Errs(l2).Count, Dump(l2)); Eq(1, l2.Count(x => x.Code == ProjectValidator.ArtUnused), "only warning");
             });
+            T("VAL-FRAME 任意枠7種だけを使用済みとする", () =>
+            {
+                var i = GoodInput();
+                foreach (var color in Rules.ColorOrder)
+                    i.CardArtFiles.Add("frame_" + Rules.ColorIconKey(color).Substring(5) + ".png");
+                i.CardArtFiles.Add("frame_unknown.png");
+                var unused = ProjectValidator.Run(i).Where(x => x.Code == ProjectValidator.ArtUnused).ToList();
+                Eq(1, unused.Count, "未使用");
+                Check(unused[0].Message.Contains("frame_unknown"), "未知の枠は警告");
+            });
             T("VAL-04 manifest row missing / format / duplicate", () =>
             {
                 var i = GoodInput(); i.ArtManifest = TestManifest(k => k != "squirrel");
