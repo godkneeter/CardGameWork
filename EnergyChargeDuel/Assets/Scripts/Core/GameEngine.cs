@@ -156,6 +156,35 @@ namespace EnergyCharge.Core
 
         // ------------------------------------------------------------------ 判定 API
 
+        /// <summary>
+        /// MC-20261215-05: マリガンで山札に戻せるカード（候補）。マリガン中で未完了のプレイヤーなら手札全部、それ以外は空。
+        /// 戻す組は、この候補から任意の枚数（0 枚を含む）を重複なく選んだものなら合法（CheckMulligan）。
+        /// 組の列挙ではなく候補カードの列挙にしたのは、組の数が手札枚数の 2 の累乗で増え、また「候補の任意の部分集合が合法」という
+        /// 規則をそのまま表せるため。合否の最終判定は従来どおり Apply が行う（Apply の挙動は変えていない）。
+        /// </summary>
+        public List<int> GetMulliganCandidates(int player)
+        {
+            var list = new List<int>();
+            var s = State;
+            if (s.IsOver || !s.InMulligan || player < 0 || player > 1 || s.Players[player].MulliganDone) return list;
+            foreach (var c in s.Players[player].Hand) list.Add(c.Id);
+            return list;
+        }
+
+        /// <summary>MC-20261215-05: マリガンの組が候補（GetMulliganCandidates）の範囲内か。引き直しは 1 回だけ（完了後は MulliganPhase）。</summary>
+        public FailReason CheckMulligan(int player, IList<int> ids)
+        {
+            var s = State;
+            if (s.IsOver) return FailReason.GameOver;
+            if (!s.InMulligan || player < 0 || player > 1 || s.Players[player].MulliganDone) return FailReason.MulliganPhase;
+            var cand = GetMulliganCandidates(player);
+            var seen = new HashSet<int>();
+            if (ids != null)
+                foreach (var id in ids)
+                    if (!cand.Contains(id) || !seen.Add(id)) return FailReason.InvalidTarget;
+            return FailReason.None;
+        }
+
         bool ChoicePendingFor(int player)
         {
             return State.Pending.Kind != PendingChoiceKind.None;
@@ -493,6 +522,8 @@ namespace EnergyCharge.Core
                                 list.Add(a);
                             }
                         }
+                        // MC-20261215-05: 属性を混ぜた消し方（同じ属性 N 個の組の後ろに足す。先頭の選択肢は従来と同じ）
+                        AddMixedEraseChoices(player, list);
                         break;
                     case PendingChoiceKind.Draft:
                         foreach (var id in s.Pending.OfferedDefIds)
@@ -562,9 +593,11 @@ namespace EnergyCharge.Core
                         foreach (var t in ts) bases.Add(GameAction.Play(player, c.Id, t));
                         if (c.Def.Type == CardType.Unit) bases.Add(GameAction.Play(player, c.Id, Target.None)); // 登場時の不発
                     }
+                    bool cardDiscard = HasOwnDiscardChoice(c.Def);
                     foreach (var b in bases)
                     {
                         list.Add(b);
+                        if (cardDiscard) AddOwnDiscardVariants(list, b, player, c.Id);
                         // 連動反応の候補
                         foreach (var lc in GenColorChoices(c.Def))
                         {
@@ -580,6 +613,7 @@ namespace EnergyCharge.Core
                                 la.LinkedTargets = filled.Length > 0 ? filled[0] : new List<Target>();
                                 if (filled.Length > 1) la.Targets2 = filled[1];
                                 list.Add(la);
+                                if (cardDiscard || HasOwnDiscardChoice(r)) AddOwnDiscardVariants(list, la, player, c.Id);
                             }
                         }
                     }
@@ -591,10 +625,96 @@ namespace EnergyCharge.Core
             foreach (var r in Reactions.All)
             {
                 if (CheckReact(player, r.A, r.B) == FailReason.None)
-                    list.Add(MakeReactAction(player, r));
+                {
+                    var ra = MakeReactAction(player, r);
+                    list.Add(ra);
+                    if (HasOwnDiscardChoice(r)) AddOwnDiscardVariants(list, ra, player, 0);
+                }
             }
             list.Add(GameAction.EndTurn(player));
             return list;
+        }
+
+        /// <summary>
+        /// MC-20261215-05: 効果生成の消去選択で、2 属性以上を混ぜた消し方を列挙する（属性ごとの上限＝保管数＋生成待ちの分）。
+        /// 各組の EraseColors は属性表示順（Rules.ColorOrder）に並べる。組の順も表示順の辞書順（先の属性を多く消す組が先）。
+        /// 合否は従来どおり DoChooseErase が判定する（判定は変えていない）。
+        /// </summary>
+        void AddMixedEraseChoices(int player, List<GameAction> list)
+        {
+            var s = State;
+            int n = s.Pending.EraseCount;
+            if (n < 2) return;
+            var colors = new List<CardColor>();
+            var caps = new List<int>();
+            foreach (var c in Rules.ColorOrder)
+            {
+                int have = s.Players[player].ResonanceOf(c) + (c == s.Pending.PendingGenColor ? s.Pending.PendingGenAmount : 0);
+                if (have <= 0) continue;
+                colors.Add(c); caps.Add(Math.Min(have, n));
+            }
+            if (colors.Count < 2) return;
+            var counts = new int[colors.Count];
+            EnumerateErase(player, 0, n, colors, caps, counts, list);
+        }
+
+        void EnumerateErase(int player, int index, int remaining, List<CardColor> colors, List<int> caps, int[] counts, List<GameAction> list)
+        {
+            if (index == colors.Count)
+            {
+                if (remaining != 0) return;
+                int kinds = 0;
+                foreach (var k in counts) if (k > 0) kinds++;
+                if (kinds < 2) return; // 同じ属性 N 個の組は列挙済み
+                var er = new List<int>();
+                for (int i = 0; i < counts.Length; i++) for (int j = 0; j < counts[i]; j++) er.Add((int)colors[i]);
+                var a = GameAction.EndTurn(player);
+                a.Type = ActionType.ChooseErase;
+                a.EraseColors = er.ToArray();
+                list.Add(a);
+                return;
+            }
+            for (int k = Math.Min(caps[index], remaining); k >= 0; k--)
+            {
+                counts[index] = k;
+                EnumerateErase(player, index + 1, remaining - k, colors, caps, counts, list);
+            }
+            counts[index] = 0;
+        }
+
+        /// <summary>MC-20261215-05: 使用時に「自分が選ぶ」手札を捨てる／山札の下に置く効果を持つカードか（OnPlay／OnEnter。行動の DiscardId で選ぶ）。</summary>
+        public static bool HasOwnDiscardChoice(CardDefinition def)
+        {
+            if (def == null) return false;
+            foreach (var e in def.Effects)
+                if ((e.Kind == EffectKind.DiscardSelf || e.Kind == EffectKind.PutHandToDeckBottom) && (e.Trigger == Trigger.OnPlay || e.Trigger == Trigger.OnEnter))
+                    return true;
+            return false;
+        }
+
+        /// <summary>MC-20261215-05: 「自分が選ぶ」手札を捨てる／山札の下に置くステップを持つ反応か。</summary>
+        public static bool HasOwnDiscardChoice(ReactionDefinition r)
+        {
+            if (r == null) return false;
+            foreach (var st in r.Steps)
+                if (st.Kind == ReactionStepKind.DiscardSelf || st.Kind == ReactionStepKind.PutHandToDeckBottom) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// MC-20261215-05: 自分が選ぶ捨てる札の選択肢（DiscardChosen = true）を、元の行動の直後に足す。
+        /// 候補は解決時に手札にあるカード（使用するカード自身は除く）。元の行動（DiscardChosen = false）は従来どおり残す。
+        /// </summary>
+        void AddOwnDiscardVariants(List<GameAction> list, GameAction a, int player, int excludeId)
+        {
+            foreach (var c in State.Players[player].Hand)
+            {
+                if (c.Id == excludeId) continue;
+                var v = a;
+                v.DiscardId = c.Id;
+                v.DiscardChosen = true;
+                list.Add(v);
+            }
         }
 
         /// <summary>生成属性として選択できる属性（無以外）。</summary>
@@ -920,7 +1040,10 @@ namespace EnergyCharge.Core
             // コスト計算パイプライン（接触枠は宣言時に消費する）
             int reduction = CostReductionFor(a.Player, c);
             if (State.Stage >= FusionStage.Contact && c.Def.IsMultiFaction && !p.ContactDiscountUsed)
+            {
                 p.ContactDiscountUsed = true;
+                Emit(new GameEvent { Type = EventType.ContactDiscountUsed, Player = a.Player, CardId = c.Id, DefId = c.Def.Id });
+            }
             int paid = EnergyPayment.EffectiveCost(p, c.Def, reduction);
             var pay = EnergyPayment.Choose(p, c.Def, c.Id, reduction);
             if (pay == null) throw new InvalidOperationException("payment failed after check");
@@ -1256,12 +1379,14 @@ namespace EnergyCharge.Core
                         {
                             // 2 個生成の不合格：生成節のみ不発、頻度枠は消費する
                             me.UsedGenKeys.Add(key);
+                            Emit(new GameEvent { Type = EventType.EffectGenerationUsed, Player = w.Owner, SourceId = w.SourceId, DefId = key, Amount = 0, Value = me.EffectGenUsedThisTurn });
                             Emit(new GameEvent { Type = EventType.EffectFizzled, Player = w.Owner, SourceId = w.SourceId, Message = "2個生成は実支払い4以上が必要" });
                             break;
                         }
                         int gen = Math.Min(e.Amount, remaining);
                         me.UsedGenKeys.Add(key);
                         me.EffectGenUsedThisTurn += gen;
+                        Emit(new GameEvent { Type = EventType.EffectGenerationUsed, Player = w.Owner, SourceId = w.SourceId, DefId = key, Amount = gen, Value = me.EffectGenUsedThisTurn });
                         var genColor = GenColorFor(w, e);
                         if (genColor == CardColor.Neutral) break;
                         if (!GenerateResonance(w.Owner, genColor, gen)) return false;
@@ -1461,7 +1586,7 @@ namespace EnergyCharge.Core
             g.Zone = Zone.Hand;
             g.CostReductionThisTurn += costReduction;
             p.Hand.Add(g);
-            Emit(new GameEvent { Type = EventType.CardReturnedToHand, Player = p.Index, CardId = g.Id, DefId = g.Def.Id, Message = PlayerNames[p.Index] + "：" + g.Def.Name + "を手札に戻した" });
+            Emit(new GameEvent { Type = EventType.CardReturnedToHand, Player = p.Index, CardId = g.Id, DefId = g.Def.Id, Extra = g.CostReductionThisTurn, Message = PlayerNames[p.Index] + "：" + g.Def.Name + "を手札に戻した" });
         }
 
         void GrantKeyword(CardInstance u, Keyword k)
@@ -1589,7 +1714,9 @@ namespace EnergyCharge.Core
                     foreach (var v in valid)
                         if (v.SameAs(t) && resolved.Count < r.Slots[i].Max && !ContainsTarget(resolved, t)) { resolved.Add(t); break; }
                 }
-                if (resolved.Count == 0 && valid.Count > 0 && r.Slots[i].Main)
+                // MC-20261215-05: 「最大 N 体まで」のスロットでプレイヤーが明示的に 0 体を選んだ場合は、そのスロットの対象節を使わない
+                bool declined = act.ReactTargetsExplicit && r.Slots[i].UpTo && chosen.Count == 0;
+                if (resolved.Count == 0 && valid.Count > 0 && r.Slots[i].Main && !declined)
                 {
                     // 選び直し（決定的に先頭から）
                     foreach (var v in valid)
@@ -1599,7 +1726,7 @@ namespace EnergyCharge.Core
                     }
                 }
                 slotTargets[i] = resolved;
-                if (r.Slots[i].Main && resolved.Count == 0) mainFailed = true;
+                if (r.Slots[i].Main && resolved.Count == 0 && !declined) mainFailed = true;
             }
             if (r.RequiresEnemyUnit && State.Opponent(player).Battle.Count == 0) mainFailed = true;
             if (r.RequiresHand && p.Hand.Count == 0) mainFailed = true;
@@ -1951,7 +2078,7 @@ namespace EnergyCharge.Core
             }
             u.Zone = Zone.Hand;
             owner.Hand.Add(u);
-            Emit(new GameEvent { Type = EventType.UnitBounced, Player = u.Owner, CardId = u.Id, DefId = u.Def.Id, Value = 1, Message = u.Def.Name + "は手札に戻った" });
+            Emit(new GameEvent { Type = EventType.UnitBounced, Player = u.Owner, CardId = u.Id, DefId = u.Def.Id, Value = 1, Extra = u.CostReductionThisTurn, Message = u.Def.Name + "は手札に戻った" });
         }
 
         /// <summary>カードを引く。山札が空なら敗北判定待ちにして false を返す。</summary>
@@ -1967,7 +2094,7 @@ namespace EnergyCharge.Core
             p.Deck.RemoveAt(0);
             c.Zone = Zone.Hand;
             p.Hand.Add(c);
-            Emit(new GameEvent { Type = EventType.CardDrawn, Player = player, CardId = c.Id, DefId = c.Def.Id });
+            Emit(new GameEvent { Type = EventType.CardDrawn, Player = player, CardId = c.Id, DefId = c.Def.Id, Extra = c.CostReductionThisTurn });
             return true;
         }
 
@@ -2108,7 +2235,7 @@ namespace EnergyCharge.Core
             var p = s.Players[a.Player];
             var c = new CardInstance { Id = s.NextInstanceId++, Def = CardDatabase.Get(a.DraftDefId), Owner = a.Player, Zone = Zone.Hand };
             p.Hand.Add(c);
-            Emit(new GameEvent { Type = EventType.DraftChosen, Player = a.Player, CardId = c.Id, DefId = c.Def.Id, Message = PlayerNames[a.Player] + "：融合カード「" + c.Def.Name + "」を選んだ" });
+            Emit(new GameEvent { Type = EventType.DraftChosen, Player = a.Player, CardId = c.Id, DefId = c.Def.Id, Extra = c.CostReductionThisTurn, Message = PlayerNames[a.Player] + "：融合カード「" + c.Def.Name + "」を選んだ" });
             s.Pending = new PendingChoice();
             // ターン開始時トリガーの続き
             foreach (var u in new List<CardInstance>(p.Battle))

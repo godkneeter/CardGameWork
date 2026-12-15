@@ -311,16 +311,16 @@ namespace EnergyCharge.Core
         /// <summary>マリガン中か。</summary>
         public bool InMulligan;
 
-        public FusionStage Stage
+        public FusionStage Stage { get { return StageOf(FusionGauge); } }
+
+        /// <summary>融合度から段階を求める（MC-20261215-05: BoardMirror と共用するため静的関数に切り出し。値は従来どおり）。</summary>
+        public static FusionStage StageOf(int gauge)
         {
-            get
-            {
-                if (FusionGauge >= 12) return FusionStage.Singularity;
-                if (FusionGauge >= 9) return FusionStage.Fusion;
-                if (FusionGauge >= 6) return FusionStage.Crossing;
-                if (FusionGauge >= 3) return FusionStage.Contact;
-                return FusionStage.None;
-            }
+            if (gauge >= 12) return FusionStage.Singularity;
+            if (gauge >= 9) return FusionStage.Fusion;
+            if (gauge >= 6) return FusionStage.Crossing;
+            if (gauge >= 3) return FusionStage.Contact;
+            return FusionStage.None;
         }
 
         /// <summary>seed から RngState の初期値を作る（0 にはならない）。</summary>
@@ -468,6 +468,18 @@ namespace EnergyCharge.Core
         public string DraftDefId;
         /// <summary>誘発順序の選択（TriggerQueue の添字）。</summary>
         public int TriggerIndex;
+
+        // MC-20261215-05 で追加
+        /// <summary>
+        /// 反応の対象をプレイヤーが明示的に選んだか。true のとき、「最大 N 体まで」のスロット（ReactionSlot.UpTo）で
+        /// 0 体を選んだ指定をそのまま採用する（そのスロットの対象節を使わない）。false（既定）は従来どおり、主対象が空なら選び直す。
+        /// </summary>
+        public bool ReactTargetsExplicit;
+        /// <summary>
+        /// DiscardId を合法手の選択肢として指定した行動か（自分が選ぶ手札を捨てる／山札の下に置く効果の選択）。
+        /// false の行動は従来どおり（未指定ならエンジンの既定＝コスト最小）。CPU は false の行動だけを判断に使う。
+        /// </summary>
+        public bool DiscardChosen;
 
         public static GameAction Charge(int p, int cardId) { return new GameAction { Type = ActionType.Charge, Player = p, CardId = cardId, Target = Target.None, ColorChoice = -1, ReactionA = -1, ReactionB = -1, LinkedA = -1, LinkedB = -1, ConsumeColor = -1 }; }
         public static GameAction Play(int p, int cardId, Target t) { return new GameAction { Type = ActionType.Play, Player = p, CardId = cardId, Target = t, ColorChoice = -1, ReactionA = -1, ReactionB = -1, LinkedA = -1, LinkedB = -1, ConsumeColor = -1 }; }
