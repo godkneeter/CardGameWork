@@ -72,8 +72,8 @@ namespace MiraesChronicle.Core
                 2, "ember_scout", 2, "root_keeper", 1, "squirrel", 1, "harvest_spirit", 1, "earth_pulse", 1, "furnace", 1, "inferno", 1, "volcanos");
 
             Make("water_light", "聖海の守り", "水×光。攻撃誘引と回復で耐え、大型で逆転する制御型。", CardColor.Water, CardColor.Light,
-                3, "tide_scholar", 3, "squire", 1, "healing_prayer", 2, "whirlpool", 2, "knowledge_spring", 3, "ice_guard",
-                2, "light_caller", 2, "pilgrim_priest", 3, "judgment_light", 2, "white_knight", 2, "maelstrom", 1, "deep_sage",
+                3, "tide_scholar", 3, "squire", 1, "healing_prayer", 2, "whirlpool", 3, "knowledge_spring", 3, "ice_guard",
+                4, "light_caller", 2, "pilgrim_priest", 1, "judgment_light", 2, "white_knight", 1, "maelstrom", 1, "deep_sage",
                 1, "sea_dragon", 1, "abyss_beast", 2, "seraphina",
                 2, "tidal_cycle", 2, "guiding_light", 1, "healing_prayer", 1, "pilgrim_priest", 1, "deep_sage", 1, "sea_dragon", 1, "archive_keeper", 1, "energy_golem");
 
@@ -99,17 +99,17 @@ namespace MiraesChronicle.Core
             // v0.8 の無属性 3 種（コードレビュー B §4 の必須）: 旅の吟遊詩人 → 不動の岩盤（行商人 2 と入れ替え。2 コストの穴埋め）、
             // 仮面の巨像 → 疾風の目覚め（鋼鉄の巨兵 1 と入れ替え。加速の先の大型）、鉄の城門 → 冥府の城塞（古の書庫番 2 と入れ替え。制御の壁）
             MakeEx("mono_fire", "烈火の突撃", "火（単色）。速攻と火力で序盤から押し切る。", CardColor.Fire, CardColor.Fire, "blaze_knight", "速攻",
-                3, "fire_imp", 3, "powder_boy", 1, "flame_bolt", 1, "ember_scout", 3, "furnace", 3, "berserker", 3, "flame_dancer", 4, "forge_smith", 2, "flamethrower", 2, "inferno", 3, "mercenary", 4, "fire_lance", 2, "blaze_knight", 2, "fire_roc", 2, "lava_giant", 1, "volcanos", 1, "merchant");
+                2, "fire_imp", 3, "powder_boy", 1, "flame_bolt", 1, "ember_scout", 3, "furnace", 2, "berserker", 3, "flame_dancer", 4, "forge_smith", 2, "flamethrower", 3, "inferno", 3, "mercenary", 4, "fire_lance", 2, "blaze_knight", 3, "fire_roc", 2, "lava_giant", 1, "volcanos", 1, "merchant");
             MakeEx("mono_water", "蒼海の叡智", "水（単色）。ドローとバウンスで時間を稼ぎ、海竜で決める。", CardColor.Water, CardColor.Water, "leviathan", "制御",
                 2, "wave_sprite", 3, "tide_scholar", 1, "whirlpool", 3, "tidal_cycle", 4, "knowledge_spring", 3, "ice_guard", 3, "frost_wave", 2, "mermaid_singer", 2, "torrent_swordsman", 1, "coral_keeper", 3, "wisdom_tide", 2, "maelstrom", 2, "deep_sage", 3, "sea_dragon", 2, "abyss_beast", 1, "leviathan", 1, "archive_keeper", 2, "watchdog");
             MakeEx("mono_nature", "疾風の目覚め", "風（単色）。エネルギーを加速し、大型の貫通で押し込む。", CardColor.Nature, CardColor.Nature, "elder_oak", "加速",
                 3, "squirrel", 3, "sprout_sprite", 3, "harvest_prayer", 2, "giant_growth", 2, "seed_gnome", 3, "horned_boar", 1, "forest_breath", 2, "earth_pulse", 3, "root_keeper", 2, "treant_guard", 1, "harvest_spirit", 1, "breeze_spirit", 3, "forest_bear", 3, "jungle_serpent", 1, "bountiful_land", 2, "stag_king", 2, "elder_oak", 1, "steel_colossus", 1, "masked_colossus", 1, "energy_golem");
             MakeEx("mono_earth", "不動の岩盤", "土（単色）。軽減と攻撃誘引で耐え、追加チャージで大型を早く出す。", CardColor.Earth, CardColor.Earth, "gaia_mammoth", "中速",
-                4, "clay_gnome", 1, "stone_skin", 4, "vein_digger", 2, "shell_tortoise", 3, "rockfall", 3, "stone_tower_guard", 3, "cave_miner", 1, "moving_wall", 1, "bedrock_blessing", 2, "earthquake", 2, "stoneaxe_brute", 1, "rock_ram", 1, "granite_armadillo", 4, "rock_crusher", 1, "mountain_giant", 1, "gaia_mammoth", 1, "wandering_bard", 1, "watchdog", 4, "merchant");
+                1, "clay_gnome", 1, "stone_skin", 1, "vein_digger", 2, "shell_tortoise", 3, "rockfall", 3, "stone_tower_guard", 4, "cave_miner", 1, "moving_wall", 2, "bedrock_blessing", 2, "earthquake", 3, "stoneaxe_brute", 1, "rock_ram", 2, "granite_armadillo", 4, "rock_crusher", 2, "mountain_giant", 2, "gaia_mammoth", 2, "wandering_bard", 4, "merchant");
             MakeEx("mono_light", "聖光の砦", "光（単色）。攻撃誘引と回復で耐え、トークンと吸収で押し返す。", CardColor.Light, CardColor.Light, "seraphina", "制御",
-                2, "blessing", 3, "guiding_light", 4, "temple_porter", 1, "healing_prayer", 1, "light_shield", 3, "squire", 3, "light_caller", 1, "rally_call", 2, "pilgrim_priest", 3, "dawn_cleric", 3, "judgment_light", 3, "white_knight", 3, "light_archbishop", 2, "guardian_angel", 1, "paladin_commander", 1, "pegasus_knight", 2, "seraphina", 2, "merchant");
+                1, "blessing", 3, "guiding_light", 3, "temple_porter", 1, "healing_prayer", 1, "light_shield", 2, "squire", 3, "light_caller", 1, "rally_call", 2, "pilgrim_priest", 3, "dawn_cleric", 3, "judgment_light", 3, "white_knight", 3, "light_archbishop", 2, "guardian_angel", 1, "paladin_commander", 1, "pegasus_knight", 2, "seraphina", 4, "merchant", 1, "steel_colossus");
             MakeEx("mono_dark", "深淵の呪い", "闇（単色）。破壊と吸命で盤面とライフを削り取る。", CardColor.Dark, CardColor.Dark, "necros", "制御",
-                4, "shadow_familiar", 1, "grave_robber", 1, "curse", 4, "ambush", 2, "shadow_assassin", 4, "night_whisper", 2, "black_market_thief", 4, "ghoul", 1, "miasma", 1, "soul_reaper", 4, "dark_pact", 1, "vampire_noble", 2, "nether_knight", 1, "death_sentence", 1, "mind_eater", 1, "necros", 2, "merchant", 4, "old_golem");
+                2, "shadow_familiar", 1, "grave_robber", 1, "curse", 3, "ambush", 2, "shadow_assassin", 4, "night_whisper", 2, "black_market_thief", 4, "ghoul", 1, "miasma", 1, "soul_reaper", 4, "dark_pact", 1, "vampire_noble", 4, "nether_knight", 1, "death_sentence", 2, "mind_eater", 1, "necros", 2, "merchant", 4, "old_golem");
             MakeEx("earth_dark", "冥府の城塞", "土×闇。堅い壁で受け止め、闇の除去と吸命で勝ち切る。", CardColor.Earth, CardColor.Dark, "granite_armadillo", "制御",
                 3, "clay_gnome", 2, "vein_digger", 3, "rockfall", 2, "moving_wall", 3, "stone_tower_guard", 2, "stoneaxe_brute", 2, "granite_armadillo", 2, "mountain_giant", 1, "gaia_mammoth", 3, "curse", 2, "ambush", 2, "black_market_thief", 3, "soul_reaper", 2, "vampire_noble", 2, "death_sentence", 1, "mind_eater", 1, "grave_robber", 1, "shadow_altar_keeper", 1, "necros", 2, "iron_gate");
             MakeEx("fire_earth", "溶岩の行進", "火×土。軽減を持つユニットを火力で援護する中速型。", CardColor.Fire, CardColor.Earth, "stoneaxe_brute", "中速",
