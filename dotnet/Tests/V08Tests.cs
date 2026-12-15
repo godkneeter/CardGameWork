@@ -339,22 +339,21 @@ namespace EnergyCharge.Tests
                             case "grave_robber":
                             case "temple_porter": f[6] = "1"; break;
                             case "mind_eater": f[5] = "6"; f[6] = "7"; break;
-                            case "wisdom_tide": f[9] = "手札を1枚捨てる。3枚ドロー"; break;
-                            case "stag_king": f[9] = "登場時：自軍ユニット全体に+1/+0（そのターン中）。自軍ユニットを追加行動させる"; break;
+                            // MC-20261215-07A: 条件は文頭（「そうした場合、」「自軍ユニットがN体以上いる場合、」）、「最大N体」を表示する
+                            case "wisdom_tide": f[9] = "手札を1枚捨てる。そうした場合、3枚ドロー"; break;
+                            case "stag_king": f[9] = "登場時：自軍ユニット全体に+1/+0（そのターン中）。自軍ユニットが4体以上いる場合、自軍ユニット最大2体を追加行動させる"; break;
                             case "stone_skin": f[9] = "自軍ユニット1体に+0/+3"; break;
                             case "death_sentence": f[3] = "5"; f[9] = "相手ユニット1体を破壊する。自分は1ダメージを受ける。1枚ドロー"; break;
                             case "masked_colossus":
                                 f[5] = "7"; f[6] = "8";
-                                f[9] = "登場時：残響2個を消費してもよい。そうした場合、";
+                                // MC-20261215-07A: 対象なし＝このユニット。正式文と完全一致
+                                f[9] = "登場時：残響2個を消費してもよい。そうした場合、このユニットは永続+2/+2を得る";
                                 break;
                         }
                         Eq(f[1], d.Name, "name " + f[0]); Eq(f[2], d.Color.ToString(), "color " + f[0]); Eq(int.Parse(f[3]), d.Cost, "cost " + f[0]); Eq(f[4], d.Type.ToString(), "type " + f[0]);
                         if (d.Type == CardType.Unit) { Eq(int.Parse(f[5]), d.Atk, "atk " + f[0]); Eq(int.Parse(f[6]), d.Hp, "hp " + f[0]); }
                         Eq(f[7].Length == 0 ? Keyword.None : (Keyword)Enum.Parse(typeof(Keyword), f[7].Replace("|", ",")), d.Keywords, "kw " + f[0]);
-                        if (d.Id == "masked_colossus")
-                            Check(d.RulesText.StartsWith(f[9]) && d.RulesText.EndsWith("に+2/+2")
-                                && d.RulesText.Length > f[9].Length + "に+2/+2".Length, "強化対象が欠落: " + d.RulesText);
-                        else Eq(f[9].Replace("／", "\n"), d.RulesText, "text " + f[0]);
+                        Eq(f[9].Replace("／", "\n"), d.RulesText, "text " + f[0]);
                     }
                 }
             });

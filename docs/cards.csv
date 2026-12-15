@@ -22,7 +22,7 @@ sprout_sprite,芽吹きの精,風,2,ユニット,1,2,,登場時：山札の上�
 harvest_prayer,豊穣の祈り,風,2,スペル,,,,山札の上から1枚をタップ状態でエネルギーに置く。1枚ドロー,yes,Lorc,wheat,8,3
 horned_boar,角イノシシ,風,3,ユニット,3,3,貫通,貫通,yes,Lorc,boar-tusks,12,5
 giant_growth,巨大化,風,2,スペル,,,,自軍ユニット1体に+3/+0（そのターン中）。自軍ユニット1体を追加行動させる,yes,Lorc,muscle-up,4,2
-forest_breath,森の息吹,風,2,スペル,,,,自軍ユニット全体に+1/+1（そのターン中）。1枚ドロー,yes,Lorc,leaf-swirl,1,1
+forest_breath,森の息吹,風,2,スペル,,,,自軍ユニット全体に+1/+1（そのターン中）。自軍ユニットが3体以上いる場合、1枚ドロー,yes,Lorc,leaf-swirl,1,1
 treant_guard,大樹の番人,風,4,ユニット,3,6,攻撃誘引,攻撃誘引,yes,Lorc,beech,6,3
 forest_bear,森林の大熊,風,5,ユニット,5,5,,登場時：山札の上から1枚をタップ状態でエネルギーに置く,yes,Delapouite,bear-head,9,4
 elder_oak,古代樹エルダーオーク,風,8,ユニット,9,9,貫通,貫通,yes,Lorc,oak,6,4
@@ -60,12 +60,12 @@ fire_roc,炎爪の怪鳥,火,5,ユニット,4,4,,破壊時：相手ユニット�
 frost_wave,凍てつく波,水,3,スペル,,,,相手ユニット1体に2ダメージ。1枚ドロー,yes,Lorc,ice-bolt,5,2
 mermaid_singer,人魚の歌い手,水,3,ユニット,2,2,,登場時：相手ユニット1体を持ち主の手札に戻す,yes,Delapouite,mermaid,2,1
 coral_keeper,珊瑚礁の守り手,水,4,ユニット,2,4,攻撃誘引,攻撃誘引 / 登場時：1枚ドロー,yes,Delapouite,coral,6,3
-wisdom_tide,知恵の大潮,水,4,スペル,,,,手札を1枚捨てる。3枚ドロー,yes,Lorc,open-book,1,1
+wisdom_tide,知恵の大潮,水,4,スペル,,,,手札を1枚捨てる。そうした場合、3枚ドロー,yes,Lorc,open-book,1,1
 leviathan,海王リヴァイア,水,8,ユニット,8,9,,登場時：相手ユニット1体を持ち主の手札に戻す,yes,Delapouite,fish-monster,1,1
 seed_gnome,種まきの小人,風,2,ユニット,1,2,,破壊時：山札の上から1枚をタップ状態でエネルギーに置く,yes,Delapouite,seedling,4,2
 jungle_serpent,密林の大蛇,風,5,ユニット,5,6,貫通,貫通,yes,Lorc,snake,3,1
 bountiful_land,豊穣の大地,風,5,スペル,,,,山札の上から1枚をタップ状態でエネルギーに置く。2枚ドロー,yes,Delapouite,cornucopia,1,1
-stag_king,森の鹿王,風,6,ユニット,5,6,,登場時：自軍ユニット全体に+1/+0（そのターン中）。自軍ユニットを追加行動させる,yes,Lorc,stag-head,3,2
+stag_king,森の鹿王,風,6,ユニット,5,6,,登場時：自軍ユニット全体に+1/+0（そのターン中）。自軍ユニットが4体以上いる場合、自軍ユニット最大2体を追加行動させる,yes,Lorc,stag-head,3,2
 clay_gnome,土くれの小人,土,1,ユニット,1,1,軽減1,軽減1,yes,Cathelineau,bad-gnome,11,4
 stone_skin,岩の鎧,土,1,スペル,,,,自軍ユニット1体に+0/+3,yes,Delapouite,armor-upgrade,2,1
 vein_digger,地脈の掘り手,土,2,ユニット,2,2,,登場時：このターン、もう1回チャージできる,yes,Delapouite,miner,8,3
@@ -105,14 +105,14 @@ paladin_commander,聖騎士団長,光,5,ユニット,4,5,攻撃誘引,攻撃誘�
 pegasus_knight,天馬の騎士,光,6,ユニット,5,6,吸収,吸収,yes,Skoll,pegasus,2,1
 wandering_bard,旅の吟遊詩人,無,2,ユニット,1,2,,破壊時：1枚ドロー,yes,Lorc,lyre,2,1
 iron_gate,鉄の城門,無,4,ユニット,1,6,攻撃誘引,攻撃誘引,yes,Delapouite,gate,2,1
-masked_colossus,仮面の巨像,無,7,ユニット,7,8,,登場時：残響2個を消費してもよい。そうした場合、に+2/+2,yes,Lorc,iron-mask,2,2
+masked_colossus,仮面の巨像,無,7,ユニット,7,8,,登場時：残響2個を消費してもよい。そうした場合、このユニットは永続+2/+2を得る,yes,Lorc,iron-mask,2,2
 ember_priestess,残り火の巫女,火,3,ユニット,3,3,,登場時：残響を1個生成する,yes,Muse,ember_priestess,2,1
 ember_forge,熾火の鍛冶場,火,4,ユニット,3,4,,登場時：残響を1個生成する。自軍ユニット1体に+1/+0（そのターン中）,yes,Muse,ember_forge,0,0
 dawn_priestess,暁光の巫女,光,3,ユニット,2,4,,登場時：残響を1個生成する,yes,Muse,dawn_priestess,5,2
 unity_cathedral,結束の聖堂,光,5,ユニット,4,5,,登場時：残響を1個生成する。自軍ユニット1体に保護を与える（次の自ターン開始まで）,yes,Muse,unity_cathedral,2,1
 shadow_altar_keeper,影の祭壇守,闇,2,ユニット,2,2,,破壊時：残響を1個生成する,yes,Muse,shadow_altar_keeper,0,0
 blood_contractor,血の契約者,闇,3,ユニット,3,3,,登場時：残響を1個生成する。自分は1ダメージを受ける,yes,Muse,blood_contractor,0,0
-breeze_spirit,巡り風の精,風,4,ユニット,3,4,,登場時：残響を1個生成する。に回避を与える（次の自ターン開始まで）,yes,Muse,breeze_spirit,0,0
+breeze_spirit,巡り風の精,風,4,ユニット,3,4,,登場時：残響を1個生成する。このユニットに回避を与える（次の自ターン開始まで）,yes,Muse,breeze_spirit,0,0
 swift_scout,疾風の斥候,風,2,ユニット,2,2,疾風,疾風,yes,Muse,swift_scout,3,1
 tailwind_sprite,追い風の精,風,1,ユニット,1,1,疾風,疾風,yes,Muse,tailwind_sprite,2,1
 light_shield,光の盾,光,2,スペル,,,,自軍ユニット1体に+0/+2。自軍ユニット1体に保護を与える（次の自ターン開始まで）,yes,Muse,light_shield,0,0
