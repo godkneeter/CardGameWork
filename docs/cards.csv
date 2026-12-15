@@ -106,17 +106,17 @@ pegasus_knight,天馬の騎士,光,6,ユニット,5,6,吸収,吸収,yes,Skoll,pe
 wandering_bard,旅の吟遊詩人,無,2,ユニット,1,2,,破壊時：1枚ドロー,yes,Lorc,lyre,2,1
 iron_gate,鉄の城門,無,4,ユニット,1,6,攻撃誘引,攻撃誘引,yes,Delapouite,gate,2,1
 masked_colossus,仮面の巨像,無,7,ユニット,7,8,,登場時：残響2個を消費してもよい。そうした場合、に+2/+2,yes,Lorc,iron-mask,2,2
-ember_priestess,残り火の巫女,火,3,ユニット,3,3,,登場時：残響を1個生成する,no,,,2,1
-ember_forge,熾火の鍛冶場,火,4,ユニット,3,4,,登場時：残響を1個生成する。自軍ユニット1体に+1/+0（そのターン中）,no,,,0,0
-dawn_priestess,暁光の巫女,光,3,ユニット,2,4,,登場時：残響を1個生成する,no,,,5,2
-unity_cathedral,結束の聖堂,光,5,ユニット,4,5,,登場時：残響を1個生成する。自軍ユニット1体に保護を与える（次の自ターン開始まで）,no,,,2,1
-shadow_altar_keeper,影の祭壇守,闇,2,ユニット,2,2,,破壊時：残響を1個生成する,no,,,0,0
-blood_contractor,血の契約者,闇,3,ユニット,3,3,,登場時：残響を1個生成する。自分は1ダメージを受ける,no,,,0,0
-breeze_spirit,巡り風の精,風,4,ユニット,3,4,,登場時：残響を1個生成する。に回避を与える（次の自ターン開始まで）,no,,,0,0
-swift_scout,疾風の斥候,風,2,ユニット,2,2,疾風,疾風,no,,,3,1
-tailwind_sprite,追い風の精,風,1,ユニット,1,1,疾風,疾風,no,,,2,1
-light_shield,光の盾,光,2,スペル,,,,自軍ユニット1体に+0/+2。自軍ユニット1体に保護を与える（次の自ターン開始まで）,no,,,0,0
-shadow_hide,影隠れ,闇,1,スペル,,,,自軍ユニット1体に+1/+0（そのターン中）。自軍ユニット1体に隠匿を与える（次の自ターン開始まで）,no,,,0,0
-gale_rider,烈風の騎手,火,3,ユニット,3,2,疾風,疾風 / 登場時：自軍ユニット1体に+1/+0（そのターン中）,no,,,3,1
-radiant_wallkeeper,顕光の壁守,土,4,ユニット,2,5,攻撃誘引,攻撃誘引 / 登場時：自軍ユニット1体に保護を与える（次の自ターン開始まで）,no,,,3,1
-mist_priestess,霧渡りの巫女,水,3,ユニット,2,3,,登場時：相手ユニット1体に遅延を与える。1枚ドロー,no,,,3,1
+ember_priestess,残り火の巫女,火,3,ユニット,3,3,,登場時：残響を1個生成する,yes,Muse,ember_priestess,2,1
+ember_forge,熾火の鍛冶場,火,4,ユニット,3,4,,登場時：残響を1個生成する。自軍ユニット1体に+1/+0（そのターン中）,yes,Muse,ember_forge,0,0
+dawn_priestess,暁光の巫女,光,3,ユニット,2,4,,登場時：残響を1個生成する,yes,Muse,dawn_priestess,5,2
+unity_cathedral,結束の聖堂,光,5,ユニット,4,5,,登場時：残響を1個生成する。自軍ユニット1体に保護を与える（次の自ターン開始まで）,yes,Muse,unity_cathedral,2,1
+shadow_altar_keeper,影の祭壇守,闇,2,ユニット,2,2,,破壊時：残響を1個生成する,yes,Muse,shadow_altar_keeper,0,0
+blood_contractor,血の契約者,闇,3,ユニット,3,3,,登場時：残響を1個生成する。自分は1ダメージを受ける,yes,Muse,blood_contractor,0,0
+breeze_spirit,巡り風の精,風,4,ユニット,3,4,,登場時：残響を1個生成する。に回避を与える（次の自ターン開始まで）,yes,Muse,breeze_spirit,0,0
+swift_scout,疾風の斥候,風,2,ユニット,2,2,疾風,疾風,yes,Muse,swift_scout,3,1
+tailwind_sprite,追い風の精,風,1,ユニット,1,1,疾風,疾風,yes,Muse,tailwind_sprite,2,1
+light_shield,光の盾,光,2,スペル,,,,自軍ユニット1体に+0/+2。自軍ユニット1体に保護を与える（次の自ターン開始まで）,yes,Muse,light_shield,0,0
+shadow_hide,影隠れ,闇,1,スペル,,,,自軍ユニット1体に+1/+0（そのターン中）。自軍ユニット1体に隠匿を与える（次の自ターン開始まで）,yes,Muse,shadow_hide,0,0
+gale_rider,烈風の騎手,火,3,ユニット,3,2,疾風,疾風 / 登場時：自軍ユニット1体に+1/+0（そのターン中）,yes,Muse,gale_rider,3,1
+radiant_wallkeeper,顕光の壁守,土,4,ユニット,2,5,攻撃誘引,攻撃誘引 / 登場時：自軍ユニット1体に保護を与える（次の自ターン開始まで）,yes,Muse,radiant_wallkeeper,3,1
+mist_priestess,霧渡りの巫女,水,3,ユニット,2,3,,登場時：相手ユニット1体に遅延を与える。1枚ドロー,yes,Muse,mist_priestess,3,1
