@@ -128,9 +128,9 @@ shadow_hide	Muse	shadow_hide	仮絵（Muse 作成のプレースホルダー。�
 swift_scout	Muse	swift_scout	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
 tailwind_sprite	Muse	tailwind_sprite	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
 unity_cathedral	Muse	unity_cathedral	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
-fusion_steam_runner	pending	fusion_steam_runner	pending
-fusion_dune_sentinel	pending	fusion_dune_sentinel	pending
-fusion_twilight_watcher	pending	fusion_twilight_watcher	pending
-fusion_ember_shadow_beast	pending	fusion_ember_shadow_beast	pending
-fusion_tide_rock_giant	pending	fusion_tide_rock_giant	pending
-fusion_sun_wing	pending	fusion_sun_wing	pending
+fusion_steam_runner	Muse	fusion_steam_runner	仮絵（AI生成）
+fusion_dune_sentinel	Muse	fusion_dune_sentinel	仮絵（AI生成）
+fusion_twilight_watcher	Muse	fusion_twilight_watcher	仮絵（AI生成）
+fusion_ember_shadow_beast	Muse	fusion_ember_shadow_beast	仮絵（AI生成）
+fusion_tide_rock_giant	Muse	fusion_tide_rock_giant	仮絵（AI生成）
+fusion_sun_wing	Muse	fusion_sun_wing	仮絵（AI生成）
