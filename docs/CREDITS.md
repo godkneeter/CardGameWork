@@ -195,20 +195,20 @@
    - GPT / rarity_SR  全属性グラフィック（MC-20261215-18）
    - GPT / rarity_SSR  全属性グラフィック（MC-20261215-18）
    - GPT / rarity_UR  全属性グラフィック（MC-20261215-18）
-   - Vacuous BGM / bgm_fire_normal  Blood Forge（https://vacuous2409.itch.io/death-metal-battle-bgm-collection-vol01）・個人インディー商用可・表記必須・ループ編集・音量統一
+   - Vacuous BGM / bgm_fire_normal  Blood Forge（https://vacuous2409.itch.io/death-metal-battle-bgm-collection-vol01）・BGM: "Death Metal Battle BGM Collection Vol.01" — Vacuous BGM・個人インディー商用可・表記必須・ループ編集・音量統一
    - PeriTune / bgm_fire_trump  BattleField5（https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection）・Music by PeriTune、CC BY 4.0 https://creativecommons.org/licenses/by/4.0/、有償販売時の直接抽出防止はUnityビルド同梱で対応・ループ編集・音量統一
    - Shane Ivers / bgm_water_normal  Hummingbird（https://www.silvermansound.com/free-music/hummingbird）・CC BY 4.0 https://creativecommons.org/licenses/by/4.0/・ループ編集・音量統一
    - Hareno / bgm_water_trump  in perfect（https://www.nicovideo.jp/watch/sm47043037）・ゲーム利用可・ループ編集・音量統一
-   - Khlee-lab / bgm_wind_normal  Everybody Wanted One（https://raw.githubusercontent.com/khlee-lab/ponkiland-music/HEAD/audio/mp3/09_Everybody_Wanted_One.mp3）・Ponkiland（khlee-lab） CC BY 4.0 https://creativecommons.org/licenses/by/4.0/・ループ編集・音量統一
-   - PeriTune / bgm_wind_trump  Prairie5（https://audiostock.jp/audio/814620）・Music by PeriTune、CC BY 4.0 https://creativecommons.org/licenses/by/4.0/、有償販売時の直接抽出防止はUnityビルド同梱で対応・ループ編集・音量統一
+   - Ponkiland / bgm_wind_normal  Everybody Wanted One（https://raw.githubusercontent.com/khlee-lab/ponkiland-music/HEAD/audio/mp3/09_Everybody_Wanted_One.mp3）・Music by Ponkiland (CC BY 4.0) https://ponkiland.com/ ・ライセンス https://creativecommons.org/licenses/by/4.0/・ループ編集・音量統一
+   - PeriTune / bgm_wind_trump  Prairie5（https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection）・Music by PeriTune、CC BY 4.0 https://creativecommons.org/licenses/by/4.0/、有償販売時の直接抽出防止はUnityビルド同梱で対応・ループ編集・音量統一
    - Patrick de Arteaga / bgm_earth_normal  Karibu Watu Wangu（https://patrickdearteaga.com/en/epic-orchestral-fantasy-medieval-music/）・表記必須・ループ編集・音量統一
    - Kevin MacLeod / bgm_earth_trump  Volatile Reaction（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400039）・CC BY 4.0 https://creativecommons.org/licenses/by/4.0/・ループ編集・音量統一
    - CleytonKauffman / bgm_light_normal  Battle RPG Theme Var（https://opengameart.org/content/boss-battle-theme）・CC0・ループ編集・音量統一
-   - PeriTune / bgm_light_trump  Epic（利用規約 https://peritune.com/about/）・Music by PeriTune、CC BY 4.0 https://creativecommons.org/licenses/by/4.0/、有償販売時の直接抽出防止はUnityビルド同梱で対応・ループ編集・音量統一
-   - PeriTune / bgm_dark_normal  Gothic Dark（利用規約 https://peritune.com/about/）・Music by PeriTune、CC BY 4.0 https://creativecommons.org/licenses/by/4.0/、有償販売時の直接抽出防止はUnityビルド同梱で対応・ループ編集・音量統一
-   - Vacuous BGM / bgm_dark_trump  Throne of Eternal Night（https://vacuous2409.itch.io/gothic-boss-prelude-bgm-collection-vol03）・個人インディー商用可・表記必須・ループ編集・音量統一
+   - PeriTune / bgm_light_trump  Epic（https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection）・Music by PeriTune、CC BY 4.0 https://creativecommons.org/licenses/by/4.0/、有償販売時の直接抽出防止はUnityビルド同梱で対応・ループ編集・音量統一
+   - PeriTune / bgm_dark_normal  Gothic Dark（https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection）・Music by PeriTune、CC BY 4.0 https://creativecommons.org/licenses/by/4.0/、有償販売時の直接抽出防止はUnityビルド同梱で対応・ループ編集・音量統一
+   - Vacuous BGM / bgm_dark_trump  Throne of Eternal Night（https://vacuous2409.itch.io/gothic-boss-prelude-bgm-collection-vol03）・BGM: "Gothic Boss Prelude BGM Collection Vol.03" — Vacuous BGM・個人インディー商用可・表記必須・ループ編集・音量統一
    - QuantenBeatz / bgm_none_normal  Modularer Filterzug（https://github.com/MacStenk/quantenbeatz/releases/tag/track-modularer-filterzug）・Steven／QuantenBeatz CC BY 4.0 https://creativecommons.org/licenses/by/4.0/・ループ編集・音量統一
-   - MFP / bgm_none_trump  Binary Drift（配布サイト https://opentracks.com/）・商用・加工可、容易な抽出の防止はUnityビルド同梱で対応・ループ編集・音量統一
+   - MFP / bgm_none_trump  Binary Drift（https://opentracks.com/bgm/detail/24027）・商用・加工可、容易な抽出の防止はUnityビルド同梱で対応・ループ編集・音量統一
 
 ■ 効果音
   すべてプログラムで生成（外部素材なし）。
