@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
-using EnergyCharge.Core;
+using MiraesChronicle.Core;
 
-namespace EnergyCharge.Sim
+namespace MiraesChronicle.Sim
 {
     /// <summary>カードカタログの 1 行（T1 の表と docs/cards.csv の 1 行）。</summary>
     public sealed class CardCatalogRow

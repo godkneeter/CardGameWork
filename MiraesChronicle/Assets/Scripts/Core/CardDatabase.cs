@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace EnergyCharge.Core
+namespace MiraesChronicle.Core
 {
     /// <summary>全カード定義（仕様 §11 / レビュー A のカードリスト）。MC-20261214-01 で変換表21・勢力種族仮割り当て表22を反映。</summary>
     public static class CardDatabase

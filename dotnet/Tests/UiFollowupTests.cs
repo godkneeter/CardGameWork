@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using EnergyCharge.AI;
-using EnergyCharge.Core;
-using EnergyCharge.Core.Interaction;
-using EnergyCharge.Core.Presentation;
+using MiraesChronicle.AI;
+using MiraesChronicle.Core;
+using MiraesChronicle.Core.Interaction;
+using MiraesChronicle.Core.Presentation;
 
-namespace EnergyCharge.Tests
+namespace MiraesChronicle.Tests
 {
     /// <summary>MC-20261215-05: 対戦 UI の後続課題（エンジン候補 API・選択 UI・BoardMirror・スタック組分け）のテスト。</summary>
     static partial class Program

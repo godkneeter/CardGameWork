@@ -1,4 +1,4 @@
-namespace EnergyCharge.Core
+namespace MiraesChronicle.Core
 {
     /// <summary>
     /// ゲームの版（PROPOSAL_v0.7 §9.3）。タイトル表記・PlayerSettings.bundleVersion・CHANGELOG の最新の節はこの値にそろえる。

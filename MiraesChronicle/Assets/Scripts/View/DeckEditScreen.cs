@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using EnergyCharge.Core;
+using MiraesChronicle.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-namespace EnergyCharge.View
+namespace MiraesChronicle.View
 {
     /// <summary>
     /// デッキ編集（v0.6 §9.3）。

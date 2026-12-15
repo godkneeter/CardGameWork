@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace EnergyCharge.Core
+namespace MiraesChronicle.Core
 {
     /// <summary>検証の結果 1 件。</summary>
     public sealed class ValidationIssue

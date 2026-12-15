@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace EnergyCharge.Core
+namespace MiraesChronicle.Core
 {
     /// <summary>
     /// コスト支払いの判定と、タップするエネルギーの決定（仕様書 2.2・第5章コスト計算パイプライン）。

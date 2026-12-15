@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace EnergyCharge.Core.Presentation
+namespace MiraesChronicle.Core.Presentation
 {
     public sealed class MirrorCard
     {

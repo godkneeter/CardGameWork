@@ -1,9 +1,9 @@
 using System;
 using System.IO;
-using EnergyCharge.Core;
+using MiraesChronicle.Core;
 using UnityEngine;
 
-namespace EnergyCharge.View
+namespace MiraesChronicle.View
 {
     /// <summary>
     /// 対戦の準備画面の選択を settings.txt に保存する（PROPOSAL_v0.8b §5 §2）。

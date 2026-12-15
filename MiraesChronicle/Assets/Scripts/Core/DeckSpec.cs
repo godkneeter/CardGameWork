@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace EnergyCharge.Core
+namespace MiraesChronicle.Core
 {
     /// <summary>
     /// 対戦に使うデッキのスナップショット。Cards は元のリストのコピーで、CanonicalOrder の順に並べる

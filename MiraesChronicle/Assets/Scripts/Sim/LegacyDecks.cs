@@ -1,7 +1,7 @@
 using System.Collections.Generic;
-using EnergyCharge.Core;
+using MiraesChronicle.Core;
 
-namespace EnergyCharge.Sim
+namespace MiraesChronicle.Sim
 {
     /// <summary>
     /// v0.6 回帰用に凍結した旧 4 種のリスト（v0.7 の DeckDefinitions の 4 本をそのまま写したもの。PROPOSAL_v0.8 §9.4）。

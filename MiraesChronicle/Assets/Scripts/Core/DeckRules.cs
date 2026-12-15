@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace EnergyCharge.Core
+namespace MiraesChronicle.Core
 {
     /// <summary>デッキの問題点の種類。前の 4 つはエラー、後ろは警告（PROPOSAL_v0.6 §9.1）。
     /// MC-20261214-01 で残響・属性要求・勢力シナジーの警告を追加した（既存の値は不変）。</summary>

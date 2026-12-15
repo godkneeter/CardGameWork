@@ -2,12 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using EnergyCharge.AI;
-using EnergyCharge.Core;
-using EnergyCharge.Core.Interaction;
-using EnergyCharge.Core.Presentation;
+using MiraesChronicle.AI;
+using MiraesChronicle.Core;
+using MiraesChronicle.Core.Interaction;
+using MiraesChronicle.Core.Presentation;
 
-namespace EnergyCharge.Tests
+namespace MiraesChronicle.Tests
 {
     /// <summary>テスト用の状態ビルダー。</summary>
     sealed class B

@@ -22,7 +22,7 @@ namespace EnergyCharge.EditorTools
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var go = new GameObject("Bootstrap");
-            go.AddComponent<EnergyCharge.View.Bootstrap>();
+            go.AddComponent<MiraesChronicle.View.Bootstrap>();
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
 
@@ -38,7 +38,7 @@ namespace EnergyCharge.EditorTools
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Standalone, ManagedStrippingLevel.Low);
             PlayerSettings.SplashScreen.show = false;
-            PlayerSettings.bundleVersion = EnergyCharge.Core.GameVersion.Number; // 版は GameVersion で一元管理
+            PlayerSettings.bundleVersion = MiraesChronicle.Core.GameVersion.Number; // 版は GameVersion で一元管理
             AssetDatabase.SaveAssets();
             Debug.Log("[EnergyCharge] ProjectSetup.Setup done");
         }
@@ -52,7 +52,7 @@ namespace EnergyCharge.EditorTools
         [MenuItem("EnergyCharge/Run AutoTest (Play Mode)")]
         public static void RunAutoTestInEditor()
         {
-            EditorPrefs.SetBool(EnergyCharge.View.AutoTestRunner.EditorPrefKey, true);
+            EditorPrefs.SetBool(MiraesChronicle.View.AutoTestRunner.EditorPrefKey, true);
             EditorApplication.isPlaying = true;
         }
 
@@ -137,7 +137,7 @@ namespace EnergyCharge.EditorTools
             try
             {
                 string guid = sum.guid.ToString();
-                string text = EnergyCharge.Sim.ReleaseRules.FormatLastBuild(guid, EnergyCharge.Core.GameVersion.Number,
+                string text = MiraesChronicle.Sim.ReleaseRules.FormatLastBuild(guid, MiraesChronicle.Core.GameVersion.Number,
                     sum.buildEndedAt.ToUniversalTime().ToString("o", System.Globalization.CultureInfo.InvariantCulture));
                 Directory.CreateDirectory(Path.GetDirectoryName(LastBuildPath));
                 File.WriteAllText(LastBuildPath, text, new System.Text.UTF8Encoding(false));

@@ -5,10 +5,10 @@ using System.Globalization;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
-using EnergyCharge.AI;
-using EnergyCharge.Core;
+using MiraesChronicle.AI;
+using MiraesChronicle.Core;
 
-namespace EnergyCharge.Sim
+namespace MiraesChronicle.Sim
 {
     /// <summary>デッキ同士の総当たり（v0.6 の RunSimulation を移したもの。既定の Sequential は seed の振り方も同じ。v0.7b で PerPair を追加）。</summary>
     public static class BalanceSim

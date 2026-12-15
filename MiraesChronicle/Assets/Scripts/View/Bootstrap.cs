@@ -1,11 +1,11 @@
 using System;
 using System.Collections;
 using System.IO;
-using EnergyCharge.Core;
+using MiraesChronicle.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-namespace EnergyCharge.View
+namespace MiraesChronicle.View
 {
     /// <summary>
     /// 起動点。カメラ・AudioListener・EventSystem・キャンバスを実行時に生成する。
@@ -1269,14 +1269,14 @@ namespace EnergyCharge.View
                 Expect(m.Fits && m.TextOverIcon == 0, "energy row p" + p + " (actual game) fits the board: right " + m.Right.ToString("0") + " <= " + m.RowWidth.ToString("0"));
             }
             // (2) 7 色すべて・2 桁の数（10/12）で、自分の手番（チャージの表示あり＝いちばん狭い）とそうでないときを描いて測る
-            var fake = new EnergyCharge.Core.Presentation.MirrorPlayer { ChargeAllowance = 2, ChargesUsed = 0 };
+            var fake = new MiraesChronicle.Core.Presentation.MirrorPlayer { ChargeAllowance = 2, ChargesUsed = 0 };
             int fid = 900000;
             foreach (var c in Rules.ColorOrder)
             {
                 string defId = null;
                 foreach (var def in CardDatabase.All) if (def.IsDeckCard && def.Color == c) { defId = def.Id; break; }
                 if (defId == null) continue;
-                for (int k = 0; k < 12; k++) fake.Energy.Add(new EnergyCharge.Core.Presentation.MirrorCard { Id = fid++, DefId = defId, Owner = 0, Tapped = k >= 10 });
+                for (int k = 0; k < 12; k++) fake.Energy.Add(new MiraesChronicle.Core.Presentation.MirrorCard { Id = fid++, DefId = defId, Owner = 0, Tapped = k >= 10 });
             }
             foreach (bool active in new[] { true, false })
             {
@@ -1297,7 +1297,7 @@ namespace EnergyCharge.View
             foreach (var def in CardDatabase.All) if (def.IsDeckCard && def.Color == CardColor.Fire) { discardDef = def.Id; break; }
             int d0 = bs.CountDiscarded, r0 = bs.CountReduced, f0 = bs.CountFizzled;
 
-            var evD = new GameEvent { Type = EnergyCharge.Core.EventType.CardDiscarded, Player = BattleScreen.Cpu, CardId = 990001, DefId = discardDef, Message = "（テスト）CPUの手札から捨てられた" };
+            var evD = new GameEvent { Type = MiraesChronicle.Core.EventType.CardDiscarded, Player = BattleScreen.Cpu, CardId = 990001, DefId = discardDef, Message = "（テスト）CPUの手札から捨てられた" };
             bs.StartCoroutine(bs.TestAnimateOnly(evD));
             yield return null; yield return null;
             bool discardShown = bs.OverlayHas("Discarded", "捨てられた");
@@ -1307,7 +1307,7 @@ namespace EnergyCharge.View
 
             if (unitId != 0)
             {
-                var evR = new GameEvent { Type = EnergyCharge.Core.EventType.DamageReduced, Player = owner, CardId = unitId, Amount = 1 };
+                var evR = new GameEvent { Type = MiraesChronicle.Core.EventType.DamageReduced, Player = owner, CardId = unitId, Amount = 1 };
                 bs.StartCoroutine(bs.TestAnimateOnly(evR));
                 yield return null; yield return null;
                 bool sturdyShown = bs.OverlayHas("Popup", "堅牢");
@@ -1316,7 +1316,7 @@ namespace EnergyCharge.View
             }
 
             const string fizzleMsg = "（テスト）相手の手札がないため不発";
-            var evF = new GameEvent { Type = EnergyCharge.Core.EventType.EffectFizzled, Player = BattleScreen.Human, SourceId = 990002, Message = fizzleMsg };
+            var evF = new GameEvent { Type = MiraesChronicle.Core.EventType.EffectFizzled, Player = BattleScreen.Human, SourceId = 990002, Message = fizzleMsg };
             bs.StartCoroutine(bs.TestAnimateOnly(evF));
             yield return null; yield return null;
             string toast = bs.VisibleToast;

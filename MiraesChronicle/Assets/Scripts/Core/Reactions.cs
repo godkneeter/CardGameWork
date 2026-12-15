@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace EnergyCharge.Core
+namespace MiraesChronicle.Core
 {
     /// <summary>反応の効果ステップの種類。</summary>
     public enum ReactionStepKind

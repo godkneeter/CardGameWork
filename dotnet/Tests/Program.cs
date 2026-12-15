@@ -2,13 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using EnergyCharge.AI;
-using EnergyCharge.Core;
-using EnergyCharge.Core.Interaction;
-using EnergyCharge.Core.Presentation;
-using EnergyCharge.Sim;
+using MiraesChronicle.AI;
+using MiraesChronicle.Core;
+using MiraesChronicle.Core.Interaction;
+using MiraesChronicle.Core.Presentation;
+using MiraesChronicle.Sim;
 
-namespace EnergyCharge.Tests
+namespace MiraesChronicle.Tests
 {
     /// <summary>テスト用の状態ビルダー。</summary>
     sealed class B
@@ -726,7 +726,7 @@ namespace EnergyCharge.Tests
         }
 
         // =====================================================================
-        // シミュレーション本体は EnergyCharge.Sim（BalanceSim）。ここは v0.6 と同じ書式で出力するだけ。
+        // シミュレーション本体は MiraesChronicle.Sim（BalanceSim）。ここは v0.6 と同じ書式で出力するだけ。
         static int PrintSimulation(SimResult r, string tag)
         {
             var decks = r.Config.Decks;
@@ -1136,7 +1136,7 @@ namespace EnergyCharge.Tests
         }
 
         // =====================================================================
-        // 極端デッキ・ランダムデッキのシミュレーション（本体は EnergyCharge.Sim の DeckSim）
+        // 極端デッキ・ランダムデッキのシミュレーション（本体は MiraesChronicle.Sim の DeckSim）
         // =====================================================================
         static int PrintDeckSimulation(DeckSimResult r, string tag)
         {

@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using EnergyCharge.Core;
-using EnergyCharge.Sim;
+using MiraesChronicle.Core;
+using MiraesChronicle.Sim;
 
-namespace EnergyCharge.Tests
+namespace MiraesChronicle.Tests
 {
     /// <summary>
     /// PROPOSAL_v0.8 §9.4 の合否を、16 種の総当たり（BalanceSim）の結果から自動で判定する。

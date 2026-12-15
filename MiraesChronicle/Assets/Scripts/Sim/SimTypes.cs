@@ -1,7 +1,7 @@
 using System.Collections.Generic;
-using EnergyCharge.Core;
+using MiraesChronicle.Core;
 
-namespace EnergyCharge.Sim
+namespace MiraesChronicle.Sim
 {
     /// <summary>シミュレーションに使うデッキ。Cards の並び順は対戦結果に影響するので、そのまま使う（並べ替えない）。</summary>
     public sealed class SimDeck

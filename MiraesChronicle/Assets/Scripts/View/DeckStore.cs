@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
-using EnergyCharge.Core;
+using MiraesChronicle.Core;
 using UnityEngine;
 
-namespace EnergyCharge.View
+namespace MiraesChronicle.View
 {
     /// <summary>
     /// マイデッキの保存と読み込み（v0.6 §9.2）。

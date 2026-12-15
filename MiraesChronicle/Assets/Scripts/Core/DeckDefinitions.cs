@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace EnergyCharge.Core
+namespace MiraesChronicle.Core
 {
     public sealed class DeckDefinition
     {

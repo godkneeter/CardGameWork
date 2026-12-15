@@ -183,7 +183,7 @@ v0.1 を、レビュアー A（ゲームデザイン）、B（Unity アーキテ
 - イベント再生: エンジンは状態を即座に更新し、GameEvent（InstanceId と事後の値を持つ）を返す。View は 1 件ずつ演出し、再生が終わったら SyncFromState で状態と同期する。
 
 ## 15. アーキテクチャ（asmdef は名前で参照する）
-- EnergyCharge.Core（noEngineReferences）
+- MiraesChronicle.Core（noEngineReferences）
   - Enums
   - CardDefinition / EffectSpec / CardDatabase / DeckDefinitions
   - CardInstance / PlayerState / GameState（Clone）
@@ -196,9 +196,9 @@ v0.1 を、レビュアー A（ゲームデザイン）、B（Unity アーキテ
   - GameEvent
   - GameRng
   - InteractionStateMachine
-- EnergyCharge.AI（noEngineReferences）: CpuPlayer
-- EnergyCharge.Sim（noEngineReferences、Core と AI を参照。v0.7）: BalanceSim / SimReport（CPU 同士のシミュレーション。dotnet のテストとエディタで共用）
-- EnergyCharge.View（UnityEngine.UI を参照）
+- MiraesChronicle.AI（noEngineReferences）: CpuPlayer
+- MiraesChronicle.Sim（noEngineReferences、Core と AI を参照。v0.7）: BalanceSim / SimReport（CPU 同士のシミュレーション。dotnet のテストとエディタで共用）
+- MiraesChronicle.View（UnityEngine.UI を参照）
   - Bootstrap / ScreenRouter / TitleScreen / HowToPanel / CreditsPanel / ResultPanel / EscMenu（Screens.cs）
   - BattleScreen（対戦画面・イベント再生・CPU の手番）/ CardView
   - DeckListScreen / DeckEditScreen / DeckStore / ModalStack（マイデッキ。v0.6）
@@ -212,7 +212,7 @@ v0.1 を、レビュアー A（ゲームデザイン）、B（Unity アーキテ
 - データ検証
 - イベント列の契約
 - InteractionStateMachine
-- CPU 同士のシミュレーション（v0.8 からはプリセット 14 種の総当たり 14×14。マイデッキ用に極端デッキとランダムな有効デッキも。v0.7 からは EnergyCharge.Sim を使う）。v06 回帰として、凍結した旧 4 種の 4×4 も回す（§24）。
+- CPU 同士のシミュレーション（v0.8 からはプリセット 14 種の総当たり 14×14。マイデッキ用に極端デッキとランダムな有効デッキも。v0.7 からは MiraesChronicle.Sim を使う）。v06 回帰として、凍結した旧 4 種の 4×4 も回す（§24）。
 - 合否条件: 例外 0、全試合が決着、上限到達 0。
 - v0.8 からは勝率も合否に含める（§24、check_all の段 4b）: 各デッキの総合勝率 35〜65%、全体の先攻勝率 45〜55%、プリセットに入っていないカード・使用数 0 のカードが無いこと。1 組で 80% を超える相性などは注意として報告する。v0.7 までは勝率を目標として報告するだけだった。
 

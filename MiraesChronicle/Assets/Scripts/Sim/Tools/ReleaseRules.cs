@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using EnergyCharge.Core;
+using MiraesChronicle.Core;
 
-namespace EnergyCharge.Sim
+namespace MiraesChronicle.Sim
 {
     /// <summary>配布物に入れるか（ReleaseRules.Classify の結果）。</summary>
     public enum ReleaseClass { Include, Exclude, Unknown }
@@ -27,7 +27,7 @@ namespace EnergyCharge.Sim
     public sealed class ReleasePrecheckInput
     {
         /// <summary>今の GameVersion.Number。</summary>
-        public string GameVersion = EnergyCharge.Core.GameVersion.Number;
+        public string GameVersion = MiraesChronicle.Core.GameVersion.Number;
         /// <summary>Build_Unity6/ミラエス・クロニクル.exe がある。</summary>
         public bool ExeExists;
         /// <summary>ProjectValidation.RunAndLog() のエラーの件数。</summary>
@@ -86,7 +86,7 @@ namespace EnergyCharge.Sim
     /// <summary>manifest の材料。</summary>
     public sealed class ReleaseManifestInput
     {
-        public string GameVersion = EnergyCharge.Core.GameVersion.Number;
+        public string GameVersion = MiraesChronicle.Core.GameVersion.Number;
         public string BuildGuid;
         /// <summary>作った日時（呼び出し側で書式を決めて渡す。例 "2026-12-02T10:00:00+09:00"）。</summary>
         public string CreatedAt;

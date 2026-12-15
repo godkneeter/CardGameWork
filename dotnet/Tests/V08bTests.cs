@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using EnergyCharge.Core;
+using MiraesChronicle.Core;
 
-namespace EnergyCharge.Tests
+namespace MiraesChronicle.Tests
 {
     /// <summary>v0.8b（v1.3.1）: settings.txt の解析と書き出し（SettingsCodec。PROPOSAL_v0.8b §5 §2、B R-1）と、絵の一覧の照合（B R-9）。</summary>
     static partial class Program

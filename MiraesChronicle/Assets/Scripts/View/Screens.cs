@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
-using EnergyCharge.Core;
+using MiraesChronicle.Core;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
-namespace EnergyCharge.View
+namespace MiraesChronicle.View
 {
     public enum ReturnTo { Title, DeckList, BattleSetup }
 

@@ -1,6 +1,6 @@
 {
-    "name": "EnergyCharge.Sim",
-    "references": ["EnergyCharge.Core", "EnergyCharge.AI"],
+    "name": "MiraesChronicle.Core",
+    "references": [],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

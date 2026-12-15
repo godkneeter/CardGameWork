@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using EnergyCharge.Core;
+using MiraesChronicle.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace EnergyCharge.View
+namespace MiraesChronicle.View
 {
     /// <summary>属性内訳とコストカーブ（文字と数字つき。色だけに頼らない）。一覧と編集画面で共用。</summary>
     public sealed class DeckStatsPanel

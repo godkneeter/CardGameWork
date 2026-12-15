@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace EnergyCharge.View
+namespace MiraesChronicle.View
 {
     public enum Sfx { Click, Draw, Charge, Play, Attack, Damage, Destroy, Heal, Turn, Win, Lose, Error, Buff }
 

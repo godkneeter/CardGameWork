@@ -1,10 +1,10 @@
 using System;
-using EnergyCharge.Core;
+using MiraesChronicle.Core;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
-namespace EnergyCharge.View
+namespace MiraesChronicle.View
 {
     public static class Palette
     {

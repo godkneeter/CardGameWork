@@ -1,11 +1,11 @@
 using System;
-using EnergyCharge.Core;
-using EnergyCharge.Core.Presentation;
+using MiraesChronicle.Core;
+using MiraesChronicle.Core.Presentation;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-namespace EnergyCharge.View
+namespace MiraesChronicle.View
 {
     /// <summary>
     /// カードの表示サイズ。既存の値は変えない（MC-20261215-02 で Detail・Hand・Small を末尾に追加）。

@@ -15,7 +15,7 @@
 
 ## 構成（要点）
 - Unity プロジェクト: `MiraesChronicle/`。コード: `Assets/Scripts/{Core,AI,Sim,View}`、エディター拡張: `Assets/Editor`。
-- アセンブリ: `EnergyCharge.Core`（ルール。**UnityEngine を参照しない**・netstandard2.1・C# 9 の範囲）← `EnergyCharge.AI` ← `EnergyCharge.Sim`（いずれも noEngineReferences）。`EnergyCharge.View`（uGUI をコードで構築、Legacy Text）。`EnergyCharge.EditorTools`。
+- アセンブリ: `MiraesChronicle.Core`（ルール。**UnityEngine を参照しない**・netstandard2.1・C# 9 の範囲）← `MiraesChronicle.AI` ← `MiraesChronicle.Sim`（いずれも noEngineReferences）。`MiraesChronicle.View`（uGUI をコードで構築、Legacy Text）。`EnergyCharge.EditorTools`。
 - 名前空間・asmdef 名・フォルダ名 `MiraesChronicle`・カード ID・プリセット ID は **変えない**（保存データと互換性のため）。
 - `CardColor` の数値（Fire=0 … Dark=6）とカードの登録順を変えると、対局結果と baseline が変わる。変えない。
 - 属性の数や並びを直書きしない（`Rules.ColorCount`・`Rules.ColorOrder`・`Rules.NonNeutralColors` を使う）。

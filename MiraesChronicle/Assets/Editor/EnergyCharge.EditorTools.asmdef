@@ -1,10 +1,10 @@
 {
     "name": "EnergyCharge.EditorTools",
     "references": [
-        "EnergyCharge.Core",
-        "EnergyCharge.AI",
-        "EnergyCharge.Sim",
-        "EnergyCharge.View",
+        "MiraesChronicle.Core",
+        "MiraesChronicle.AI",
+        "MiraesChronicle.Sim",
+        "MiraesChronicle.View",
         "UnityEngine.UI"
     ],
     "includePlatforms": [

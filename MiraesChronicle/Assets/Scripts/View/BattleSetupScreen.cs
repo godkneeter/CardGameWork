@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using EnergyCharge.Core;
+using MiraesChronicle.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace EnergyCharge.View
+namespace MiraesChronicle.View
 {
     /// <summary>
     /// 対戦の準備画面（PROPOSAL_v0.8 §9.5、review_C S-1〜S-6）。

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-namespace EnergyCharge.Core
+namespace MiraesChronicle.Core
 {
     /// <summary>ユーザーが作ったデッキ（作りかけも含む）。</summary>
     public sealed class UserDeck

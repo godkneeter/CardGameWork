@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace EnergyCharge.Core.Interaction
+namespace MiraesChronicle.Core.Interaction
 {
     /// <summary>
     /// 入力状態。既存の値は変えない（MC-20261215-02 で選択待ち・反応の状態を末尾に追加）。

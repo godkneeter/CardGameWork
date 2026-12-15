@@ -2,12 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using EnergyCharge.Core;
-using EnergyCharge.Sim;
+using MiraesChronicle.Core;
+using MiraesChronicle.Sim;
 
-namespace EnergyCharge.Tests
+namespace MiraesChronicle.Tests
 {
-    /// <summary>v0.7: EnergyCharge.Sim の API と Core.Validation のテスト（PROPOSAL_v0.7 §9.1・§9.2）。</summary>
+    /// <summary>v0.7: MiraesChronicle.Sim の API と Core.Validation のテスト（PROPOSAL_v0.7 §9.1・§9.2）。</summary>
     static partial class Program
     {
         // =====================================================================

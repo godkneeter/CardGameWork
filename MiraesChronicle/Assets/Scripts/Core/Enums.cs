@@ -1,6 +1,6 @@
 using System;
 
-namespace EnergyCharge.Core
+namespace MiraesChronicle.Core
 {
     /// <summary>属性。値は保存・baseline に関わるので変えない。v0.8 で Earth・Dark を末尾に追加。表示の順は Rules.ColorOrder（火・水・風・土・光・闇・無）。</summary>
     public enum CardColor { Fire = 0, Water = 1, Nature = 2, Light = 3, Neutral = 4, Earth = 5, Dark = 6 }

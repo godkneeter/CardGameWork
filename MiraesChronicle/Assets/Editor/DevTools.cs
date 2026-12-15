@@ -4,8 +4,8 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
-using EnergyCharge.Core;
-using EnergyCharge.Sim;
+using MiraesChronicle.Core;
+using MiraesChronicle.Sim;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -105,7 +105,7 @@ namespace EnergyCharge.EditorTools
             try
             {
                 // マイデッキ（有効なものだけ）。ユーザーの保存先を読むだけ（.probe の作成や復旧処理はしない）
-                foreach (var u in EnergyCharge.View.DeckStore.PeekUserDecks())
+                foreach (var u in MiraesChronicle.View.DeckStore.PeekUserDecks())
                     if (DeckRules.Check(u.Cards).IsValid) list.Add(new SimDeck("user:" + u.Id, "マイ:" + u.Name, u.Cards));
             }
             catch (Exception e) { Debug.LogWarning("[EnergyCharge][Sim] マイデッキを読めません: " + e.Message); }

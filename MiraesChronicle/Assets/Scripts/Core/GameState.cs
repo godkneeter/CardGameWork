@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace EnergyCharge.Core
+namespace MiraesChronicle.Core
 {
     /// <summary>持続するステータス修正 1 件（修正台帳の要素）。</summary>
     public sealed class BuffEntry

@@ -147,7 +147,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ffd6e99fa6374364fb38aacb64451450, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: EnergyCharge.View::EnergyCharge.View.Bootstrap
+  m_EditorClassIdentifier: MiraesChronicle.View::MiraesChronicle.View.Bootstrap
 --- !u!4 &1813177742
 Transform:
   m_ObjectHideFlags: 0

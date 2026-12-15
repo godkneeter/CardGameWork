@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using EnergyCharge.Core;
-using EnergyCharge.Core.Presentation;
+using MiraesChronicle.Core;
+using MiraesChronicle.Core.Presentation;
 
 // MC-20261214-01 基盤テスト（dotnet で実行する検証プログラム。失敗があれば終了コード 1）
 static class T

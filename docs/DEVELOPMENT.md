@@ -28,20 +28,20 @@
 ### 1.1 アセンブリの依存（矢印は「参照する」）
 ```
                  +--------------------------+
-                 | EnergyCharge.Core        |  noEngineReferences（dotnet でもビルド）
+                 | MiraesChronicle.Core        |  noEngineReferences（dotnet でもビルド）
                  |  ルール・カード・状態・    |
                  |  Validation・GameVersion  |
                  +--------------------------+
                     ^          ^          ^
                     |          |          |
    +----------------+--+       |       +--+------------------------+
-   | EnergyCharge.AI   |       |       | EnergyCharge.Sim (v0.7)   |
+   | MiraesChronicle.AI   |       |       | MiraesChronicle.Sim (v0.7)   |
    |  CpuPlayer        |<------+-------|  BalanceSim / SimReport   |
    +-------------------+       |       +---------------------------+
           ^                    |          noEngineReferences。Core と AI を参照
           |                    |          ^
    +------+--------------------+--+       |
-   | EnergyCharge.View            |       |
+   | MiraesChronicle.View            |       |
    |  画面・演出・AutoTestRunner   |       |
    |  （UnityEngine.UI を参照）     |       |
    +------------------------------+       |

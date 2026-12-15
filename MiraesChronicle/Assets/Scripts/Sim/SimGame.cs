@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using EnergyCharge.AI;
-using EnergyCharge.Core;
-using EnergyCharge.Core.Presentation;
+using MiraesChronicle.AI;
+using MiraesChronicle.Core;
+using MiraesChronicle.Core.Presentation;
 
-namespace EnergyCharge.Sim
+namespace MiraesChronicle.Sim
 {
     /// <summary>PlayOne が数える補助の統計（任意）。</summary>
     public sealed class SimCounters

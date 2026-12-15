@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using EnergyCharge.Core;
+using MiraesChronicle.Core;
 
-namespace EnergyCharge.AI
+namespace MiraesChronicle.AI
 {
     /// <summary>
     /// CPU プレイヤー。1 アクションずつ決める（仕様 §13）。

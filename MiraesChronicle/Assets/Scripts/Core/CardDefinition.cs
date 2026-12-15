@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace EnergyCharge.Core
+namespace MiraesChronicle.Core
 {
     /// <summary>効果 1 つ分のデータ。</summary>
     public sealed class EffectSpec

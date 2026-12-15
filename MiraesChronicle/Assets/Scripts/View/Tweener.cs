@@ -3,7 +3,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace EnergyCharge.View
+namespace MiraesChronicle.View
 {
     /// <summary>自前の簡易トゥイーン（コルーチン）。</summary>
     public static class Tweener

@@ -255,9 +255,9 @@ namespace EnergyCharge.EditorTools
 
             var sb = new StringBuilder();
             sb.AppendLine("Player AutoTest " + (ok ? "PASS" : "FAIL") + " : " + headline);
-            sb.AppendLine("time: " + DateTime.Now.ToString("yyyy/MM/dd HH:mm:ss", CultureInfo.InvariantCulture) + "  version: " + EnergyCharge.Core.GameVersion.Number);
+            sb.AppendLine("time: " + DateTime.Now.ToString("yyyy/MM/dd HH:mm:ss", CultureInfo.InvariantCulture) + "  version: " + MiraesChronicle.Core.GameVersion.Number);
             // v0.7b: T4 は logs/last_build.txt の guid とこの行を照合する（更新日時では判定しない）
-            sb.AppendLine(EnergyCharge.Sim.ReleaseRules.SummaryBuildLine(string.IsNullOrEmpty(guid) ? "(none)" : guid));
+            sb.AppendLine(MiraesChronicle.Sim.ReleaseRules.SummaryBuildLine(string.IsNullOrEmpty(guid) ? "(none)" : guid));
             if (lines != null) foreach (var l in lines) sb.AppendLine(l);
             sb.AppendLine("report: " + Path.Combine(ShotDir, "autotest_report.txt"));
             sb.AppendLine("player.log: " + PlayerLog);

@@ -1,4 +1,4 @@
-namespace EnergyCharge.Core
+namespace MiraesChronicle.Core
 {
     public enum EventType
     {

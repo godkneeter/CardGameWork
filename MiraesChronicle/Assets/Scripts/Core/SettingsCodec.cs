@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-namespace EnergyCharge.Core
+namespace MiraesChronicle.Core
 {
     /// <summary>
     /// settings.txt の中身（PROPOSAL_v0.8b §5 §2）。SettingsCodec.Parse で作り、Set で値を変え、SettingsCodec.Encode で書き出す。

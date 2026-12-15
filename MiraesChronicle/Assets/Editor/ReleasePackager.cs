@@ -6,8 +6,8 @@ using System.IO.Compression;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
-using EnergyCharge.Core;
-using EnergyCharge.Sim;
+using MiraesChronicle.Core;
+using MiraesChronicle.Sim;
 using UnityEditor;
 using UnityEngine;
 

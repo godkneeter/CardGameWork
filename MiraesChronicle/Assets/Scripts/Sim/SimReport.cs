@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
-using EnergyCharge.Core;
+using MiraesChronicle.Core;
 
-namespace EnergyCharge.Sim
+namespace MiraesChronicle.Sim
 {
     /// <summary>SimResult の出力（Markdown・CSV）と、前回の CSV の読み込み。数値はすべて InvariantCulture。</summary>
     public static class SimReport

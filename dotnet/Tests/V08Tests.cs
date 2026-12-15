@@ -3,12 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
-using EnergyCharge.AI;
-using EnergyCharge.Core;
-using EnergyCharge.Core.Presentation;
-using EnergyCharge.Sim;
+using MiraesChronicle.AI;
+using MiraesChronicle.Core;
+using MiraesChronicle.Core.Presentation;
+using MiraesChronicle.Sim;
 
-namespace EnergyCharge.Tests
+namespace MiraesChronicle.Tests
 {
     /// <summary>v0.8: 属性の API・堅牢・吸命・手札破壊・RngState・CPU の隠し情報・凍結リスト（PROPOSAL_v0.8 §9.2・§9.6）。</summary>
     static partial class Program

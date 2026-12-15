@@ -5,10 +5,10 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
-using EnergyCharge.Core;
-using EnergyCharge.Sim;
+using MiraesChronicle.Core;
+using MiraesChronicle.Sim;
 
-namespace EnergyCharge.Tests
+namespace MiraesChronicle.Tests
 {
     /// <summary>
     /// v0.7b（開発ツール。PROPOSAL_v0.7b §9.1〜9.4）: ReleaseRules（T4 の選別・必須・前提・名前・manifest・読み直し）、
@@ -98,7 +98,7 @@ namespace EnergyCharge.Tests
                 Check(sel.Unknown.Count == 0, "unknown: " + string.Join(", ", sel.Unknown));
                 Check(sel.CanPackage, "can package");
                 foreach (var p in new[] { "ミラエス・クロニクル.exe", "UnityCrashHandler64.exe", "UnityPlayer.dll", "D3D12/D3D12Core.dll", "CREDITS.txt", "licenses/OFL.txt", "licenses/CC-BY-3.0.txt",
-                    "ミラエス・クロニクル_Data/Managed/EnergyCharge.Core.dll", "ミラエス・クロニクル_Data/Resources/unity default resources", "MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll",
+                    "ミラエス・クロニクル_Data/Managed/MiraesChronicle.Core.dll", "ミラエス・クロニクル_Data/Resources/unity default resources", "MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll",
                     "MonoBleedingEdge/etc/mono/4.5/settings.map" })
                     Check(sel.Included.Contains(p), "included " + p);
                 Check(!sel.Included.Any(p => p.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase)), "no pdb included");

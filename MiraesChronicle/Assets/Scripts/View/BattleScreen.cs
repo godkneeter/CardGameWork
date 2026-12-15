@@ -1,16 +1,16 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using EnergyCharge.AI;
-using EnergyCharge.Core;
-using EnergyCharge.Core.Interaction;
-using EnergyCharge.Core.Presentation;
+using MiraesChronicle.AI;
+using MiraesChronicle.Core;
+using MiraesChronicle.Core.Interaction;
+using MiraesChronicle.Core.Presentation;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
-using EventType = EnergyCharge.Core.EventType;
+using EventType = MiraesChronicle.Core.EventType;
 
-namespace EnergyCharge.View
+namespace MiraesChronicle.View
 {
     /// <summary>プレイヤー（リーダー）表示のクリック受け付け。</summary>
     public sealed class LeaderClick : MonoBehaviour, IPointerClickHandler
@@ -1688,5 +1688,5 @@ namespace EnergyCharge.View
         }
     }
 
-    // MC-20261215-05: 盤面の同名スタックの組分け（UnitStacks）は dotnet テストのため Core（EnergyCharge.Core.Presentation、BoardMirror.cs）へ移した。
+    // MC-20261215-05: 盤面の同名スタックの組分け（UnitStacks）は dotnet テストのため Core（MiraesChronicle.Core.Presentation、BoardMirror.cs）へ移した。
 }
