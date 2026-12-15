@@ -19,6 +19,8 @@ namespace EnergyCharge.Core.Interaction
         ReactMenu,     // 単独反応の候補一覧
         ReactTarget,   // 反応のスロット対象の選択
         LinkMenu,      // カード連動反応の候補一覧
+        // MC-20261215-05
+        OwnDiscard,    // 自分が選ぶ「手札を捨てる／山札の下に置く」効果（反応・カード）の対象カードの選択（確定前は戻れる）
     }
 
     /// <summary>選択肢 1 件（ボタン 1 つ分）。Action はエンジンの合法手列挙（GetLegalActions）から取ったもの。</summary>
@@ -79,11 +81,19 @@ namespace EnergyCharge.Core.Interaction
         /// <summary>選んだ反応スロット対象（スロットごと）。</summary>
         public List<Target>[] ReactPicks { get; private set; }
 
+        // ---- MC-20261215-05
+        /// <summary>効果生成の消去で 2 個以上消すとき（属性を混ぜて選べる）、属性ごとに選んだ個数（CardColor の値で引く）。それ以外は null。</summary>
+        public int[] ErasePicks { get; private set; }
+        /// <summary>OwnDiscard の効果が「山札の下に置く」か（false = 捨てる）。</summary>
+        public bool OwnDiscardToBottom { get; private set; }
+
         // 選びかけの合法手（連動：選んだ属性ペアの Play 合法手、単独：React 合法手）
         List<GameAction> linkedBases = new List<GameAction>();
         GameAction reactBase;
         // 選択待ちの同一性（同じ選択待ちの間は選びかけを保持する）
         string pendingStamp;
+        // MC-20261215-05: 効果生成の消去（2 個以上）の合法手（ChooseErase）
+        List<GameAction> eraseLegal = new List<GameAction>();
 
         public InteractionStateMachine(GameEngine engine, int human)
         {
@@ -141,6 +151,7 @@ namespace EnergyCharge.Core.Interaction
                 case UiState.ReactMenu:
                 case UiState.ReactTarget:
                 case UiState.LinkMenu:
+                case UiState.OwnDiscard:
                     return true;
                 default:
                     return false;
@@ -181,10 +192,12 @@ namespace EnergyCharge.Core.Interaction
                     case UiState.ReactMenu:
                     case UiState.ReactTarget:
                     case UiState.LinkMenu:
+                    case UiState.OwnDiscard:
                         return true;
                     case UiState.Mulligan:
                         return MulliganPicks.Count > 0;
                     case UiState.PendingErase:
+                        return ErasePicks != null ? ErasePickTotal > 0 : SelectedOption >= 0;
                     case UiState.DiscardChoice:
                         return SelectedOption >= 0;
                     default:
@@ -200,15 +213,20 @@ namespace EnergyCharge.Core.Interaction
             {
                 switch (State)
                 {
-                    case UiState.Mulligan: return true; // 0 枚なら「このまま」
-                    case UiState.ChargeErase:
+                    case UiState.Mulligan: return engine.CheckMulligan(Human, MulliganPicks) == FailReason.None; // 0 枚なら「このまま」
                     case UiState.PendingErase:
+                        if (ErasePicks != null) return MatchingErase().HasValue;
+                        return SelectedOption >= 0 && SelectedOption < Options.Count && Options[SelectedOption].Enabled;
+                    case UiState.ChargeErase:
                     case UiState.Draft:
                     case UiState.TriggerOrder:
                     case UiState.DiscardChoice:
+                    case UiState.OwnDiscard:
                         return SelectedOption >= 0 && SelectedOption < Options.Count && Options[SelectedOption].Enabled;
                     case UiState.ReactTarget:
-                        return ReactPicks != null && ReactSlot >= 0 && ReactSlot < ReactPicks.Length && ReactPicks[ReactSlot].Count > 0;
+                        if (ReactPicks == null || ReactSlot < 0 || ReactSlot >= ReactPicks.Length) return false;
+                        // 「最大 N 体まで」のスロットは 0 体でも決定できる（MC-20261215-05：仕様の明確化）
+                        return ReactPicks[ReactSlot].Count > 0 || ActiveReaction.Slots[ReactSlot].UpTo;
                     default: return false;
                 }
             }
@@ -242,6 +260,7 @@ namespace EnergyCharge.Core.Interaction
             ActiveReaction = null; ReactSlot = -1; ReactLinked = false; ReactPicks = null;
             linkedBases = new List<GameAction>();
             reactBase = default(GameAction);
+            ErasePicks = null; eraseLegal = new List<GameAction>(); OwnDiscardToBottom = false;
         }
 
         string Stamp()
@@ -260,11 +279,8 @@ namespace EnergyCharge.Core.Interaction
             if (State == UiState.Mulligan && st == pendingStamp) return;
             Reset(UiState.Mulligan);
             pendingStamp = st;
-            foreach (var a in Legal())
-            {
-                if (a.Type != ActionType.Mulligan || a.MulliganIds == null) continue;
-                foreach (var id in a.MulliganIds) if (!MulliganCandidates.Contains(id)) MulliganCandidates.Add(id);
-            }
+            // MC-20261215-05: 候補はエンジンの候補提示（GetMulliganCandidates）。この範囲内で選んだ組だけを確定できる
+            MulliganCandidates = engine.GetMulliganCandidates(Human);
         }
 
         /// <summary>マリガンで戻すカードの選択を切り替える。</summary>
@@ -281,6 +297,7 @@ namespace EnergyCharge.Core.Interaction
         public GameAction? ConfirmMulligan()
         {
             if (State != UiState.Mulligan) return null;
+            if (engine.CheckMulligan(Human, MulliganPicks) != FailReason.None) return null;
             return Submit(GameAction.Mulligan(Human, MulliganPicks.ToArray()));
         }
 
@@ -302,6 +319,7 @@ namespace EnergyCharge.Core.Interaction
             if (State == target && st == pendingStamp) return;
             Reset(target);
             pendingStamp = st;
+            if (target == UiState.PendingErase && s.Pending.EraseCount >= 2) { EnterEraseMulti(); return; }
             foreach (var a in Legal())
             {
                 var o = new ChoiceOption { Action = a };
@@ -344,6 +362,90 @@ namespace EnergyCharge.Core.Interaction
             }
         }
 
+        // -------------------------------------------------------------- MC-20261215-05: 効果生成の消去（2 個以上・属性を混ぜて選べる）
+
+        /// <summary>
+        /// 消す個数が 2 個以上のときは、属性ごとに個数を選ぶ（選択肢は属性ごと 1 行）。選べる属性・個数と確定できる組は、
+        /// エンジンの合法手（ChooseErase の組。属性を混ぜた組を含む）の範囲に限る。UI では合否を判定し直さない。
+        /// </summary>
+        void EnterEraseMulti()
+        {
+            ErasePicks = new int[Rules.ColorCount];
+            foreach (var a in Legal()) if (a.Type == ActionType.ChooseErase && a.EraseColors != null) eraseLegal.Add(a);
+            foreach (var c in Rules.ColorOrder)
+            {
+                if (EraseMaxOf(c) <= 0) continue;
+                Options.Add(new ChoiceOption { Color = c });
+            }
+            RefreshEraseLabels();
+        }
+
+        static int CountOf(int[] colors, CardColor c)
+        {
+            int n = 0;
+            foreach (var x in colors) if (x == (int)c) n++;
+            return n;
+        }
+
+        /// <summary>合法手の組の中で、その属性を消せる最大個数。</summary>
+        int EraseMaxOf(CardColor c)
+        {
+            int m = 0;
+            foreach (var a in eraseLegal) { int n = CountOf(a.EraseColors, c); if (n > m) m = n; }
+            return m;
+        }
+
+        public int ErasePickTotal { get { int n = 0; if (ErasePicks != null) foreach (var v in ErasePicks) n += v; return n; } }
+
+        /// <summary>選んでいる個数（属性別）。消去の複数選択中でなければ 0。</summary>
+        public int ErasePickCount(CardColor c) { return ErasePicks != null ? ErasePicks[(int)c] : 0; }
+
+        /// <summary>今の選びかけを含む（各属性の個数が選んだ個数以上の）合法手の組があるか。</summary>
+        bool EraseReachable(int[] picks)
+        {
+            foreach (var a in eraseLegal)
+            {
+                bool ok = true;
+                foreach (var c in Rules.ColorOrder) if (CountOf(a.EraseColors, c) < picks[(int)c]) { ok = false; break; }
+                if (ok) return true;
+            }
+            return false;
+        }
+
+        /// <summary>選びかけと完全に一致する合法手（無ければ null）。</summary>
+        GameAction? MatchingErase()
+        {
+            if (ErasePicks == null) return null;
+            foreach (var a in eraseLegal)
+            {
+                bool ok = a.EraseColors.Length == ErasePickTotal;
+                foreach (var c in Rules.ColorOrder) if (CountOf(a.EraseColors, c) != ErasePicks[(int)c]) { ok = false; break; }
+                if (ok) return a;
+            }
+            return null;
+        }
+
+        /// <summary>属性を 1 個足す（足せないときは、その属性を選んでいれば 1 個外す）。</summary>
+        void ToggleErasePick(CardColor c)
+        {
+            var next = (int[])ErasePicks.Clone();
+            next[(int)c]++;
+            if (EraseReachable(next)) ErasePicks = next;
+            else if (ErasePicks[(int)c] > 0) ErasePicks[(int)c]--;
+            else Toast = "その属性はこれ以上消せません";
+            RefreshEraseLabels();
+        }
+
+        void RefreshEraseLabels()
+        {
+            foreach (var o in Options)
+            {
+                int n = ErasePicks[(int)o.Color];
+                o.Label = Rules.ColorName(o.Color) + "の残響を消す" + (n > 0 ? "（" + n + "個選択中）" : "");
+                o.Detail = "最大" + EraseMaxOf(o.Color) + "個";
+            }
+        }
+
         static string TriggerName(Trigger t)
         {
             switch (t)
@@ -366,7 +468,8 @@ namespace EnergyCharge.Core.Interaction
             switch (State)
             {
                 case UiState.PendingErase:
-                    return "残響が上限" + Rules.ResonanceCap + "個を超えます（生成：" + Rules.ColorName(p.PendingGenColor) + "×" + p.PendingGenAmount + "）。消す残響を" + p.EraseCount + "個選んでください";
+                    return "残響が上限" + Rules.ResonanceCap + "個を超えます（生成：" + Rules.ColorName(p.PendingGenColor) + "×" + p.PendingGenAmount + "）。消す残響を" + p.EraseCount + "個選んでください"
+                        + (ErasePicks != null ? "（属性を混ぜて選べます。選択中 " + ErasePickTotal + "/" + p.EraseCount + "）" : "");
                 case UiState.DiscardChoice:
                     return "相手のカードの効果で手札を捨てます。捨てるカードを選んでください（残り" + p.DiscardCount + "枚）";
                 case UiState.Draft:
@@ -396,11 +499,16 @@ namespace EnergyCharge.Core.Interaction
                     return PickLinked(o);
                 case UiState.ReactTarget:
                     return ToggleReactTarget(o.Target);
-                case UiState.ChargeErase:
                 case UiState.PendingErase:
+                    if (ErasePicks != null) { ToggleErasePick(o.Color); return null; }
+                    if (!o.Enabled) return null;
+                    SelectedOption = SelectedOption == index && CanCancelSelection ? -1 : index;
+                    return null;
+                case UiState.ChargeErase:
                 case UiState.Draft:
                 case UiState.TriggerOrder:
                 case UiState.DiscardChoice:
+                case UiState.OwnDiscard:
                     if (!o.Enabled) return null;
                     SelectedOption = SelectedOption == index && CanCancelSelection ? -1 : index;
                     return null;
@@ -417,11 +525,15 @@ namespace EnergyCharge.Core.Interaction
             {
                 case UiState.Mulligan:
                     return ConfirmMulligan();
-                case UiState.ChargeErase:
                 case UiState.PendingErase:
+                    if (!CanConfirm) return null;
+                    if (ErasePicks != null) return Submit(MatchingErase().Value);
+                    return Submit(Options[SelectedOption].Action);
+                case UiState.ChargeErase:
                 case UiState.Draft:
                 case UiState.TriggerOrder:
                 case UiState.DiscardChoice:
+                case UiState.OwnDiscard:
                     if (!CanConfirm) return null;
                     return Submit(Options[SelectedOption].Action);
                 case UiState.ReactTarget:
@@ -436,7 +548,7 @@ namespace EnergyCharge.Core.Interaction
         public void ClickHandCard(int cardId)
         {
             if (State == UiState.Mulligan) { ToggleMulligan(cardId); return; }
-            if (State == UiState.DiscardChoice)
+            if (State == UiState.DiscardChoice || State == UiState.OwnDiscard)
             {
                 for (int i = 0; i < Options.Count; i++)
                     if (Options[i].CardId == cardId) { SelectedOption = SelectedOption == i ? -1 : i; return; }
@@ -489,7 +601,7 @@ namespace EnergyCharge.Core.Interaction
                 }
                 // ユニットで対象がいない場合は不発で出す
             }
-            return Submit(GameAction.Play(Human, c.Id, Target.None));
+            return SubmitOwnDiscard(GameAction.Play(Human, c.Id, Target.None));
         }
 
         /// <summary>選んでいるカードの、連動反応つきの合法手（Play かつ LinkedA ≥ 0）。</summary>
@@ -614,10 +726,10 @@ namespace EnergyCharge.Core.Interaction
             if (State != UiState.Targeting || !TargetOptional) return null;
             if (linkedBases.Count > 0)
             {
-                foreach (var b in linkedBases) if (b.Target.IsNone) return Submit(ComposeLinked(b));
+                foreach (var b in linkedBases) if (b.Target.IsNone) return SubmitOwnDiscard(ComposeLinked(b));
                 return null;
             }
-            return Submit(GameAction.Play(Human, SelectedCard, Target.None));
+            return SubmitOwnDiscard(GameAction.Play(Human, SelectedCard, Target.None));
         }
 
         // -------------------------------------------------------------- 反応
@@ -666,7 +778,11 @@ namespace EnergyCharge.Core.Interaction
             return AdvanceReactSlot();
         }
 
-        /// <summary>次のスロットへ。対象を選ぶ余地がない（候補が上限以下）スロットは候補をそのまま採る。</summary>
+        /// <summary>
+        /// 次のスロットへ。対象数が定まっているスロットで、選ぶ余地がない（候補が上限以下）ときは候補をそのまま採る。
+        /// MC-20261215-05（仕様の明確化）：「最大 N 体まで」のスロット（ReactionSlot.UpTo）は、候補が上限以下でも必ず選ばせ、
+        /// 対象の数（0 体を含む）と対象をプレイヤーが決める。
+        /// </summary>
         GameAction? AdvanceReactSlot()
         {
             var r = ActiveReaction;
@@ -677,7 +793,8 @@ namespace EnergyCharge.Core.Interaction
                 var valid = engine.GetValidReactionTargets(Human, r, ReactSlot, ReactSlot > 0 ? ReactPicks[0] : null);
                 var uniq = new List<Target>();
                 foreach (var t in valid) { bool dup = false; foreach (var u in uniq) if (u.SameAs(t)) dup = true; if (!dup) uniq.Add(t); }
-                if (uniq.Count <= r.Slots[ReactSlot].Max) { ReactPicks[ReactSlot] = uniq; continue; }
+                bool choose = r.Slots[ReactSlot].UpTo ? uniq.Count > 0 : uniq.Count > r.Slots[ReactSlot].Max;
+                if (!choose) { ReactPicks[ReactSlot] = uniq; continue; }
                 State = UiState.ReactTarget;
                 Highlights = uniq;
                 Options = new List<ChoiceOption>();
@@ -711,7 +828,8 @@ namespace EnergyCharge.Core.Interaction
                 var a = reactBase;
                 a.Targets = new List<Target>(ReactPicks.Length > 0 ? ReactPicks[0] : new List<Target>());
                 a.Targets2 = new List<Target>(ReactPicks.Length > 1 ? ReactPicks[1] : new List<Target>());
-                return Submit(a);
+                a.ReactTargetsExplicit = true;
+                return SubmitOwnDiscard(a);
             }
             // 連動：反応の対象を決めたら、カード自身の対象を選ぶ（解決は反応 → カードの効果の順）
             var c = engine.State.Find(SelectedCard);
@@ -731,8 +849,8 @@ namespace EnergyCharge.Core.Interaction
                 Options = new List<ChoiceOption>();
                 return null;
             }
-            foreach (var b in linkedBases) if (b.Target.IsNone) return Submit(ComposeLinked(b));
-            return Submit(ComposeLinked(linkedBases[0]));
+            foreach (var b in linkedBases) if (b.Target.IsNone) return SubmitOwnDiscard(ComposeLinked(b));
+            return SubmitOwnDiscard(ComposeLinked(linkedBases[0]));
         }
 
         GameAction ComposeLinked(GameAction b)
@@ -742,6 +860,7 @@ namespace EnergyCharge.Core.Interaction
             {
                 a.LinkedTargets = new List<Target>(ReactPicks.Length > 0 ? ReactPicks[0] : new List<Target>());
                 if (ReactPicks.Length > 1) a.Targets2 = new List<Target>(ReactPicks[1]);
+                a.ReactTargetsExplicit = true;
             }
             return a;
         }
@@ -778,6 +897,7 @@ namespace EnergyCharge.Core.Interaction
                 case UiState.ChargeErase:
                 case UiState.ReactMenu:
                 case UiState.LinkMenu:
+                case UiState.OwnDiscard:
                     return null;
                 default:
                     if (owner == Human) return SelectAttacker(unitId);
@@ -817,12 +937,12 @@ namespace EnergyCharge.Core.Interaction
         {
             if (linkedBases.Count > 0)
             {
-                foreach (var b in linkedBases) if (!b.Target.IsNone && b.Target.SameAs(t)) return Submit(ComposeLinked(b));
+                foreach (var b in linkedBases) if (!b.Target.IsNone && b.Target.SameAs(t)) return SubmitOwnDiscard(ComposeLinked(b));
                 Toast = Rules.FailText(FailReason.InvalidTarget);
                 return null;
             }
             if (!engine.IsValidPlayTarget(Human, SelectedCard, t)) { Toast = Rules.FailText(FailReason.InvalidTarget); return null; }
-            return Submit(GameAction.Play(Human, SelectedCard, t));
+            return SubmitOwnDiscard(GameAction.Play(Human, SelectedCard, t));
         }
 
         // -------------------------------------------------------------- その他
@@ -855,6 +975,11 @@ namespace EnergyCharge.Core.Interaction
                 case UiState.DiscardChoice:
                     // エンジンの選択待ちそのものは取り消せない。確定前の選びかけを取り消す
                     SelectedOption = -1;
+                    if (ErasePicks != null) { ErasePicks = new int[Rules.ColorCount]; RefreshEraseLabels(); }
+                    break;
+                case UiState.OwnDiscard:
+                    // 確定前なら戻れる（行動はまだ送っていない。カード使用・連動は CardMenu、単独反応は Idle へ）
+                    if (SelectedCard > 0) BackToCardMenu(); else Reset(UiState.Idle);
                     break;
             }
         }
@@ -876,6 +1001,67 @@ namespace EnergyCharge.Core.Interaction
         {
             if (engine.State.IsOver || State == UiState.Busy) return null;
             return Submit(GameAction.Concede(Human));
+        }
+
+        // -------------------------------------------------------------- MC-20261215-05: 自分が選ぶ捨てる札
+
+        /// <summary>
+        /// カード使用・反応の行動を送る前に、自分が選ぶ「手札を捨てる／山札の下に置く」効果があれば、対象カードの選択（OwnDiscard）を挟む。
+        /// 選択肢はエンジンの合法手（DiscardChosen の行動）から、組み立てた行動と同じ行動（カード・対象・属性・反応）のものを取る。
+        /// 該当しなければ（効果が無い・捨てられる手札が無い）そのまま送る。
+        /// </summary>
+        GameAction? SubmitOwnDiscard(GameAction a)
+        {
+            var ids = new List<int>();
+            foreach (var l in Legal())
+                if (l.DiscardChosen && SameChoiceBase(l, a) && !ids.Contains(l.DiscardId)) ids.Add(l.DiscardId);
+            if (ids.Count == 0) return Submit(a);
+            int id = SelectedCard;
+            Reset(UiState.OwnDiscard);
+            SelectedCard = id;
+            OwnDiscardToBottom = OwnChoiceIsBottom(a);
+            foreach (var did in ids)
+            {
+                var c = engine.State.Find(did);
+                var v = a; v.DiscardId = did; v.DiscardChosen = true;
+                Options.Add(new ChoiceOption
+                {
+                    Action = v, CardId = did, DefId = c != null ? c.Def.Id : null,
+                    Label = c != null ? c.Def.Name : "#" + did,
+                    Detail = c != null ? "コスト" + c.Def.Cost : "",
+                    Color = c != null ? c.Def.Color : CardColor.Neutral,
+                });
+            }
+            return null;
+        }
+
+        static bool SameChoiceBase(GameAction x, GameAction y)
+        {
+            return x.Type == y.Type && x.Player == y.Player && x.CardId == y.CardId && x.Target.SameAs(y.Target)
+                && x.ColorChoice == y.ColorChoice && x.ReactionA == y.ReactionA && x.ReactionB == y.ReactionB
+                && x.LinkedA == y.LinkedA && x.LinkedB == y.LinkedB;
+        }
+
+        /// <summary>選ぶ効果が「山札の下に置く」か（反応は効果より先に解決するので反応のステップを優先して見る）。</summary>
+        bool OwnChoiceIsBottom(GameAction a)
+        {
+            ReactionDefinition r = null;
+            if (a.Type == ActionType.React) r = Reactions.Get((CardColor)a.ReactionA, (CardColor)a.ReactionB);
+            else if (a.LinkedA >= 0) r = Reactions.Get((CardColor)a.LinkedA, (CardColor)a.LinkedB);
+            if (r != null)
+                foreach (var st in r.Steps)
+                {
+                    if (st.Kind == ReactionStepKind.PutHandToDeckBottom) return true;
+                    if (st.Kind == ReactionStepKind.DiscardSelf) return false;
+                }
+            var c = engine.State.Find(a.CardId);
+            if (c != null)
+                foreach (var e in c.Def.Effects)
+                {
+                    if (e.Kind == EffectKind.PutHandToDeckBottom) return true;
+                    if (e.Kind == EffectKind.DiscardSelf) return false;
+                }
+            return false;
         }
 
         GameAction? Submit(GameAction a)
@@ -904,12 +1090,16 @@ namespace EnergyCharge.Core.Interaction
                 case UiState.DiscardChoice:
                     return PendingInfo();
                 case UiState.ReactMenu: return "宣言する反応を選んでください";
+                case UiState.OwnDiscard:
+                    return (OwnDiscardToBottom ? "山札の下に置く" : "捨てる") + "手札を1枚選んで「確定」（「戻る」で選び直し）";
                 case UiState.LinkMenu: return "カードと連動させる反応を選んでください（反応 → カードの効果 の順に解決）";
                 case UiState.ReactTarget:
                     {
                         string head = ActiveReaction != null ? "反応「" + ActiveReaction.Name + "」" : "反応";
-                        int max = ActiveReaction != null && ReactSlot >= 0 && ReactSlot < ActiveReaction.Slots.Count ? ActiveReaction.Slots[ReactSlot].Max : 1;
-                        return head + "の対象を選んでください（最大" + max + "）" + (ReactLinked ? "　" + LinkOrderText() : "");
+                        bool valid = ActiveReaction != null && ReactSlot >= 0 && ReactSlot < ActiveReaction.Slots.Count;
+                        int max = valid ? ActiveReaction.Slots[ReactSlot].Max : 1;
+                        bool upTo = valid && ActiveReaction.Slots[ReactSlot].UpTo;
+                        return head + "の対象を選んでください（" + (upTo ? "最大" + max + "体まで・0体も可" : "最大" + max) + "）" + (ReactLinked ? "　" + LinkOrderText() : "");
                     }
                 case UiState.Targeting:
                     return ReactLinked ? "カードの対象を選んでください　" + LinkOrderText() : "対象を選んでください（右クリックでキャンセル）";
