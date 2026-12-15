@@ -172,6 +172,43 @@
    - 未定 / bgm_dark_trump  属性別BGM・切札（未生成・未入稿・予約）
    - 未定 / bgm_none  属性別BGM・通常（未生成・未入稿・予約）
    - 未定 / bgm_none_trump  属性別BGM・切札（未生成・未入稿・予約）
+   - GPT / bg_battle_dark  全属性グラフィック（MC-20261215-18）
+   - GPT / bg_battle_earth  全属性グラフィック（MC-20261215-18）
+   - GPT / bg_battle_fire  全属性グラフィック（MC-20261215-18）
+   - GPT / bg_battle_light  全属性グラフィック（MC-20261215-18）
+   - GPT / bg_battle_none  全属性グラフィック（MC-20261215-18）
+   - GPT / bg_battle_water  全属性グラフィック（MC-20261215-18）
+   - GPT / bg_battle_wind  全属性グラフィック（MC-20261215-18）
+   - GPT / button_hover  全属性グラフィック（MC-20261215-18）
+   - GPT / button_normal  全属性グラフィック（MC-20261215-18）
+   - GPT / button_pressed  全属性グラフィック（MC-20261215-18）
+   - GPT / frame_dark  全属性グラフィック（MC-20261215-18）
+   - GPT / frame_earth  全属性グラフィック（MC-20261215-18）
+   - GPT / frame_fire  全属性グラフィック（MC-20261215-18）
+   - GPT / frame_light  全属性グラフィック（MC-20261215-18）
+   - GPT / frame_none  全属性グラフィック（MC-20261215-18）
+   - GPT / frame_water  全属性グラフィック（MC-20261215-18）
+   - GPT / frame_wind  全属性グラフィック（MC-20261215-18）
+   - GPT / heart  全属性グラフィック（MC-20261215-18）
+   - GPT / icon_dark  全属性グラフィック（MC-20261215-18）
+   - GPT / icon_earth  全属性グラフィック（MC-20261215-18）
+   - GPT / icon_echo_dark  全属性グラフィック（MC-20261215-18）
+   - GPT / icon_echo_earth  全属性グラフィック（MC-20261215-18）
+   - GPT / icon_echo_fire  全属性グラフィック（MC-20261215-18）
+   - GPT / icon_echo_light  全属性グラフィック（MC-20261215-18）
+   - GPT / icon_echo_none  全属性グラフィック（MC-20261215-18）
+   - GPT / icon_echo_water  全属性グラフィック（MC-20261215-18）
+   - GPT / icon_echo_wind  全属性グラフィック（MC-20261215-18）
+   - GPT / icon_fire  全属性グラフィック（MC-20261215-18）
+   - GPT / icon_light  全属性グラフィック（MC-20261215-18）
+   - GPT / icon_none  全属性グラフィック（MC-20261215-18）
+   - GPT / icon_water  全属性グラフィック（MC-20261215-18）
+   - GPT / icon_wind  全属性グラフィック（MC-20261215-18）
+   - GPT / rarity_N  全属性グラフィック（MC-20261215-18）
+   - GPT / rarity_R  全属性グラフィック（MC-20261215-18）
+   - GPT / rarity_SR  全属性グラフィック（MC-20261215-18）
+   - GPT / rarity_SSR  全属性グラフィック（MC-20261215-18）
+   - GPT / rarity_UR  全属性グラフィック（MC-20261215-18）
 
 ■ 効果音
   すべてプログラムで生成（外部素材なし）。
