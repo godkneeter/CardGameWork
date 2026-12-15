@@ -406,7 +406,8 @@ namespace EnergyCharge.View
 
         bool Matches(CardDefinition d)
         {
-            if (filterColor.HasValue && d.Color != filterColor.Value) return false;
+            // MC-20261215-05: 複合属性カードは副属性のフィルタにも出す（表示のみ。デッキ規則の判定は変えない）
+            if (filterColor.HasValue && !Rules.MatchesColorFilter(d, filterColor.Value)) return false;
             if (filterType == 0 && d.Type != CardType.Unit) return false;
             if (filterType == 1 && d.Type == CardType.Unit) return false;
             if (filterCost > 0)

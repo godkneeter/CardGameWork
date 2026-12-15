@@ -62,7 +62,7 @@ namespace EnergyCharge.AI
             if (s.Active != Me) return GameAction.EndTurn(Me);
             if (s.ActionsThisTurn >= Rules.ActionLimitPerTurn - 1) return GameAction.EndTurn(Me);
 
-            var legal = engine.GetLegalActions(Me);
+            var legal = Canonical(engine.GetLegalActions(Me));
 
             // 1. チャージ
             var charge = DecideCharge(engine, legal);
@@ -110,6 +110,17 @@ namespace EnergyCharge.AI
             return GameAction.EndTurn(Me);
         }
 
+        /// <summary>
+        /// MC-20261215-05: 自分が選ぶ捨てる札の選択肢（DiscardChosen）を除いた合法手。
+        /// CPU は従来どおりエンジンの既定（コスト最小）で捨てる札を決める（判断と対局結果を変えないため）。
+        /// </summary>
+        static List<GameAction> Canonical(List<GameAction> legal)
+        {
+            var list = new List<GameAction>(legal.Count);
+            foreach (var a in legal) if (!a.DiscardChosen) list.Add(a);
+            return list;
+        }
+
         static bool HasKind(CardDefinition d, EffectKind k)
         {
             foreach (var e in d.Effects) if (e.Kind == k) return true;
@@ -140,7 +151,7 @@ namespace EnergyCharge.AI
                 double best = v;
                 foreach (var b in clone.GetLegalActions(Me))
                 {
-                    if (b.Type != ActionType.Play) continue;
+                    if (b.Type != ActionType.Play || b.DiscardChosen) continue;
                     var c2 = clone.CloneEngine();
                     if (!c2.Apply(b).Ok) continue;
                     best = Math.Max(best, Evaluate(c2.State, Me) + PlayBias(clone, b));

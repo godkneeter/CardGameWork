@@ -39,6 +39,12 @@ namespace EnergyCharge.Core
         /// <summary>このスロットの対象を、指定スロット（添字）で選んだ対象の中から選ぶ。</summary>
         public int FromSlot = -1;
 
+        /// <summary>
+        /// 「最大 N 体まで」のスロットか（MC-20261215-05）。このスロットはプレイヤーが対象の数（0 体を含む）と対象を選べる。
+        /// それ以外のスロットは対象数が定まっている（候補が上限以下なら候補をそのまま採る）。
+        /// </summary>
+        public bool UpTo { get { return Rule == TargetRule.FriendlyUnitsUpTo; } }
+
         public ReactionSlot(TargetRule rule, bool main, int max = 1, bool damagedOnly = false, int fromSlot = -1)
         {
             Rule = rule; Main = main; Max = max; DamagedOnly = damagedOnly; FromSlot = fromSlot;
