@@ -16,7 +16,7 @@
 
 ## 3. Build
 - [ ] `EnergyCharge/Build Windows`（または T3 の中で実行）。Console に `[EnergyCharge] Build result: Succeeded`。
-  - 完了条件: `Build_Unity6/EnergyChargeDuel_Data` の更新日時が今回の時刻（差分ビルドなので exe の日時は変わらないことがある）。
+  - 完了条件: `Build_Unity6/ミラエス・クロニクル_Data` の更新日時が今回の時刻（差分ビルドなので exe の日時は変わらないことがある）。
   - 代わり: エディタを閉じて `tools/build.bat` → `logs/build_exitcode.txt` が 0。
 
 ## 4. T3 ビルド版の自動テスト
@@ -29,7 +29,7 @@
   - 前提（自動）: exe がある／Validate のエラー 0／`logs/last_build.txt` と `logs/autotest_player/summary.txt` のビルド GUID・版が一致し PASS／`Build_Unity6` の CREDITS.txt・licenses が docs の正本と同じ。
   - 選別（自動。規則は `Sim/Tools/ReleaseRules`）: 入れるもの = exe・`UnityCrashHandler64.exe`・直下の `*.dll`・`D3D12\`・`*_Data\`・`MonoBleedingEdge\`・`CREDITS.txt`・`licenses\`・`README_PLAYER.txt`。外すもの = `UserDecks*\`・`decks.*`・`settings.txt`・`logs\`・`autotest*\`・`*.log`・`*.pdb`・`*_DoNotShip\`・`*.tmp`。（主なもの。正は `ReleaseRules` の表）（主なもの。正は `ReleaseRules` の表）**どちらでもないファイルがあると止まる**（一覧が出るので、ReleaseRules を直すか、ビルドを見直す）。
   - 読み直しの検証（自動）: 必須のファイルが全部ある／外すものが無い／CREDITS・licenses が正本と同じ SHA-256／README_PLAYER に `{VERSION}` が残っていない。
-- [ ] `releases\EnergyChargeDuel_v<版>_<日付>.zip` と `…_manifest.txt` ができた。manifest の外したファイルの一覧を目で見る。
+- [ ] `releases\ミラエス・クロニクル_v<版>_<日付>.zip` と `…_manifest.txt` ができた。manifest の外したファイルの一覧を目で見る。
 - [ ] 初回や ReleaseRules を変えたとき: zip を `releases\_extract_test\` に展開して exe を起動し、タイトルの版・クレジット・README_PLAYER の版の行を確かめる。確かめたら展開先を消す。
 
 ## 6. ライセンス表記の確認

@@ -28,7 +28,7 @@ namespace EnergyCharge.Sim
     {
         /// <summary>今の GameVersion.Number。</summary>
         public string GameVersion = EnergyCharge.Core.GameVersion.Number;
-        /// <summary>Build_Unity6/EnergyChargeDuel.exe がある。</summary>
+        /// <summary>Build_Unity6/ミラエス・クロニクル.exe がある。</summary>
         public bool ExeExists;
         /// <summary>ProjectValidation.RunAndLog() のエラーの件数。</summary>
         public int ValidationErrors;
@@ -90,7 +90,7 @@ namespace EnergyCharge.Sim
         public string BuildGuid;
         /// <summary>作った日時（呼び出し側で書式を決めて渡す。例 "2026-12-02T10:00:00+09:00"）。</summary>
         public string CreatedAt;
-        /// <summary>zip のファイル名（例 EnergyChargeDuel_v1.3.1_20261202.zip）。</summary>
+        /// <summary>zip のファイル名（例 ミラエス・クロニクル_v1.3.1_20261202.zip）。</summary>
         public string ZipName;
         public long ZipSize;
         public string ZipSha256;
@@ -108,10 +108,10 @@ namespace EnergyCharge.Sim
     /// </summary>
     public static class ReleaseRules
     {
-        public const string ProductName = "EnergyChargeDuel";
-        public const string ExeName = "EnergyChargeDuel.exe";
+        public const string ProductName = "ミラエス・クロニクル";
+        public const string ExeName = "ミラエス・クロニクル.exe";
         public const string CrashHandlerName = "UnityCrashHandler64.exe";
-        public const string DataDir = "EnergyChargeDuel_Data";
+        public const string DataDir = "ミラエス・クロニクル_Data";
         public const string CreditsName = "CREDITS.txt";
         public const string ReadmeName = "README_PLAYER.txt";
         /// <summary>README_PLAYER.txt の版のプレースホルダ。</summary>
@@ -323,10 +323,10 @@ namespace EnergyCharge.Sim
         }
 
         // ------------------------------------------------------------ 名前
-        /// <summary>zip の中のルートフォルダ名（例 EnergyChargeDuel_v1.3.1）。</summary>
+        /// <summary>zip の中のルートフォルダ名（例 ミラエス・クロニクル_v1.3.1）。</summary>
         public static string RootFolder(string version) { return ProductName + "_v" + version; }
 
-        /// <summary>zip のエントリ名（/ 区切り。例 EnergyChargeDuel_v1.3.1/EnergyChargeDuel_Data/app.info）。</summary>
+        /// <summary>zip のエントリ名（/ 区切り。例 ミラエス・クロニクル_v1.3.1/ミラエス・クロニクル_Data/app.info）。</summary>
         public static string EntryName(string version, string relPath)
         {
             var p = NormalizePath(relPath);
@@ -334,7 +334,7 @@ namespace EnergyCharge.Sim
             return RootFolder(version) + "/" + p;
         }
 
-        /// <summary>出力の名前の元（例 EnergyChargeDuel_v1.3.1_20261202）。日付は InvariantCulture の yyyyMMdd。</summary>
+        /// <summary>出力の名前の元（例 ミラエス・クロニクル_v1.3.1_20261202）。日付は InvariantCulture の yyyyMMdd。</summary>
         public static string PackageBaseName(string version, DateTime date)
         {
             return RootFolder(version) + "_" + date.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
@@ -373,7 +373,7 @@ namespace EnergyCharge.Sim
             long total = 0; foreach (var f in files) total += f.Size;
             var sb = new StringBuilder();
             Action<string> L = s => sb.Append(s).Append("\r\n");
-            L("EnergyChargeDuel release manifest");
+            L("ミラエス・クロニクル release manifest");
             L("GameVersion: " + m.GameVersion);
             L("BuildGuid: " + m.BuildGuid);
             L("Created: " + m.CreatedAt);

@@ -7,7 +7,7 @@ CPU と 1 対 1 で戦うカードゲームです。手札のカードを「エ�
 ■ 起動
   1. zip を右クリック →「すべて展開」で、好きな場所に展開します。
      ※ zip を開いたまま中の exe を起動しないでください（一時フォルダで動くため、デッキが保存されず消えます）。
-  2. 展開したフォルダの EnergyChargeDuel.exe をダブルクリックします（インストールは不要です）。
+  2. 展開したフォルダの ミラエス・クロニクル.exe をダブルクリックします（インストールは不要です）。
   3. 「Windows によって PC が保護されました」と出たら、「詳細情報」→「実行」を押します（署名の無いアプリのため）。
   ウィンドウは 1600×900 で開き、サイズを変えられます。
   タイトルに表示される版は v1.3 のように短い形です。
@@ -39,7 +39,7 @@ CPU と 1 対 1 で戦うカードゲームです。手札のカードを「エ�
     decks.txt     … マイデッキ（ひとつ前の版は decks.bak）
     settings.txt  … 対戦の準備画面で最後に選んだ組み合わせ
   フォルダに書き込めない場所（Program Files など）に置いた場合は、
-  %USERPROFILE%\AppData\LocalLow\CardGameWork\EnergyChargeDuel\UserDecks に保存され、
+  %USERPROFILE%\AppData\LocalLow\CardGameWork\ミラエス・クロニクル\UserDecks に保存され、
   画面にその場所が表示されます。
 
 ■ 新しい版への引き継ぎ
@@ -50,7 +50,7 @@ CPU と 1 対 1 で戦うカードゲームです。手札のカードを「エ�
 ■ 困ったとき
   ・デッキのファイルが壊れていると、ゲームが decks.bak からの復元を提案します。
   ・不具合を伝えるときは、次のログを添えてください:
-    %USERPROFILE%\AppData\LocalLow\CardGameWork\EnergyChargeDuel\Player.log
+    %USERPROFILE%\AppData\LocalLow\CardGameWork\ミラエス・クロニクル\Player.log
 
 ■ アンインストール
   フォルダごと削除します。代わりの保存先（上の AppData の UserDecks）を使った場合は、そちらも削除します。

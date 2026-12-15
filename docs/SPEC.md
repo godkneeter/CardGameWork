@@ -8,7 +8,7 @@ v0.1 を、レビュアー A（ゲームデザイン）、B（Unity アーキテ
 ## 0. 環境・制約
 - Unity 6000.3.29f1（Unity 6.3 LTS。D:\Unity\インストール場所\6000.3.29f1。v0.5 で 2022.3.22f1 から移行）、Windows Standalone、Mono バックエンド。
 - 作業フォルダ: D:\CardGameWork（上限 50GB）
-  - EnergyChargeDuel\（Unity プロジェクト）
+  - MiraesChronicle\（Unity プロジェクト）
   - Build_Unity6\（exe、CREDITS.txt、licenses\。旧 Build\ は 2022.3 版で比較用）
   - logs\
   - tools\（build.bat など。Claude 用のスクリプトは tools\dev\）
@@ -356,7 +356,7 @@ v0.1 を、レビュアー A（ゲームデザイン）、B（Unity アーキテ
 
 ## 26. v0.7b（開発ツール）: 配布 zip、カードカタログ、組ごとの seed
 仕様の詳細: docs/PROPOSAL_v0.7b.md §9。ゲームのルールは変えていない。
-- 配布（T4）: 選別の規則は `Sim/Tools/ReleaseRules`（許可・除外・どちらでもなければ止める）。zip の中は `EnergyChargeDuel_v<版>/` の 1 フォルダで、ユーザーのデータ（UserDecks・settings.txt）・ログ・デバッグ情報（*.pdb・*_DoNotShip）は入らない。T3 に合格したビルド（`logs/last_build.txt` と summary の guid が一致）だけを包む。
+- 配布（T4）: 選別の規則は `Sim/Tools/ReleaseRules`（許可・除外・どちらでもなければ止める）。zip の中は `ミラエス・クロニクル_v<版>/` の 1 フォルダで、ユーザーのデータ（UserDecks・settings.txt）・ログ・デバッグ情報（*.pdb・*_DoNotShip）は入らない。T3 に合格したビルド（`logs/last_build.txt` と summary の guid が一致）だけを包む。
 - カード一覧（T1）: `docs/cards.csv` の列は id・name・color・cost・type・attack・health・keywords・text・art・art_author・art_icon・preset_copies・preset_decks。カード・効果文・プリセットを変えたら `Tests.dll --catalog` で作り直す。
 - バランスの seed: 既定は通し番号（Sequential。baseline と同じ）。組ごと（PerPair）では各組の seed を FNV-1a 32bit（`BalanceSim.PairSeed`）で決める。PerPair でも、デッキの一覧が違う結果どうしは Markdown の比較で「比較不可」になる（組ごとの比較は CSV の pair の行で行う）。
 - AutoTest のスクショは 25 枚以上（クレジットの先頭・末尾を追加）。

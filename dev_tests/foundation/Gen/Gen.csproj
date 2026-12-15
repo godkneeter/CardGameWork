@@ -8,8 +8,8 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../../EnergyChargeDuel/Assets/Scripts/Core/*.cs" />
-    <Compile Include="../../../EnergyChargeDuel/Assets/Scripts/Sim/Tools/CardCatalog.cs" />
+    <Compile Include="../../../MiraesChronicle/Assets/Scripts/Core/*.cs" />
+    <Compile Include="../../../MiraesChronicle/Assets/Scripts/Sim/Tools/CardCatalog.cs" />
     <Compile Include="Program.cs" />
   </ItemGroup>
 </Project>

@@ -9,6 +9,6 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../EnergyChargeDuel/Assets/Scripts/Core/*.cs" Link="%(Filename)%(Extension)" />
+    <Compile Include="../../MiraesChronicle/Assets/Scripts/Core/*.cs" Link="%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

@@ -21,7 +21,7 @@ namespace EnergyCharge.Tests
         {
             try
             {
-                string artDir = Path.Combine(root, "EnergyChargeDuel", "Assets", "Resources", "CardArt");
+                string artDir = Path.Combine(root, "MiraesChronicle", "Assets", "Resources", "CardArt");
                 string manifestPath = Path.Combine(root, "docs", "art_manifest.tsv");
                 var art = Directory.Exists(artDir) ? Directory.GetFiles(artDir).Select(Path.GetFileName).Where(f => !f.EndsWith(".meta", StringComparison.OrdinalIgnoreCase)).ToList() : new List<string>();
                 string manifest = File.Exists(manifestPath) ? File.ReadAllText(manifestPath, Encoding.UTF8) : null;
@@ -97,15 +97,15 @@ namespace EnergyCharge.Tests
                 var sel = ReleaseRules.Select(files);
                 Check(sel.Unknown.Count == 0, "unknown: " + string.Join(", ", sel.Unknown));
                 Check(sel.CanPackage, "can package");
-                foreach (var p in new[] { "EnergyChargeDuel.exe", "UnityCrashHandler64.exe", "UnityPlayer.dll", "D3D12/D3D12Core.dll", "CREDITS.txt", "licenses/OFL.txt", "licenses/CC-BY-3.0.txt",
-                    "EnergyChargeDuel_Data/Managed/EnergyCharge.Core.dll", "EnergyChargeDuel_Data/Resources/unity default resources", "MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll",
+                foreach (var p in new[] { "ミラエス・クロニクル.exe", "UnityCrashHandler64.exe", "UnityPlayer.dll", "D3D12/D3D12Core.dll", "CREDITS.txt", "licenses/OFL.txt", "licenses/CC-BY-3.0.txt",
+                    "ミラエス・クロニクル_Data/Managed/EnergyCharge.Core.dll", "ミラエス・クロニクル_Data/Resources/unity default resources", "MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll",
                     "MonoBleedingEdge/etc/mono/4.5/settings.map" })
                     Check(sel.Included.Contains(p), "included " + p);
                 Check(!sel.Included.Any(p => p.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase)), "no pdb included");
                 Eq(files.Count(f => f.EndsWith(".pdb", StringComparison.Ordinal)) + 1, sel.Excluded.Count, "excluded = pdb + UserDecks/settings.txt");
                 Check(sel.Excluded.Contains("UserDecks/settings.txt"), "UserDecks/settings.txt excluded");
                 Eq("UserDecks*/", ReleaseRules.ExcludeRule("UserDecks/settings.txt"), "rule of UserDecks");
-                Eq("*.pdb", ReleaseRules.ExcludeRule("EnergyChargeDuel_Data/Managed/UnityEngine.pdb"), "rule of pdb");
+                Eq("*.pdb", ReleaseRules.ExcludeRule("ミラエス・クロニクル_Data/Managed/UnityEngine.pdb"), "rule of pdb");
                 Eq(files.Count, sel.Included.Count + sel.Excluded.Count, "all classified");
                 var planned = new List<string>(sel.Included) { ReleaseRules.ReadmeName };
                 Check(ReleaseRules.MissingRequired(planned).Count == 0, "missing: " + string.Join(",", ReleaseRules.MissingRequired(planned)));
@@ -117,11 +117,11 @@ namespace EnergyCharge.Tests
             T("V7b-R02 Unknown stops packaging", () =>
             {
                 var files = BuildFixture();
-                files.AddRange(new[] { "foo.txt", "EnergyChargeDuel_Data2/x.bin", "licenses/other.txt", "README_PLAYER.txt", "sub/UnityPlayer.dll", "MonoBleedingEdge" /* 同名のファイル */ });
+                files.AddRange(new[] { "foo.txt", "ミラエス・クロニクル_Data2/x.bin", "licenses/other.txt", "README_PLAYER.txt", "sub/UnityPlayer.dll", "MonoBleedingEdge" /* 同名のファイル */ });
                 var sel = ReleaseRules.Select(files);
                 Check(!sel.CanPackage, "cannot package");
-                Eq("EnergyChargeDuel_Data2/x.bin,MonoBleedingEdge,README_PLAYER.txt,foo.txt,licenses/other.txt,sub/UnityPlayer.dll", string.Join(",", sel.Unknown), "unknown list (ordinal)");
-                Eq(ReleaseClass.Unknown, ReleaseRules.Classify("EnergyChargeDuel.exe.bak"), "exe.bak");
+                Eq("MonoBleedingEdge,README_PLAYER.txt,foo.txt,licenses/other.txt,sub/UnityPlayer.dll,ミラエス・クロニクル_Data2/x.bin", string.Join(",", sel.Unknown), "unknown list (ordinal)");
+                Eq(ReleaseClass.Unknown, ReleaseRules.Classify("ミラエス・クロニクル.exe.bak"), "exe.bak");
                 Eq(ReleaseClass.Unknown, ReleaseRules.Classify("other.exe"), "other exe (no *.exe rule)");
                 Eq(ReleaseClass.Unknown, ReleaseRules.Classify("crashreport/../x.dll"), "..");
                 Eq(ReleaseClass.Unknown, ReleaseRules.Classify("/UnityPlayer.dll"), "absolute");
@@ -141,28 +141,28 @@ namespace EnergyCharge.Tests
                 Eq(ReleaseClass.Exclude, ReleaseRules.Classify("energychargeduel_data/managed/X.PDB"), "pdb in data (exclude wins)");
                 Eq(ReleaseClass.Exclude, ReleaseRules.Classify("USERDECKS\\Decks.txt"), "userdecks");
                 Eq(ReleaseClass.Exclude, ReleaseRules.Classify("Settings.TXT"), "settings");
-                Eq("EnergyChargeDuel_v1.3.1/EnergyChargeDuel_Data/Managed/x.dll", ReleaseRules.EntryName("1.3.1", "EnergyChargeDuel_Data\\Managed\\x.dll"), "entry name uses /");
+                Eq("ミラエス・クロニクル_v1.3.1/ミラエス・クロニクル_Data/Managed/x.dll", ReleaseRules.EntryName("1.3.1", "ミラエス・クロニクル_Data\\Managed\\x.dll"), "entry name uses /");
             });
             T("V7b-R04 excluded at any depth (UserDecks, settings.txt, pdb, DoNotShip, logs …)", () =>
             {
                 var ex = new[]
                 {
                     "UserDecks/decks.txt", "UserDecks/decks.bak", "UserDecks/.probe", "UserDecks/decks.broken-20261202", "UserDecks_autotest/decks.txt",
-                    "settings.txt", "settings.txt.tmp", "decks.txt", "decks.broken-1", "EnergyChargeDuel_Data/settings.txt", "MonoBleedingEdge/decks.bak",
-                    "x.pdb", "EnergyChargeDuel_BurstDebugInformation_DoNotShip/lib.txt", "EnergyChargeDuel_BackUpThisFolder_ButDontShipItWithYourGame/a.cpp",
-                    "logs/a.dll", "EnergyChargeDuel_Data/logs/x", "autotest_player/01_title.png", "autotest_report.txt", "Player.log", "EnergyChargeDuel_Data/output_log.log",
-                    "a.tmp", "UnityPlayer.dll.old", ".probe", "Thumbs.db", "D3D12/desktop.ini", "crash_2026-12-02.dmp", "Crashes/x.dmp", "EnergyChargeDuel_Data/crash.txt",
+                    "settings.txt", "settings.txt.tmp", "decks.txt", "decks.broken-1", "ミラエス・クロニクル_Data/settings.txt", "MonoBleedingEdge/decks.bak",
+                    "x.pdb", "ミラエス・クロニクル_BurstDebugInformation_DoNotShip/lib.txt", "ミラエス・クロニクル_BackUpThisFolder_ButDontShipItWithYourGame/a.cpp",
+                    "logs/a.dll", "ミラエス・クロニクル_Data/logs/x", "autotest_player/01_title.png", "autotest_report.txt", "Player.log", "ミラエス・クロニクル_Data/output_log.log",
+                    "a.tmp", "UnityPlayer.dll.old", ".probe", "Thumbs.db", "D3D12/desktop.ini", "crash_2026-12-02.dmp", "Crashes/x.dmp", "ミラエス・クロニクル_Data/crash.txt",
                 };
                 foreach (var p in ex) Eq(ReleaseClass.Exclude, ReleaseRules.Classify(p), p);
                 Eq("UserDecks*/", ReleaseRules.ExcludeRule("UserDecks2/settings.txt.tmp"), "UserDecks2 is a UserDecks* folder (folder rule first)");
                 Eq("settings.txt*", ReleaseRules.ExcludeRule("settings.txt.tmp"), "settings rule");
-                Eq("*_DoNotShip/", ReleaseRules.ExcludeRule("EnergyChargeDuel_BurstDebugInformation_DoNotShip/lib.txt"), "DoNotShip rule");
+                Eq("*_DoNotShip/", ReleaseRules.ExcludeRule("ミラエス・クロニクル_BurstDebugInformation_DoNotShip/lib.txt"), "DoNotShip rule");
                 Check(ReleaseRules.ExcludeRule("UnityPlayer.dll") == null, "no rule for included");
                 Eq(ReleaseClass.Include, ReleaseRules.Classify("MonoBleedingEdge/etc/mono/2.0/settings.map"), "settings.map is not settings.txt");
             });
             T("V7b-R05 required entries", () =>
             {
-                var all = new List<string> { "EnergyChargeDuel.exe", "UnityCrashHandler64.exe", "UnityPlayer.dll", "EnergyChargeDuel_Data/app.info", "MonoBleedingEdge/etc/mono/config",
+                var all = new List<string> { "ミラエス・クロニクル.exe", "UnityCrashHandler64.exe", "UnityPlayer.dll", "ミラエス・クロニクル_Data/app.info", "MonoBleedingEdge/etc/mono/config",
                     "CREDITS.txt", "licenses/OFL.txt", "licenses/CC-BY-3.0.txt", "README_PLAYER.txt" };
                 Eq(0, ReleaseRules.MissingRequired(all).Count, "all present");
                 foreach (var req in all)
@@ -170,7 +170,7 @@ namespace EnergyCharge.Tests
                     var l = all.Where(x => x != req).ToList();
                     Eq(1, ReleaseRules.MissingRequired(l).Count, "missing " + req);
                 }
-                Eq("EnergyChargeDuel_Data/", ReleaseRules.MissingRequired(new[] { "EnergyChargeDuel.exe", "UnityCrashHandler64.exe", "UnityPlayer.dll", "EnergyChargeDuel_Data/", "MonoBleedingEdge/x",
+                Eq("ミラエス・クロニクル_Data/", ReleaseRules.MissingRequired(new[] { "ミラエス・クロニクル.exe", "UnityCrashHandler64.exe", "UnityPlayer.dll", "ミラエス・クロニクル_Data/", "MonoBleedingEdge/x",
                     "CREDITS.txt", "licenses/OFL.txt", "licenses/CC-BY-3.0.txt", "README_PLAYER.txt" }).Single(), "empty _Data folder is missing");
                 Eq(0, ReleaseRules.MissingRequired(all.Select(x => x.ToUpperInvariant())).Count, "case-insensitive");
             });
@@ -225,7 +225,7 @@ namespace EnergyCharge.Tests
                     var r = ReleaseRules.CheckPreconditions(i);
                     Check(!r.Ok && r.Problems.Count == 1 && r.Problems[0].Contains(word), word + ": " + string.Join(" / ", r.Problems));
                 };
-                ng(i => i.ExeExists = false, "EnergyChargeDuel.exe");
+                ng(i => i.ExeExists = false, "ミラエス・クロニクル.exe");
                 ng(i => i.ValidationErrors = 2, "2 件");
                 ng(i => i.CreditsMatch = false, "CREDITS.txt");
                 ng(i => i.LicensesMatch = false, "licenses");
@@ -237,15 +237,15 @@ namespace EnergyCharge.Tests
             // ---- 名前・manifest・README・読み直し
             T("V7b-N01 names: root folder, yyyyMMdd, _2 only when zip and manifest are both free", () =>
             {
-                Eq("EnergyChargeDuel_v1.3.1", ReleaseRules.RootFolder("1.3.1"), "root");
+                Eq("ミラエス・クロニクル_v1.3.1", ReleaseRules.RootFolder("1.3.1"), "root");
                 var prev = Thread.CurrentThread.CurrentCulture;
                 try
                 {
                     Thread.CurrentThread.CurrentCulture = new CultureInfo("th-TH"); // 仏暦でも yyyyMMdd は西暦（InvariantCulture）
-                    Eq("EnergyChargeDuel_v1.3.1_20261202", ReleaseRules.PackageBaseName("1.3.1", new DateTime(2026, 12, 2, 23, 59, 0)), "base name");
+                    Eq("ミラエス・クロニクル_v1.3.1_20261202", ReleaseRules.PackageBaseName("1.3.1", new DateTime(2026, 12, 2, 23, 59, 0)), "base name");
                 }
                 finally { Thread.CurrentThread.CurrentCulture = prev; }
-                string b = "EnergyChargeDuel_v1.3.1_20261202";
+                string b = "ミラエス・クロニクル_v1.3.1_20261202";
                 Eq(b, ReleaseRules.UniqueBaseName(b, new[] { "other.zip" }), "free");
                 Eq(b + "_2", ReleaseRules.UniqueBaseName(b, new[] { b + ".zip" }), "zip exists");
                 Eq(b + "_2", ReleaseRules.UniqueBaseName(b, new[] { b + "_manifest.txt" }), "only manifest exists");
@@ -258,9 +258,9 @@ namespace EnergyCharge.Tests
             {
                 var m = new ReleaseManifestInput
                 {
-                    GameVersion = "1.3.1", BuildGuid = Guid1, CreatedAt = "2026-12-02T10:00:00+09:00", ZipName = "EnergyChargeDuel_v1.3.1_20261202.zip", ZipSize = 1234, ZipSha256 = new string('a', 64),
-                    Files = new List<ReleaseFile> { new ReleaseFile("UnityPlayer.dll", 10, new string('1', 64)), new ReleaseFile("CREDITS.txt", 5, new string('2', 64)), new ReleaseFile("EnergyChargeDuel_Data/a", 1, new string('3', 64)) },
-                    ExcludedFiles = new List<string> { "UserDecks/decks.txt", "EnergyChargeDuel_Data/Managed/a.pdb" },
+                    GameVersion = "1.3.1", BuildGuid = Guid1, CreatedAt = "2026-12-02T10:00:00+09:00", ZipName = "ミラエス・クロニクル_v1.3.1_20261202.zip", ZipSize = 1234, ZipSha256 = new string('a', 64),
+                    Files = new List<ReleaseFile> { new ReleaseFile("UnityPlayer.dll", 10, new string('1', 64)), new ReleaseFile("CREDITS.txt", 5, new string('2', 64)), new ReleaseFile("ミラエス・クロニクル_Data/a", 1, new string('3', 64)) },
+                    ExcludedFiles = new List<string> { "UserDecks/decks.txt", "ミラエス・クロニクル_Data/Managed/a.pdb" },
                     ValidationErrors = 0, ValidationWarnings = 3,
                 };
                 string t = ReleaseRules.BuildManifest(m);
@@ -268,10 +268,10 @@ namespace EnergyCharge.Tests
                 Check(t.Length > 0 && t[0] != '\uFEFF', "no BOM");
                 foreach (var w in new[] { "GameVersion: 1.3.1", "BuildGuid: " + Guid1, "ZipSize: 1234", "ZipSHA256: " + new string('a', 64), "Files: 3", "TotalSize: 16", "Validate: errors 0, warnings 3", "Created: 2026-12-02T10:00:00+09:00" })
                     Check(t.Contains(w + "\r\n"), w);
-                int i1 = t.IndexOf("EnergyChargeDuel_v1.3.1/CREDITS.txt\t5\t", StringComparison.Ordinal), i2 = t.IndexOf("EnergyChargeDuel_v1.3.1/EnergyChargeDuel_Data/a\t1\t", StringComparison.Ordinal),
-                    i3 = t.IndexOf("EnergyChargeDuel_v1.3.1/UnityPlayer.dll\t10\t", StringComparison.Ordinal);
+                int i1 = t.IndexOf("ミラエス・クロニクル_v1.3.1/CREDITS.txt\t5\t", StringComparison.Ordinal), i2 = t.IndexOf("ミラエス・クロニクル_v1.3.1/ミラエス・クロニクル_Data/a\t1\t", StringComparison.Ordinal),
+                    i3 = t.IndexOf("ミラエス・クロニクル_v1.3.1/UnityPlayer.dll\t10\t", StringComparison.Ordinal);
                 Check(i1 > 0 && i1 < i2 && i2 < i3, "ordinal with top folder " + i1 + " " + i2 + " " + i3);
-                Check(t.Contains("EnergyChargeDuel_Data/Managed/a.pdb\t*.pdb\r\nUserDecks/decks.txt\tUserDecks*/\r\n"), "excluded with rule, ordinal");
+                Check(t.Contains("ミラエス・クロニクル_Data/Managed/a.pdb\t*.pdb\r\nUserDecks/decks.txt\tUserDecks*/\r\n"), "excluded with rule, ordinal");
                 Eq(t, ReleaseRules.BuildManifest(m), "same text twice");
             });
             T("V7b-N03 README_PLAYER: only {VERSION} is replaced (BOM and newlines kept), placeholders detected", () =>
@@ -296,13 +296,13 @@ namespace EnergyCharge.Tests
             {
                 Func<List<ReleaseFile>> good = () => new List<ReleaseFile>
                 {
-                    new ReleaseFile("EnergyChargeDuel.exe", 1, "01"), new ReleaseFile("UnityCrashHandler64.exe", 1, "02"), new ReleaseFile("UnityPlayer.dll", 1, "03"),
-                    new ReleaseFile("EnergyChargeDuel_Data/app.info", 1, "04"), new ReleaseFile("MonoBleedingEdge/etc/mono/config", 1, "05"), new ReleaseFile("CREDITS.txt", 1, "C1"),
+                    new ReleaseFile("ミラエス・クロニクル.exe", 1, "01"), new ReleaseFile("UnityCrashHandler64.exe", 1, "02"), new ReleaseFile("UnityPlayer.dll", 1, "03"),
+                    new ReleaseFile("ミラエス・クロニクル_Data/app.info", 1, "04"), new ReleaseFile("MonoBleedingEdge/etc/mono/config", 1, "05"), new ReleaseFile("CREDITS.txt", 1, "C1"),
                     new ReleaseFile("licenses/OFL.txt", 1, "0F"), new ReleaseFile("licenses/CC-BY-3.0.txt", 1, "CC"), new ReleaseFile("README_PLAYER.txt", 1, "RE"),
                 };
                 var canon = new Dictionary<string, string> { { "CREDITS.txt", "c1" }, { "licenses/OFL.txt", "0f" }, { "licenses/CC-BY-3.0.txt", "cc" } };
                 Eq(0, ReleaseRules.VerifyPackage(good(), good(), canon, "v1.3.1").Count, "good (sha is case-insensitive)");
-                var a = good(); a.Add(new ReleaseFile("EnergyChargeDuel_Data/Managed/x.pdb", 1, "99"));
+                var a = good(); a.Add(new ReleaseFile("ミラエス・クロニクル_Data/Managed/x.pdb", 1, "99"));
                 var p = ReleaseRules.VerifyPackage(good(), a, canon, "v1.3.1");
                 Check(p.Any(x => x.Contains("x.pdb") && x.Contains("manifest に無い")) && p.Any(x => x.Contains("x.pdb") && x.Contains("外すべき")), string.Join(" / ", p));
                 a = good(); a.RemoveAll(f => f.Path == "UnityCrashHandler64.exe");
@@ -330,7 +330,7 @@ namespace EnergyCharge.Tests
         {
             Func<string> realCsv = () =>
             {
-                string artDir = Path.Combine(ProjectRoot, "EnergyChargeDuel", "Assets", "Resources", "CardArt");
+                string artDir = Path.Combine(ProjectRoot, "MiraesChronicle", "Assets", "Resources", "CardArt");
                 var art = Directory.Exists(artDir) ? Directory.GetFiles(artDir).Select(Path.GetFileName).ToList() : new List<string>();
                 string mp = Path.Combine(ProjectRoot, "docs", "art_manifest.tsv");
                 return CardCatalog.ToCsv(File.Exists(mp) ? File.ReadAllText(mp, Encoding.UTF8) : null, art);
@@ -350,7 +350,7 @@ namespace EnergyCharge.Tests
                 }
                 finally { Thread.CurrentThread.CurrentCulture = prev; }
                 // 絵の一覧の順が違っても同じ（Directory.GetFiles の順は OS で違う）
-                string artDir = Path.Combine(ProjectRoot, "EnergyChargeDuel", "Assets", "Resources", "CardArt");
+                string artDir = Path.Combine(ProjectRoot, "MiraesChronicle", "Assets", "Resources", "CardArt");
                 var art = Directory.Exists(artDir) ? Directory.GetFiles(artDir).Select(Path.GetFileName).ToList() : new List<string>();
                 art.Reverse(); art.Add("x.png.meta");
                 string mp = Path.Combine(ProjectRoot, "docs", "art_manifest.tsv");

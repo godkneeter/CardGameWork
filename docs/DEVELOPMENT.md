@@ -91,7 +91,7 @@
 ## 2. フォルダの地図
 | PC（正本） | コンテナ（作業コピー） | 内容 |
 |---|---|---|
-| `D:\CardGameWork\EnergyChargeDuel\` | `/home/claude/work/EnergyChargeDuel/` | Unity プロジェクト |
+| `D:\CardGameWork\MiraesChronicle\` | `/home/claude/work/MiraesChronicle/` | Unity プロジェクト |
 | `…\Assets\Scripts\Core` `AI` `View` `Sim` | 同じ | ランタイムのコード |
 | `…\Assets\Editor\` | 同じ | エディタ拡張 |
 | `…\Assets\Resources\CardArt\` `Fonts\` `Credits.txt` | 同じ | 絵（256x256 PNG）・フォント・ゲーム内クレジット |
@@ -132,7 +132,7 @@
 | `EnergyCharge/Run AutoTest (Play Mode)` | エディタ | `logs/autotest_editor/autotest_report.txt` に `errors=0` |
 | `EnergyCharge/Build Windows` | エディタ | `[EnergyCharge] Build result: Succeeded`。ビルド前に T5 が自動で走り、エラーなら止まる |
 | `EnergyCharge/Build + Player AutoTest` | エディタ | ダイアログと `logs/autotest_player/summary.txt` が OK（合格条件 7 項目）。summary にビルドの GUID が入る |
-| `EnergyCharge/Package Release`（T4） | エディタ | 前提（ビルドの GUID が T3 と一致・Validate・CREDITS）→ `releases/EnergyChargeDuel_v<版>_<日付>.zip` と manifest。知らないファイルがあれば止まる |
+| `EnergyCharge/Package Release`（T4） | エディタ | 前提（ビルドの GUID が T3 と一致・Validate・CREDITS）→ `releases/ミラエス・クロニクル_v<版>_<日付>.zip` と manifest。知らないファイルがあれば止まる |
 | `EnergyCharge/Tools/Card Catalog`（T1） | エディタ | 全カードの表・検索・検証（問題の行が赤）。「CSV に書き出し」は `logs/cards.csv` |
 | `dotnet out/Tests.dll --catalog <path>` | コンテナ | `docs/cards.csv` の作り直し（カードやプリセットを変えたら必ず） |
 | `dotnet out/Tests.dll --balance <dir> <n> --per-pair-seed` | コンテナ | 組ごとの seed で総当たり（デッキを足しても同じ組の試合が変わらない。既定は従来の通し番号） |
@@ -170,7 +170,7 @@
 | Hub で別のプロジェクトを開いてしまった | エディタを閉じた後に Hub の行が並べ替わる | クリック前に必ずスクショを撮り直して座標を確かめる（v0.6 で PUNK RINDO を誤って開いた） |
 | 入力欄で ESC を押すと文字が元に戻る／ダイアログが開く | Legacy InputField の仕様と IME。ESC は IME の変換取り消しにも使われる | ゲームは入力中の ESC に 1 フレームの猶予を置いている。画面操作で文字を打つときは IME をオフ（半角）にする。変換中に「保存」を押すと未確定の文字は保存されない |
 | エディタの Console にフォント読み込みエラーが 2 件 | Unity のインストール先パスの日本語（`インストール場所`） | プロジェクトとは無関係。無視してよい |
-| ビルドしたのに exe の日時が変わらない | Unity 6 は差分ビルド | 成否は `EnergyChargeDuel_Data` の更新日時とログの `Build result` で確かめる |
+| ビルドしたのに exe の日時が変わらない | Unity 6 は差分ビルド | 成否は `ミラエス・クロニクル_Data` の更新日時とログの `Build result` で確かめる |
 | バッチビルドが動かない | エディタでプロジェクトを開いたまま | build.bat はエディタを閉じて実行する（Lockfile の警告が出る） |
 | ビルドが検証エラーで止まる | T5（IPreprocessBuildWithReport） | Console の `[EnergyCharge][Validate]` の行を見て直す |
 | カード文に英字の enum 名が出る | `CardText.Effect` / `Describe` に case が無い | `docs/checklists/add_effect.md` の 3 |

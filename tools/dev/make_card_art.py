@@ -100,7 +100,7 @@ CARD_RE = re.compile(r'^\s*(?:var \w+ = )?(Unit|Spell)\((\w+|"[a-z0-9_]+"), "([^
 
 def card_colors(root):
     """CardDatabase.cs から {id: (色, 名前, コスト)} を読む（定数の別名 F・W・G・L・N・R・K を使った書き方に合わせる）。"""
-    src = open(os.path.join(root, "EnergyChargeDuel", "Assets", "Scripts", "Core", "CardDatabase.cs"), encoding="utf-8").read()
+    src = open(os.path.join(root, "MiraesChronicle", "Assets", "Scripts", "Core", "CardDatabase.cs"), encoding="utf-8").read()
     consts = dict(re.findall(r'const string (\w+) = "([a-z0-9_]+)"', src))
     out = {}
     for _kind, ident, name, cost, alias in CARD_RE.findall(src):
@@ -129,7 +129,7 @@ def _font(size):
 
 def make_sheet(root, out_path):
     from PIL import Image, ImageDraw
-    art = os.path.join(root, "EnergyChargeDuel", "Assets", "Resources", "CardArt")
+    art = os.path.join(root, "MiraesChronicle", "Assets", "Resources", "CardArt")
     keys = sorted(f[:-4] for f in os.listdir(art) if f.endswith(".png"))
     cards = card_colors(root)
     new_ids = set()
@@ -217,7 +217,7 @@ def main():
         print("NG rsvg-convert がありません")
         return 1
     rows = manifest(a.root)
-    art = os.path.join(a.root, "EnergyChargeDuel", "Assets", "Resources", "CardArt")
+    art = os.path.join(a.root, "MiraesChronicle", "Assets", "Resources", "CardArt")
     keys = list(rows) if a.all else list(a.keys)
     if a.missing:
         keys += [k for k in rows if not os.path.exists(os.path.join(art, k + ".png"))]

@@ -12,8 +12,8 @@
 # 使い方: bash tools/dev/check_all.sh   （コンテナ専用。Unity 6 の DLL は /home/claude/harness/refs6/）
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-SRC="$ROOT/EnergyChargeDuel/Assets/Scripts"
-EDITOR="$ROOT/EnergyChargeDuel/Assets/Editor"
+SRC="$ROOT/MiraesChronicle/Assets/Scripts"
+EDITOR="$ROOT/MiraesChronicle/Assets/Editor"
 SDK="$(dirname "$(readlink -f "$(command -v dotnet)")")"
 CSC="dotnet $SDK/sdk/$(dotnet --version)/Roslyn/bincore/csc.dll"
 NS=$SDK/packs/NETStandard.Library.Ref/2.1.0/ref/netstandard2.1/netstandard.dll

@@ -53,7 +53,7 @@ namespace EnergyCharge.EditorTools
             {
                 var p = Process.GetProcessById(pid);
                 // PID の再利用対策: プロセス名と開始時刻で本人確認する
-                bool same = p.ProcessName.Equals("EnergyChargeDuel", StringComparison.OrdinalIgnoreCase)
+                bool same = p.ProcessName.Equals("ミラエス・クロニクル", StringComparison.OrdinalIgnoreCase)
                             && Math.Abs((p.StartTime.ToUniversalTime() - startUtc).TotalSeconds) < 30;
                 if (same) proc = p; else p.Dispose();
             }
@@ -88,7 +88,7 @@ namespace EnergyCharge.EditorTools
             }
             catch (Exception e) { Finish(false, "前回の結果を消せません: " + e.Message, null); return; }
 
-            string exe = Path.Combine(BuildScript.Root, BuildScript.OutputFolder, "EnergyChargeDuel.exe");
+            string exe = Path.Combine(BuildScript.Root, BuildScript.OutputFolder, "ミラエス・クロニクル.exe");
             string args = "-autotest -games 2 -shotdir \"" + ShotDir + "\" -logFile \"" + PlayerLog + "\" -screen-fullscreen 0 -screen-width 1600 -screen-height 900";
             try
             {

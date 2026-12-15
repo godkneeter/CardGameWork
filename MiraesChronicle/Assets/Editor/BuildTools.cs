@@ -27,7 +27,7 @@ namespace EnergyCharge.EditorTools
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
 
             PlayerSettings.companyName = "CardGameWork";
-            PlayerSettings.productName = "EnergyChargeDuel";
+            PlayerSettings.productName = "ミラエス・クロニクル";
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.defaultScreenWidth = 1600;
             PlayerSettings.defaultScreenHeight = 900;
@@ -97,7 +97,7 @@ namespace EnergyCharge.EditorTools
                 var opts = new BuildPlayerOptions
                 {
                     scenes = new[] { ProjectSetup.ScenePath },
-                    locationPathName = Path.Combine(outDir, "EnergyChargeDuel.exe"),
+                    locationPathName = Path.Combine(outDir, "ミラエス・クロニクル.exe"),
                     target = BuildTarget.StandaloneWindows64,
                     options = BuildOptions.None,
                 };

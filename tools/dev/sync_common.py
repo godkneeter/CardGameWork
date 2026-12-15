@@ -14,7 +14,7 @@ WAIT_SECONDS = 5
 
 # --changed で調べる範囲（ルートからの相対パス）と、除くもの
 SCOPE = ["README.md", "docs", "tools", "dotnet/Tests", "dotnet/build_tests.sh", "dotnet/baseline_v06.csv",
-         "EnergyChargeDuel/Assets", "EnergyChargeDuel/Packages/manifest.json"]
+         "MiraesChronicle/Assets", "MiraesChronicle/Packages/manifest.json"]
 EXCLUDE_DIRS = {"__pycache__", "_synctest", "out", "Library", "Temp", "obj"}
 EXCLUDE_FILES = {"sync_ledger.json", "last_manifest.json"}
 EXCLUDE_EXT = {".pyc", ".meta"}

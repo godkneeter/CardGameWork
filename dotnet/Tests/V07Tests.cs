@@ -323,7 +323,7 @@ namespace EnergyCharge.Tests
             {
                 Func<string, string> P = rel => Path.Combine(root, rel.Replace('/', Path.DirectorySeparatorChar));
                 Func<string, string> R = path => File.Exists(path) ? File.ReadAllText(path) : null;
-                string artDir = P("EnergyChargeDuel/Assets/Resources/CardArt"), licDir = P("docs/licenses");
+                string artDir = P("MiraesChronicle/Assets/Resources/CardArt"), licDir = P("docs/licenses");
                 var input = new ValidationInput
                 {
                     CardArtFiles = Directory.Exists(artDir) ? Directory.GetFiles(artDir).Select(Path.GetFileName).ToList() : new List<string>(),
@@ -331,13 +331,13 @@ namespace EnergyCharge.Tests
                     CreditsHeader = R(P("docs/credits_header.txt")),
                     CreditsTxt = R(P("docs/CREDITS.txt")),
                     CreditsMd = R(P("docs/CREDITS.md")),
-                    CreditsResources = R(P("EnergyChargeDuel/Assets/Resources/Credits.txt")),
-                    FontExists = File.Exists(P("EnergyChargeDuel/Assets/Resources/Fonts/MPLUS1p-Bold.ttf")),
+                    CreditsResources = R(P("MiraesChronicle/Assets/Resources/Credits.txt")),
+                    FontExists = File.Exists(P("MiraesChronicle/Assets/Resources/Fonts/MPLUS1p-Bold.ttf")),
                     Licenses = Directory.Exists(licDir) ? Directory.GetFiles(licDir).Select(Path.GetFileName).ToList() : new List<string>(),
                 };
-                string pvSource = "/mnt/user-data/uploads/d/CardGameWork/EnergyChargeDuel/ProjectSettings/ProjectVersion.txt";
+                string pvSource = "/mnt/user-data/uploads/d/CardGameWork/MiraesChronicle/ProjectSettings/ProjectVersion.txt";
                 input.ProjectVersion = R(pvSource);
-                if (input.ProjectVersion == null) { pvSource = P("EnergyChargeDuel/ProjectSettings/ProjectVersion.txt"); input.ProjectVersion = R(pvSource); }
+                if (input.ProjectVersion == null) { pvSource = P("MiraesChronicle/ProjectSettings/ProjectVersion.txt"); input.ProjectVersion = R(pvSource); }
                 if (input.ProjectVersion == null) { pvSource = "既定値"; input.ProjectVersion = "m_EditorVersion: 6000.3.29f1\n"; }
                 input.Changelog = R(P("docs/CHANGELOG.md"));
                 string clNote = input.Changelog != null ? "docs/CHANGELOG.md" : "無し（仮の文字列で検証）";

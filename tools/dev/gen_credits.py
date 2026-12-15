@@ -2,7 +2,7 @@
 """D4 gen_credits.py — art_manifest.tsv と credits_header.txt から CREDITS 3 か所を生成する（PROPOSAL_v0.7 §9.5）。
 
 正本は docs/art_manifest.tsv と docs/credits_header.txt。生成先:
-  docs/CREDITS.txt、docs/CREDITS.md、EnergyChargeDuel/Assets/Resources/Credits.txt
+  docs/CREDITS.txt、docs/CREDITS.md、MiraesChronicle/Assets/Resources/Credits.txt
 規則は Core/Validation.cs の CreditsGenerator と同じ（変えるときは両方を直す）。
 
 使い方:
@@ -19,7 +19,7 @@ from urllib.parse import urlsplit
 AUTHORS = "{{AUTHORS}}"
 ICONS = "{{ICONS}}"
 COMMENT = "#!"
-TARGETS = ["docs/CREDITS.txt", "docs/CREDITS.md", "EnergyChargeDuel/Assets/Resources/Credits.txt"]
+TARGETS = ["docs/CREDITS.txt", "docs/CREDITS.md", "MiraesChronicle/Assets/Resources/Credits.txt"]
 
 
 def normalize(s):

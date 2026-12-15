@@ -1,16 +1,16 @@
 # ミラエス・クロニクル（Unity 6.3 LTS）
 
-旧称・内部名: エナジーチャージ・デュエル（フォルダ名 `EnergyChargeDuel`・exe 名・コードの名前空間 `EnergyCharge.*` は互換性のため当面この名前のまま）。
+Unity プロジェクトは `MiraesChronicle`、ビルド後の実行ファイルは `ミラエス・クロニクル.exe` です。
 
 手札のカードをエネルギーゾーンに「チャージ」し、そのエネルギーをタップしてコストを払ってカードを使う、1対1（あなた vs CPU）のオリジナルのデジタルカードゲームです。デュエル・マスターズ、マジック：ザ・ギャザリング、ハースストーン、シャドウバースを参考にしつつ、ルールとカードは独自に作っています。
 
 ## プロジェクト概要
-- 現在の版: v1.3.1（版の正本は `EnergyChargeDuel/Assets/Scripts/Core/GameVersion.cs`）。今の状態と確認事項は `docs/HANDOFF.md`、計画は `docs/ROADMAP.md`。
+- 現在の版: v1.3.1（版の正本は `MiraesChronicle/Assets/Scripts/Core/GameVersion.cs`）。今の状態と確認事項は `docs/HANDOFF.md`、計画は `docs/ROADMAP.md`。
 - 世界観: 7 属性（方針は 火・水・風・土・光・闇・無属性。今の実装は 炎・水・森・土・光・闇・無）。各属性に勢力・文明・種族を置く予定（企画中）。
 - 開発体制: ChatGPT＝企画・仕様、Claude＝設計・レビュー・開発管理、Codex＝実装（`docs/AI_WORKFLOW.md`。Codex は `AGENTS.md` を最初に読む）。
 
 ## 遊び方
-- `Build_Unity6\EnergyChargeDuel.exe` をダブルクリック（または `tools\play.bat`）
+- `Build_Unity6\ミラエス・クロニクル.exe` をダブルクリック（または `tools\play.bat`）
 - 旧 `Build\` は Unity 2022.3.22f1 で作った版（比較用に残しています。2022.3.22f1 には CVE-2025-59489 があるため、今後は `Build_Unity6\` を使ってください）
 - タイトルの「対戦する」で準備画面を開き、自分のデッキ（プリセット 14 種かマイデッキ。各 40 枚）と CPU のデッキ（ランダムか 14 種）を選んで対戦します。ルールは「遊び方」ボタンで確認できます。
 - 配布用の zip は `releases\`（エディタの `EnergyCharge/Package Release` で作る）。プレイヤー向けの説明は zip に入る `README_PLAYER.txt`（正本は `docs/README_PLAYER.txt`）。
@@ -18,7 +18,7 @@
 ## フォルダ構成
 | パス | 内容 |
 |---|---|
-| `EnergyChargeDuel\` | Unity プロジェクト（Unity Hub から 6000.3.29f1 = Unity 6.3 LTS で開く） |
+| `MiraesChronicle\` | Unity プロジェクト（Unity Hub から 6000.3.29f1 = Unity 6.3 LTS で開く） |
 | `Build_Unity6\` | Windows 版の実行ファイル（Unity 6.3）、CREDITS.txt、licenses\ |
 | `Build\` | 旧版（Unity 2022.3.22f1）。比較用 |
 | `UserDecks\` | エディタで作ったマイデッキ（ビルド版は `Build_Unity6\UserDecks\`） |
