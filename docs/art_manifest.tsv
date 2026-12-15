@@ -134,15 +134,6 @@ fusion_twilight_watcher	Muse	fusion_twilight_watcher	仮絵（AI生成）
 fusion_ember_shadow_beast	Muse	fusion_ember_shadow_beast	仮絵（AI生成）
 fusion_tide_rock_giant	Muse	fusion_tide_rock_giant	仮絵（AI生成）
 fusion_sun_wing	Muse	fusion_sun_wing	仮絵（AI生成）
-bgm_fire	Stable Audio	bgm_fire	属性別BGM第1弾（通常／切札）・通常（AI生成）・置き換え済み（未使用）
-bgm_fire_trump_legacy	Stable Audio	bgm_fire_trump_legacy	属性別BGM第1弾（通常／切札）・切札（AI生成）・置き換え済み（未使用）
-bgm_water	Stable Audio	bgm_water	属性別BGM第1弾（通常／切札）・通常（AI生成）・置き換え済み（未使用）
-bgm_water_trump_legacy	Stable Audio	bgm_water_trump_legacy	属性別BGM第1弾（通常／切札）・切札（AI生成）・置き換え済み（未使用）
-bgm_wind	Stable Audio	bgm_wind	属性別BGM第1弾（通常／切札）・通常（AI生成）・置き換え済み（未使用）
-bgm_wind_trump_legacy	Stable Audio	bgm_wind_trump_legacy	属性別BGM第1弾（通常／切札）・切札（AI生成）・置き換え済み（未使用）
-bgm_earth	Stable Audio	bgm_earth	属性別BGM第1弾（通常／切札）・通常（AI生成）・置き換え済み（未使用）
-bgm_earth_trump_legacy	Stable Audio	bgm_earth_trump_legacy	属性別BGM第1弾（通常／切札）・切札（AI生成）・置き換え済み（未使用）
-bgm_light	Stable Audio	bgm_light	属性別BGM第1弾（通常／切札）・通常（AI生成）・置き換え済み（未使用）
 bg_battle_dark	GPT	bg_battle_dark	全属性グラフィック（MC-20261215-18）
 bg_battle_earth	GPT	bg_battle_earth	全属性グラフィック（MC-20261215-18）
 bg_battle_fire	GPT	bg_battle_fire	全属性グラフィック（MC-20261215-18）
