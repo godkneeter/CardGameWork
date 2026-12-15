@@ -385,7 +385,12 @@ namespace MiraesChronicle.View
             {
                 // 演出中・CPU 手番中でも降参は受け付ける: 直接適用し、ループは IsOver で抜ける
                 var res = engine.Apply(GameAction.Concede(Human));
-                if (res.Ok) foreach (var e in res.Events) { mirror.Apply(e); AddLog(e.Message); }
+                if (res.Ok) foreach (var e in res.Events)
+                {
+                    mirror.Apply(e);
+                    AddLog(e.Message);
+                    if (e.Type == EventType.GameOver) SfxPlayer.Result(e.Player, Human);
+                }
                 return;
             }
             Submit(ism.Concede());
@@ -403,6 +408,7 @@ namespace MiraesChronicle.View
                 try
                 {
                     mirror.Apply(e);
+                    SfxPlayer.Battle(mirror);
                     if (!string.IsNullOrEmpty(e.Message)) AddLog(e.Message);
                 }
                 catch (Exception ex) { Debug.LogException(ex); }
@@ -1686,7 +1692,6 @@ namespace MiraesChronicle.View
 
         void Update()
         {
-            if (engine != null && engine.State != null) SfxPlayer.Battle(engine.State);
             if (AutoPlay) return;
             if (Input.GetKeyDown(KeyCode.Escape))
             {

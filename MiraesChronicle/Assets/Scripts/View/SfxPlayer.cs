@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using MiraesChronicle.Core;
+using MiraesChronicle.Core.Presentation;
 using UnityEngine;
 
 namespace MiraesChronicle.View
@@ -52,10 +53,10 @@ namespace MiraesChronicle.View
             if (instance != null) instance.requested = "bgm_title";
         }
 
-        public static void Battle(GameState state)
+        public static void Battle(BoardMirror state)
         {
             if (instance == null || state.IsOver) return;
-            bool climax = state.Stage >= ClimaxStage || state.Players[0].Life <= ClimaxLife || state.Players[1].Life <= ClimaxLife;
+            bool climax = state.Stage >= ClimaxStage || state.P[0].Life <= ClimaxLife || state.P[1].Life <= ClimaxLife;
             instance.requested = climax ? "bgm_battle_climax" : "bgm_battle";
         }
 
