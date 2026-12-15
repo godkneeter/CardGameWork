@@ -37,9 +37,7 @@ namespace MiraesChronicle.Core.Presentation
             state.Stage >= FusionStage.Singularity ||
             state.P[0].Life <= ClimaxLife || state.P[1].Life <= ClimaxLife;
 
-        public static string Track(CardColor? field, bool trump)
-        {
-            string key = field switch
+        internal static string ColorKey(CardColor? field) => field switch
             {
                 CardColor.Fire => "fire",
                 CardColor.Water => "water",
@@ -50,7 +48,48 @@ namespace MiraesChronicle.Core.Presentation
                 CardColor.Neutral => "none",
                 _ => null
             };
+
+        public static string Track(CardColor? field, bool trump)
+        {
+            string key = ColorKey(field);
             return key == null ? "bgm_battle" : "bgm_" + key + (trump ? "_trump" : "_normal");
+        }
+    }
+
+    // 差分が必要なため、表示盤面へのイベント反映直前に呼ぶ。
+    public static class BattleSounds
+    {
+        public static void OnAction(ActionResult result, Action<string> play)
+        {
+            if (!result.Ok) play("error");
+        }
+
+        public static void OnEvent(GameEvent e, BoardMirror before, int human,
+            DeckSpec player, DeckSpec cpu, Action<string> play)
+        {
+            switch (e.Type)
+            {
+                case EventType.TurnStarted:
+                    if (e.Player == human) play("turn");
+                    break;
+                case EventType.UnitBuffed:
+                    var unit = before.FindBattle(e.CardId);
+                    if (e.Amount > 0 || (unit != null && e.Extra > unit.MaxHp)) play("buff");
+                    break;
+                case EventType.FusionStageChanged:
+                    if (e.Value > (int)before.Stage) play("fusion");
+                    break;
+                case EventType.CardPlayed:
+                    var deck = e.Player == human ? player : cpu;
+                    if (deck.IsPreset && !string.IsNullOrEmpty(e.DefId) &&
+                        DeckDefinitions.Get(deck.PresetId)?.KeyCardId == e.DefId) play("trump");
+                    break;
+                case EventType.ReactionDeclared:
+                    // 二属性を同時に鳴らさず、宣言順で最初に判別できる属性を使う。
+                    var color = BattleMusic.ColorKey((CardColor)e.Value) ?? BattleMusic.ColorKey((CardColor)e.Value2);
+                    play(color == null ? "reaction" : "reaction_" + color);
+                    break;
+            }
         }
     }
 

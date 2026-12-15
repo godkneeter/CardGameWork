@@ -292,7 +292,7 @@ namespace MiraesChronicle.View
             // 本文の中身（作者名・人数は直書きしない。正本は Resources/Credits.txt）
             var asset = Resources.Load<TextAsset>("Credits");
             string src = asset != null ? asset.text : null;
-            string body = h.Body.text ?? "";
+            string body = string.Concat(h.Parts.ConvertAll(part => part.text));
             Expect(src != null && body == src, "credits body equals Resources/Credits.txt (" + body.Length + " chars)");
             string madeBy = null;
             var iconAuthors = new System.Collections.Generic.List<string>();
@@ -302,7 +302,7 @@ namespace MiraesChronicle.View
                 string tl = l.Trim();
                 if (madeBy == null && tl.StartsWith("Icons made by ", StringComparison.Ordinal)) madeBy = tl;
                 // アイコンの行: 「   - 作者 / アイコン名  URL」
-                if (tl.StartsWith("- ", StringComparison.Ordinal) && tl.IndexOf(" / ", StringComparison.Ordinal) > 2)
+                if (tl.Contains("://game-icons.net/") && tl.StartsWith("- ", StringComparison.Ordinal) && tl.IndexOf(" / ", StringComparison.Ordinal) > 2)
                 {
                     string author = tl.Substring(2, tl.IndexOf(" / ", StringComparison.Ordinal) - 2).Trim();
                     if (author.Length > 0 && !iconAuthors.Contains(author)) iconAuthors.Add(author);
@@ -329,8 +329,19 @@ namespace MiraesChronicle.View
             string missText = "";
             for (int i = 0; i < missingChars.Count && i < 10; i++) missText += (i > 0 ? " " : "") + "U+" + ((int)missingChars[i]).ToString("X4");
             Expect(font != null && missingChars.Count == 0, "all credit characters are in the font (" + (font != null ? font.name : "null") + (missingChars.Count > 0 ? "; missing " + missingChars.Count + ": " + missText : "") + ")");
-            var gen = h.Body.cachedTextGenerator;
-            Expect(gen.characterCountVisible >= nonSpace, "credit text is not cut off (visible " + gen.characterCountVisible + " >= non-space " + nonSpace + ")");
+            int visible = 0;
+            // マスク外の Text は描画が保留されるため、各ブロックを表示してから測る。
+            foreach (var part in h.Parts)
+            {
+                float topY = -part.rectTransform.offsetMax.y;
+                float range = Mathf.Max(1f, h.Content.rect.height - h.Viewport.rect.height);
+                h.Scroll.verticalNormalizedPosition = 1f - Mathf.Clamp01(topY / range);
+                yield return null;
+                Canvas.ForceUpdateCanvases();
+                visible += part.cachedTextGenerator.characterCountVisible;
+            }
+            Expect(visible >= nonSpace, "credit text is not cut off (visible " + visible + " >= non-space " + nonSpace + ")");
+            Expect(body.Contains("Wildfire Games") && body.Contains("CC BY-SA 3.0"), "credits include audio attribution");
 
             // スクロールの長さ
             float contentH = h.Content.rect.height, viewH = h.Viewport.rect.height;
@@ -346,12 +357,13 @@ namespace MiraesChronicle.View
             Expect(Mathf.Abs(y - expectY) <= 1f, "scrolled to the end (content y " + y.ToString("0.0") + " ≈ " + expectY.ToString("0.0") + ")");
             bool lastInside = false;
             string lastInfo = "no lines";
-            var lines = gen.lines;
+            var lastPart = h.Parts[h.Parts.Count - 1];
+            var lines = lastPart.cachedTextGenerator.lines;
             if (lines.Count > 0)
             {
                 var li = lines[lines.Count - 1];
-                float ppu = h.Body.pixelsPerUnit > 0 ? h.Body.pixelsPerUnit : 1f;
-                var brt = h.Body.rectTransform;
+                float ppu = lastPart.pixelsPerUnit > 0 ? lastPart.pixelsPerUnit : 1f;
+                var brt = lastPart.rectTransform;
                 // TextGenerator の座標は Text のローカル座標 × pixelsPerUnit（ピボット基準）
                 Vector3 top = brt.TransformPoint(new Vector3(0f, li.topY / ppu, 0f));
                 Vector3 bottom = brt.TransformPoint(new Vector3(0f, (li.topY - li.height) / ppu, 0f));
@@ -1024,11 +1036,32 @@ namespace MiraesChronicle.View
                 Expect(clip != null && Mathf.Abs(clip.length - seconds) < 0.01f, key + " の長さ " + seconds + "秒");
             }
             CheckClip("bgm_title", 45); CheckClip("bgm_battle", 45); CheckClip("bgm_battle_climax", 45);
-            CheckClip("jingle_win", 5); CheckClip("jingle_lose", 5);
-            CheckClip("se_draw", 0.35f); CheckClip("se_play", 0.3f); CheckClip("se_charge", 0.5f);
-            CheckClip("se_resonance", 0.8f); CheckClip("se_reaction", 0.6f); CheckClip("se_attack", 0.3f);
-            CheckClip("se_damage", 0.3f); CheckClip("se_destroy", 0.7f); CheckClip("se_heal", 0.6f);
-            CheckClip("se_button", 0.12f); CheckClip("se_win", 1); CheckClip("se_lose", 0.8f);
+            CheckClip("SE/se_draw", 0.350f);
+            CheckClip("SE/se_play", 0.094f);
+            CheckClip("SE/se_charge", 0.680f);
+            CheckClip("SE/se_resonance", 1.200f);
+            CheckClip("SE/se_reaction", 0.850f);
+            CheckClip("SE/se_attack", 0.278f);
+            CheckClip("SE/se_damage", 0.400f);
+            CheckClip("SE/se_destroy", 1.450f);
+            CheckClip("SE/se_heal", 0.950f);
+            CheckClip("SE/se_button", 0.140f);
+            CheckClip("SE/se_win", 0.900f);
+            CheckClip("SE/se_lose", 0.850f);
+            CheckClip("jingle_win", 3.107f);
+            CheckClip("jingle_lose", 3.107f);
+            CheckClip("SE/se_turn", 0.260f);
+            CheckClip("SE/se_error", 0.260f);
+            CheckClip("SE/se_buff", 0.750f);
+            CheckClip("SE/se_fusion", 1.000f);
+            CheckClip("SE/se_trump", 0.983f);
+            CheckClip("SE/se_reaction_fire", 0.860f);
+            CheckClip("SE/se_reaction_water", 0.940f);
+            CheckClip("SE/se_reaction_wind", 0.880f);
+            CheckClip("SE/se_reaction_earth", 0.358f);
+            CheckClip("SE/se_reaction_light", 0.940f);
+            CheckClip("SE/se_reaction_dark", 0.980f);
+            CheckClip("SE/se_reaction_none", 0.860f);
             if (!ResetSettingsFile("audio")) yield break;
             Expect(SettingsStore.SaveVolume(SettingsCodec.KeyBgm, 0) && SettingsStore.SaveVolume(SettingsCodec.KeySe, 80), "音量保存");
             SettingsStore.ResetForTest();

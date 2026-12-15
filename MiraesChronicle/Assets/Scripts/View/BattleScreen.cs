@@ -344,10 +344,10 @@ namespace MiraesChronicle.View
                     var action = pending.Value;
                     pending = null;
                     var res = engine.Apply(action);
+                    BattleSounds.OnAction(res, SfxPlayer.PlayEffect);
                     if (!res.Ok)
                     {
                         ShowToast(Rules.FailText(res.Reason));
-                        SfxPlayer.Play(Sfx.Error);
                         ism.Sync();
                         continue;
                     }
@@ -411,6 +411,11 @@ namespace MiraesChronicle.View
                 if (engine.State.IsOver && engine.State.OverReason == GameOverReason.Concede && e.Type != EventType.GameOver) continue;
                 try
                 {
+                    BattleSounds.OnEvent(e, mirror, Human, playerDeck, cpuDeck, SfxPlayer.PlayEffect);
+                }
+                catch (Exception ex) { Debug.LogException(ex); }
+                try
+                {
                     mirror.Apply(e);
                     SfxPlayer.Battle(mirror, FieldColor);
                     if (!string.IsNullOrEmpty(e.Message)) AddLog(e.Message);
@@ -447,7 +452,6 @@ namespace MiraesChronicle.View
             {
                 case EventType.TurnStarted:
                     SyncBoard();
-                    SfxPlayer.Play(Sfx.Turn);
                     yield return ShowBanner(e.Player == Human ? "あなたのターン" : "CPUのターン", e.Player == Human ? Palette.Highlight : Palette.Target, 0.9f);
                     break;
                 case EventType.CardDrawn:
@@ -513,7 +517,6 @@ namespace MiraesChronicle.View
                     break;
                 case EventType.UnitBuffed:
                     {
-                        SfxPlayer.Play(Sfx.Buff);
                         SyncBoard();
                         var v = Find(e.CardId, "battle");
                         if (v != null) yield return PopupAt(v.Root, "強化", Palette.Highlight, 0.3f);
@@ -581,7 +584,6 @@ namespace MiraesChronicle.View
                 case EventType.ReactionDeclared:
                     {
                         SyncBoard();
-                        SfxPlayer.Play(Sfx.Reaction);
                         var r = FindReaction(e.DefId);
                         string name = r != null ? r.Name : e.DefId;
                         yield return ShowBanner("反応「" + name + "」" + (r != null ? "　" + Rules.ColorName(r.A) + "＋" + Rules.ColorName(r.B) : ""), e.Player == Human ? Palette.Highlight : Palette.Target, 0.7f);
@@ -592,7 +594,6 @@ namespace MiraesChronicle.View
                         // 段階到達の即時告知
                         SyncBoard();
                         var st = (FusionStage)e.Value;
-                        SfxPlayer.Play(Sfx.Turn);
                         yield return ShowBanner("境界融合「" + Rules.StageName(st) + "」到達：" + Rules.StageEffectText(st), Palette.Accent, 1.4f);
                     }
                     break;
