@@ -8,9 +8,9 @@ namespace MiraesChronicle.View
     /// <summary>
     /// 対戦の準備画面の選択を settings.txt に保存する（PROPOSAL_v0.8b §5 §2）。
     /// 保存先は必ず DeckStore.Dir（decks.txt と同じフォルダ。AutoTest では OverrideRoot の下）。解析は Core の SettingsCodec。
-    /// - 読む: この起動で 1 回だけ（ScreenRouter.ShowBattleSetup の最初）。値は ScreenRouter.SetupPlayer / SetupCpu に入れるだけで、
+    /// - 読む: 通常起動時に 1 回だけ。値は ScreenRouter.SetupPlayer / SetupCpu に入れるだけで、
     ///   検証は BattleSetupScreen.InitSelection に任せる。読めない・壊れているときは何も入れない（＝既定）。
-    /// - 書く: 準備画面の「対戦開始」で対戦が始まった後だけ（BattleSetupScreen.StartBattle）。前回と同じ値なら書かない。
+    /// - 書く: 音量は変更時、デッキ選択は対戦開始後に保存する。
     ///   退避ファイル（settings.bak）は作らない。version が新しいファイルは読むだけで書かない。
     /// - 失敗: 例外は外に出さず、[EnergyCharge] で始まる 1 行の警告を起動 1 回につき 1 度だけ出す。
     /// </summary>
@@ -18,6 +18,28 @@ namespace MiraesChronicle.View
     {
         public const string FileName = "settings.txt";
         public const string TmpSuffix = ".tmp";
+
+        public static int Bgm => SettingsCodec.Volume(doc, SettingsCodec.KeyBgm);
+        public static int Se => SettingsCodec.Volume(doc, SettingsCodec.KeySe);
+
+        public static bool SaveVolume(string key, int value)
+        {
+            LoadSetupOnce();
+            if (doc != null && !doc.CanSave) return false;
+            try
+            {
+                var next = doc == null ? new SettingsDoc() : SettingsCodec.Parse(SettingsCodec.Encode(doc));
+                next.Set(key, Mathf.Clamp(value, 0, 100).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                DeckStore.WriteAtomic(FilePath, SettingsCodec.Encode(next), null, false);
+                doc = next;
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[EnergyCharge] 音量を保存できません " + OneLine(e));
+                return false;
+            }
+        }
 
         static bool loaded, warnedSave, warnedLoad;
         static SettingsDoc doc;

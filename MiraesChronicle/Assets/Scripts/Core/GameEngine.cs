@@ -525,6 +525,11 @@ namespace MiraesChronicle.Core
                         // MC-20261215-05: 属性を混ぜた消し方（同じ属性 N 個の組の後ろに足す。先頭の選択肢は従来と同じ）
                         AddMixedEraseChoices(player, list);
                         break;
+                    case PendingChoiceKind.Contact:
+                        foreach (var f in s.Players[player].ResolvingFactions)
+                            list.Add(new GameAction { Player = player, Type = ActionType.ChooseContact, ContactFaction = f });
+                        list.Add(new GameAction { Player = player, Type = ActionType.ChooseContact });
+                        break;
                     case PendingChoiceKind.Draft:
                         foreach (var id in s.Pending.OfferedDefIds)
                         {
@@ -787,7 +792,7 @@ namespace MiraesChronicle.Core
                 var pr = ApplyPendingChoice(a);
                 res.Reason = pr;
                 res.Ok = pr == FailReason.None;
-                if (res.Ok) LogAction(a);
+                if (res.Ok) { FinishPlay(); LogAction(a); }
                 return res;
             }
             if (a.Player != s.Active) { res.Reason = FailReason.NotYourTurn; return res; }
@@ -808,7 +813,11 @@ namespace MiraesChronicle.Core
                     if (r == FailReason.None) r = CheckLinked(a);
                     if (r != FailReason.None) { res.Reason = r; return res; }
                     s.ActionsThisTurn++;
+                    var factions = s.Players[a.Player].ResolvingFactions;
+                    foreach (var f in s.Find(a.CardId).Def.Factions)
+                        if (f != Faction.None && !factions.Contains(f)) factions.Add(f);
                     DoPlay(a);
+                    FinishPlay();
                     break;
                 case ActionType.Attack:
                     r = CheckAttack(a.Player, a.CardId, a.Target);
@@ -835,6 +844,83 @@ namespace MiraesChronicle.Core
             return res;
         }
 
+        // 選択待ちが解けるまでプレイしたカードの勢力を保持する。
+        void FinishPlay()
+        {
+            var s = State;
+            var p = s.Players[s.Active];
+            if (s.IsOver || s.Pending.Kind != PendingChoiceKind.None || p.ResolvingFactions.Count == 0) return;
+            var factions = p.ResolvingFactions;
+            p.ResolvingFactions = new List<Faction>();
+            foreach (var f in factions)
+            {
+                p.Plays.TryGetValue(f, out int count);
+                p.Plays[f] = count + 1;
+                if (count >= 1 && !p.Synergies.Contains(f)) Activate(p, f, false);
+                if (s.IsOver) return;
+            }
+            if (s.Stage < FusionStage.Contact || p.ContactSubstituteUsed) { ProcessTriggers(); return; }
+            foreach (var f in factions)
+                if (p.Plays[f] == 1 && CanActivate(p, f)) p.ResolvingFactions.Add(f);
+            if (p.ResolvingFactions.Count == 0) { ProcessTriggers(); return; }
+            s.Pending = new PendingChoice { Player = p.Index, Kind = PendingChoiceKind.Contact };
+            Emit(new GameEvent { Type = EventType.PendingChoiceRequired, Player = p.Index,
+                Value = (int)PendingChoiceKind.Contact, Message = "接触：代用する勢力を選んでください" });
+        }
+
+        public const int BlazeDamage = 1, PaladinHeal = 2, AbyssPenalty = 1, GaiaEnergy = 1,
+            CharonPenalty = 1, NomadHeal = 1, GateBuff = 1;
+
+        CardInstance SynergyUnit(PlayerState p, Faction f)
+        {
+            if (f == Faction.Gate) return p.Battle.Find(u => u.Def.IsMultiFaction || u.Def.IsFusionCard);
+            return State.Opponent(p.Index).Battle.Find(u => !u.HasStealth && !u.HasProtection && (f == Faction.Charon || u.Atk > 0));
+        }
+
+        bool CanActivate(PlayerState p, Faction f)
+        {
+            switch (f)
+            {
+                case Faction.Abyss:
+                case Faction.Charon:
+                case Faction.Gate: return SynergyUnit(p, f) != null;
+                case Faction.Gaia: return p.Energy.Exists(e => e.Tapped);
+                default: return true;
+            }
+        }
+
+        void Activate(PlayerState p, Faction f, bool contact)
+        {
+            if (!CanActivate(p, f)) return;
+            p.Synergies.Add(f);
+            if (contact) p.ContactSubstituteUsed = true;
+            Emit(new GameEvent { Type = EventType.SynergyActivated, Player = p.Index, Value = (int)f,
+                Value2 = contact ? 1 : 0, Message = Rules.FactionName(f) + "のシナジー発動" });
+            switch (f)
+            {
+                case Faction.Blaze: DamagePlayer(1 - p.Index, BlazeDamage, p.Index, EffectOrigin.Stage); break;
+                case Faction.Paladin: HealPlayer(p.Index, PaladinHeal); break;
+                case Faction.Nomad: HealPlayer(p.Index, NomadHeal); break;
+                case Faction.Gaia:
+                    foreach (var e in EnergyPayment.ChooseUntap(p, GaiaEnergy))
+                    {
+                        e.Tapped = false;
+                        Emit(new GameEvent { Type = EventType.EnergyUntapped, Player = p.Index, CardId = e.Id, DefId = e.Def.Id });
+                    }
+                    break;
+                case Faction.Abyss:
+                    BuffUnit(SynergyUnit(p, f), -AbyssPenalty, 0, DurationKind.UntilTurnEnd, EffectOrigin.Stage);
+                    break;
+                case Faction.Charon:
+                    BuffUnit(SynergyUnit(p, f), 0, -CharonPenalty, DurationKind.UntilTurnEnd, EffectOrigin.Stage);
+                    break;
+                case Faction.Gate:
+                    BuffUnit(SynergyUnit(p, f), GateBuff, GateBuff, DurationKind.UntilTurnEnd, EffectOrigin.Stage);
+                    break;
+            }
+            StateCheck();
+        }
+
         void LogAction(GameAction a)
         {
             State.ActionLog.Add("A " + a.Type + " p=" + a.Player + " c=" + a.CardId + " t=" + a.Target
@@ -842,6 +928,7 @@ namespace MiraesChronicle.Core
                 + " la=" + a.LinkedA + " lb=" + a.LinkedB + " dis=" + a.DiscardId + " con=" + (a.ConsumeResonance ? 1 : 0)
                 + " ts=" + TargetsText(a.Targets) + " ts2=" + TargetsText(a.Targets2) + " lts=" + TargetsText(a.LinkedTargets)
                 + " er=" + IntsText(a.EraseColors) + " mul=" + IntsText(a.MulliganIds) + " draft=" + (a.DraftDefId ?? "") + " ti=" + a.TriggerIndex
+                + (a.Type == ActionType.ChooseContact ? " contact=" + a.ContactFaction : "")
                 + (a.DiscardId2 > 0 ? " dis2=" + a.DiscardId2 : "")); // MC-20261215-07A: 指定時だけ足す（従来の記録は変えない）
         }
 
@@ -870,6 +957,16 @@ namespace MiraesChronicle.Core
                 case PendingChoiceKind.ResonanceErase:
                     if (a.Type != ActionType.ChooseErase) return FailReason.PendingChoice;
                     return DoChooseErase(a);
+                case PendingChoiceKind.Contact:
+                    if (a.Type != ActionType.ChooseContact) return FailReason.PendingChoice;
+                    var p = s.Players[a.Player];
+                    if (a.ContactFaction != Faction.None && !p.ResolvingFactions.Contains(a.ContactFaction))
+                        return FailReason.InvalidTarget;
+                    p.ResolvingFactions.Clear();
+                    s.Pending = new PendingChoice();
+                    if (a.ContactFaction != Faction.None) Activate(p, a.ContactFaction, true);
+                    ProcessTriggers();
+                    return FailReason.None;
                 case PendingChoiceKind.Draft:
                     if (a.Type != ActionType.ChooseDraft) return FailReason.PendingChoice;
                     return DoChooseDraft(a);
@@ -2199,6 +2296,10 @@ namespace MiraesChronicle.Core
             p.ReactionDirectDamageUsed = 0;
             p.FusionRoseThisTurn = false;
             p.ContactDiscountUsed = false;
+            p.ContactSubstituteUsed = false;
+            p.Plays.Clear();
+            p.Synergies.Clear();
+            p.ResolvingFactions.Clear();
             Emit(new GameEvent { Type = EventType.ChargeAllowanceChanged, Player = p.Index, Value = 1, Value2 = 0 });
             foreach (var e in p.Energy) e.Tapped = false;
             foreach (var u in p.Battle)

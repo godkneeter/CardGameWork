@@ -75,6 +75,13 @@ namespace MiraesChronicle.Core
     {
         public const int FormatVersion = 1;
         public const int MaxBytes = 64 * 1024;
+        public const string KeyBgm = "audio.bgm", KeySe = "audio.se";
+        public static int Volume(SettingsDoc doc, string key)
+        {
+            return int.TryParse(doc?.Get(key), NumberStyles.None, CultureInfo.InvariantCulture, out int n)
+                && n >= 0 && n <= 100 ? n : 50;
+        }
+
         public const string KeyVersion = "version", KeyPlayer = "setup.player", KeyCpu = "setup.cpu";
         public const string HeaderComment = "# EnergyChargeDuel settings";
 

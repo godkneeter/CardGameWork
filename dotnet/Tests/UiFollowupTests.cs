@@ -326,6 +326,11 @@ namespace MiraesChronicle.Tests
                 Eq(1, mirror.P[0].EffectGenUsed, "gen used"); Eq(1, mirror.P[0].EffectGenLeft, "gen left 1");
                 Eq(BoardMirror.GenMarkerText, mirror.GenMarker(mirror.FindBattle(bc.Id)), "marker");
                 Eq("", mirror.Diff(g.State), "mirror equals engine");
+                // 接触の代用を見送ってから、従来と同じターン切り替えを検証する。
+                var skip = g.GetLegalActions(0).Single(a => a.Type == ActionType.ChooseContact && a.ContactFaction == Faction.None);
+                var skipped = g.Apply(skip);
+                Check(skipped.Ok, "接触を見送り");
+                foreach (var e in skipped.Events) mirror.Apply(e);
                 // ターンが替わると戻る
                 var r2 = g.Apply(GameAction.EndTurn(0)); foreach (var e in r2.Events) mirror.Apply(e);
                 var r3 = g.Apply(GameAction.EndTurn(1)); foreach (var e in r3.Events) mirror.Apply(e);

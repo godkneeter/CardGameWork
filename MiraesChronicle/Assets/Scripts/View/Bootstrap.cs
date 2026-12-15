@@ -87,6 +87,7 @@ namespace MiraesChronicle.View
                 gameObject.AddComponent<AutoTestRunner>();
                 return;
             }
+            SettingsStore.LoadSetupOnce();
             ScreenRouter.ShowTitle();
         }
 
@@ -1013,6 +1014,29 @@ namespace MiraesChronicle.View
 
             yield return SettingsFileTests(pk, ck, earthId, darkId, mixedId);
             // 次の段（七色テスト・CPU 同士）に持ち越さない（C T-5）
+            // 同名差し替え時に再生時間の変更・収録漏れを検出する。
+            void CheckClip(string key, float seconds)
+            {
+                var clip = Resources.Load<AudioClip>("Audio/" + key);
+                Expect(clip != null && Mathf.Abs(clip.length - seconds) < 0.01f, key + " の長さ " + seconds + "秒");
+            }
+            CheckClip("bgm_title", 45); CheckClip("bgm_battle", 45); CheckClip("bgm_battle_climax", 45);
+            CheckClip("jingle_win", 5); CheckClip("jingle_lose", 5);
+            CheckClip("se_draw", 0.35f); CheckClip("se_play", 0.3f); CheckClip("se_charge", 0.5f);
+            CheckClip("se_resonance", 0.8f); CheckClip("se_reaction", 0.6f); CheckClip("se_attack", 0.3f);
+            CheckClip("se_damage", 0.3f); CheckClip("se_destroy", 0.7f); CheckClip("se_heal", 0.6f);
+            CheckClip("se_button", 0.12f); CheckClip("se_win", 1); CheckClip("se_lose", 0.8f);
+            if (!ResetSettingsFile("audio")) yield break;
+            Expect(SettingsStore.SaveVolume(SettingsCodec.KeyBgm, 0) && SettingsStore.SaveVolume(SettingsCodec.KeySe, 80), "音量保存");
+            SettingsStore.ResetForTest();
+            SettingsStore.LoadSetupOnce();
+            yield return null;
+            Expect(SettingsStore.Bgm == 0 && SettingsStore.Se == 80 && SfxPlayer.MusicMuted, "再起動相当のBGM消音");
+            Expect(SettingsStore.SaveVolume(SettingsCodec.KeySe, 0), "効果音保存");
+            SettingsStore.ResetForTest();
+            SettingsStore.LoadSetupOnce();
+            yield return null;
+            Expect(SettingsStore.Se == 0 && SfxPlayer.EffectsMuted, "再起動相当の効果音消音");
             ResetSettingsFile("setup end");
         }
 

@@ -385,7 +385,12 @@ namespace MiraesChronicle.View
             {
                 // 演出中・CPU 手番中でも降参は受け付ける: 直接適用し、ループは IsOver で抜ける
                 var res = engine.Apply(GameAction.Concede(Human));
-                if (res.Ok) foreach (var e in res.Events) { mirror.Apply(e); AddLog(e.Message); }
+                if (res.Ok) foreach (var e in res.Events)
+                {
+                    mirror.Apply(e);
+                    AddLog(e.Message);
+                    if (e.Type == EventType.GameOver) SfxPlayer.Result(e.Player, Human);
+                }
                 return;
             }
             Submit(ism.Concede());
@@ -403,6 +408,7 @@ namespace MiraesChronicle.View
                 try
                 {
                     mirror.Apply(e);
+                    SfxPlayer.Battle(mirror);
                     if (!string.IsNullOrEmpty(e.Message)) AddLog(e.Message);
                 }
                 catch (Exception ex) { Debug.LogException(ex); }
@@ -442,7 +448,8 @@ namespace MiraesChronicle.View
                     break;
                 case EventType.CardDrawn:
                     SyncBoard();
-                    if (e.Player == Human) { SfxPlayer.Play(Sfx.Draw); var v = Find(e.CardId, "hand"); if (v != null) yield return Tweener.Scale(v.Body, 0.6f, 1f, 0.18f); }
+                    SfxPlayer.Play(Sfx.Draw);
+                    if (e.Player == Human) { var v = Find(e.CardId, "hand"); if (v != null) yield return Tweener.Scale(v.Body, 0.6f, 1f, 0.18f); }
                     else yield return Tweener.Wait(0.06f);
                     break;
                 case EventType.Charged:
@@ -527,7 +534,6 @@ namespace MiraesChronicle.View
                     // v0.8 手札破壊: 捨てたカードを表向きで 1 秒見せる（ログは e.Message で双方の視点の文になる）
                     CountDiscarded++;
                     SyncBoard();
-                    SfxPlayer.Play(Sfx.Destroy);
                     yield return ShowDiscardedCard(e.DefId, e.Player);
                     break;
                 case EventType.DamageReduced:
@@ -548,10 +554,16 @@ namespace MiraesChronicle.View
                     break;
                 case EventType.GameOver:
                     SyncBoard();
-                    if (!AutoPlay) SfxPlayer.Play(e.Player == Human ? Sfx.Win : Sfx.Lose);
+                    SfxPlayer.Result(e.Player, Human);
                     break;
                 // MC-20261215-02
+                case EventType.UnitHealed:
+                    SfxPlayer.Play(Sfx.Heal);
+                    SyncBoard();
+                    break;
                 case EventType.ResonanceGenerated:
+                    SfxPlayer.Play(Sfx.Resonance);
+                    goto case EventType.ResonanceConsumed;
                 case EventType.ResonanceConsumed:
                 case EventType.ResonanceErased:
                     {
@@ -565,7 +577,7 @@ namespace MiraesChronicle.View
                 case EventType.ReactionDeclared:
                     {
                         SyncBoard();
-                        SfxPlayer.Play(Sfx.Buff);
+                        SfxPlayer.Play(Sfx.Reaction);
                         var r = FindReaction(e.DefId);
                         string name = r != null ? r.Name : e.DefId;
                         yield return ShowBanner("反応「" + name + "」" + (r != null ? "　" + Rules.ColorName(r.A) + "＋" + Rules.ColorName(r.B) : ""), e.Player == Human ? Palette.Highlight : Palette.Target, 0.7f);
@@ -1363,6 +1375,7 @@ namespace MiraesChronicle.View
                 case UiState.ChargeErase:
                 case UiState.PendingErase:
                 case UiState.Draft:
+                case UiState.Contact:
                 case UiState.TriggerOrder:
                 case UiState.DiscardChoice:
                 case UiState.ReactMenu:
@@ -1457,7 +1470,7 @@ namespace MiraesChronicle.View
             // 確定・キャンセル
             float by = h - 62;
             bool confirmable = st == UiState.Mulligan || st == UiState.ChargeErase || st == UiState.PendingErase || st == UiState.Draft
-                || st == UiState.TriggerOrder || st == UiState.DiscardChoice || st == UiState.ReactTarget || st == UiState.OwnDiscard;
+                || st == UiState.Contact || st == UiState.TriggerOrder || st == UiState.DiscardChoice || st == UiState.ReactTarget || st == UiState.OwnDiscard;
             if (confirmable)
             {
                 string label = st == UiState.Mulligan ? (ism.MulliganPicks.Count == 0 ? "このまま始める" : ism.MulliganPicks.Count + "枚引き直す")

@@ -288,6 +288,7 @@ namespace MiraesChronicle.Tests
                         a = m.Confirm(); break;
                     case UiState.PendingErase:
                     case UiState.Draft:
+                    case UiState.Contact:
                     case UiState.TriggerOrder:
                     case UiState.DiscardChoice:
                     case UiState.ChargeErase:
