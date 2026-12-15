@@ -762,10 +762,12 @@ namespace EnergyCharge.View
             var members = StackOf(v.InstanceId);
             if (members.Count <= 1) return v.InstanceId;
             var st = ism.State;
+            int owner = v.Owner;
             if (st == UiState.ReactTarget)
             {
-                for (int i = members.Count - 1; i >= 0; i--) { var t = Target.ToUnit(members[i], v.Owner); if (ism.IsHighlighted(t) && !ism.IsReactPicked(t)) return members[i]; }
-                for (int i = members.Count - 1; i >= 0; i--) if (ism.IsReactPicked(Target.ToUnit(members[i], v.Owner))) return members[i];
+                int pick = UnitStacks.PickMember(members, id => ism.IsHighlighted(Target.ToUnit(id, owner)) && !ism.IsReactPicked(Target.ToUnit(id, owner)));
+                if (pick < 0) pick = UnitStacks.PickMember(members, id => ism.IsReactPicked(Target.ToUnit(id, owner)));
+                if (pick >= 0) return pick;
             }
             else if (st == UiState.Targeting || st == UiState.AttackSelect)
             {
@@ -776,11 +778,13 @@ namespace EnergyCharge.View
                     foreach (var id in members) if (ism.IsHighlighted(Target.ToUnit(id, v.Owner))) anyTarget = true;
                     if (!anyTarget) return ism.SelectedAttacker;
                 }
-                for (int i = members.Count - 1; i >= 0; i--) if (ism.IsHighlighted(Target.ToUnit(members[i], v.Owner))) return members[i];
+                int pick = UnitStacks.PickMember(members, id => ism.IsHighlighted(Target.ToUnit(id, owner)));
+                if (pick >= 0) return pick;
             }
             else if (v.Owner == Human)
             {
-                for (int i = members.Count - 1; i >= 0; i--) if (engine.CheckAttacker(Human, members[i]) == FailReason.None) return members[i];
+                int pick = UnitStacks.PickMember(members, id => engine.CheckAttacker(Human, id) == FailReason.None);
+                if (pick >= 0) return pick;
             }
             return members[members.Count - 1];
         }
@@ -840,11 +844,10 @@ namespace EnergyCharge.View
                 }
                 if (v.transform.GetSiblingIndex() != i) { v.transform.SetSiblingIndex(i); changed = true; }
                 if (mode == CardViewMode.Battle) v.SetUnitState(m);
-                if (mode == CardViewMode.Hand && engine != null)
+                if (mode == CardViewMode.Hand && mirror != null && m.Owner == Human)
                 {
-                    // 実効コスト（接触 −1 などの軽減を反映。元コストは取り消し線で併記）
-                    var ci = engine.State.Find(m.Id);
-                    if (ci != null && ci.Zone == Zone.Hand && ci.Owner == Human) v.SetCostState(engine.EffectiveCostFor(Human, ci));
+                    // 実効コスト（接触 −1 などの軽減を反映。元コストは取り消し線で併記）。MC-20261215-05: 写し（BoardMirror）から求める
+                    v.SetCostState(mirror.EffectiveCost(m));
                 }
                 if (mode != CardViewMode.Back) v.SetMarker(GenMarker(m), true);
             }
@@ -1003,16 +1006,10 @@ namespace EnergyCharge.View
             return d != null ? d.Color : CardColor.Neutral;
         }
 
-        /// <summary>このターン、残響の生成（頻度制限）を使ったカードのマーカー。</summary>
+        /// <summary>このターン、残響の生成（頻度制限）を使ったカードのマーカー。MC-20261215-05: 写し（BoardMirror）から求める。</summary>
         string GenMarker(MirrorCard m)
         {
-            if (engine == null || m == null || m.Owner < 0 || m.Owner > 1) return null;
-            var def = m.Def;
-            if (def == null) return null;
-            var keys = engine.State.Players[m.Owner].UsedGenKeys;
-            foreach (var e in def.Effects)
-                if (e.Kind == EffectKind.GenerateResonance && keys.Contains(e.EffectGroupId ?? def.Id)) return "生成済み";
-            return null;
+            return mirror != null ? mirror.GenMarker(m) : null;
         }
 
         /// <summary>残響の属性別表示（両者公開。属性表示順 火・水・風・土・光・闇）と効果生成の残り回数。</summary>
@@ -1020,8 +1017,7 @@ namespace EnergyCharge.View
         {
             if (panel == null || mirror == null) return;
             var mp = mirror.P[player];
-            int genUsed = engine != null ? engine.State.Players[player].EffectGenUsedThisTurn : 0;
-            int genLeft = Mathf.Max(0, Rules.EffectGenCapPerTurn - genUsed);
+            int genLeft = mp.EffectGenLeft; // MC-20261215-05: 写し（BoardMirror）から求める（演出の途中で先の値が見えない）
             var sb = new System.Text.StringBuilder();
             foreach (var v in mp.Resonance) sb.Append(v).Append(',');
             sb.Append(genLeft);
@@ -1282,6 +1278,15 @@ namespace EnergyCharge.View
                         v.SetDim(false);
                         v.SetMarker(sel ? "捨てる" : null, true);
                     }
+                    else if (st == UiState.OwnDiscard)
+                    {
+                        // MC-20261215-05: 自分が選ぶ捨てる札（候補はエンジンの合法手。候補でない札＝使用中のカードは減光）
+                        bool cand = ism.Options.Exists(o => o.CardId == v.InstanceId);
+                        bool sel = ism.SelectedOption >= 0 && ism.SelectedOption < ism.Options.Count && ism.Options[ism.SelectedOption].CardId == v.InstanceId;
+                        hl = cand; c = sel ? Palette.Target : Palette.Accent; pulse = sel;
+                        v.SetDim(!cand);
+                        v.SetMarker(sel ? (ism.OwnDiscardToBottom ? "山札の下へ" : "捨てる") : null, true);
+                    }
                     else
                     {
                         v.SetDim(false);
@@ -1361,6 +1366,7 @@ namespace EnergyCharge.View
                 case UiState.ReactMenu:
                 case UiState.ReactTarget:
                 case UiState.LinkMenu:
+                case UiState.OwnDiscard:
                     return true;
                 default:
                     return false;
@@ -1373,6 +1379,7 @@ namespace EnergyCharge.View
             sb.Append(ism.State).Append('|').Append(ism.SelectedOption).Append('|').Append(ism.Options.Count).Append('|').Append(ism.ReactSlot).Append('|').Append(playing);
             foreach (var id in ism.MulliganPicks) sb.Append(id).Append(',');
             if (ism.ReactPicks != null) foreach (var l in ism.ReactPicks) { sb.Append('/'); if (l != null) foreach (var t in l) sb.Append(t).Append(','); }
+            if (ism.ErasePicks != null) { sb.Append('#'); foreach (var n in ism.ErasePicks) sb.Append(n).Append(','); }
             return sb.ToString();
         }
 
@@ -1400,7 +1407,7 @@ namespace EnergyCharge.View
             choicePanel.anchorMin = choicePanel.anchorMax = choicePanel.pivot = new Vector2(0.5f, 0.5f);
             choicePanel.sizeDelta = new Vector2(w, h);
             // 盤面の中央（手札にかからない高さ）。マリガン・手札選択は手札を見せるため上寄せ
-            float cy = (mull || st == UiState.DiscardChoice) ? 150 : 60;
+            float cy = (mull || st == UiState.DiscardChoice || st == UiState.OwnDiscard) ? 150 : 60;
             // 反応の対象選択中は盤面のユニットを見せるため、手札の上に置く（候補が多いときは中央）
             if (st == UiState.ReactTarget && rows <= 4) cy = 540 - 1080 + h / 2 + 20;
             choicePanel.anchoredPosition = new Vector2(BoardX + BoardW / 2 - 960, cy);
@@ -1448,17 +1455,17 @@ namespace EnergyCharge.View
             // 確定・キャンセル
             float by = h - 62;
             bool confirmable = st == UiState.Mulligan || st == UiState.ChargeErase || st == UiState.PendingErase || st == UiState.Draft
-                || st == UiState.TriggerOrder || st == UiState.DiscardChoice || st == UiState.ReactTarget;
+                || st == UiState.TriggerOrder || st == UiState.DiscardChoice || st == UiState.ReactTarget || st == UiState.OwnDiscard;
             if (confirmable)
             {
                 string label = st == UiState.Mulligan ? (ism.MulliganPicks.Count == 0 ? "このまま始める" : ism.MulliganPicks.Count + "枚引き直す")
-                    : st == UiState.ReactTarget ? "この対象で決定" : "確定";
+                    : st == UiState.ReactTarget ? (ReactPickCount() == 0 ? "対象なしで決定" : "この対象で決定") : "確定";
                 var ok = UIFactory.Button(choicePanel, "Confirm", label, 22, new Color(0.20f, 0.55f, 0.30f), () => Submit(ism.Confirm()));
                 UIFactory.Place((RectTransform)ok.transform, w / 2 - 250, by, 240, 50);
                 UIFactory.SetInteractable(ok, ism.CanConfirm && !playing);
             }
             string cancelLabel = st == UiState.Mulligan ? "選択を解除" : (st == UiState.PendingErase || st == UiState.DiscardChoice) ? "選択を取り消す"
-                : (st == UiState.ChargeColor || st == UiState.ChargeErase || st == UiState.LinkMenu) ? "戻る" : "キャンセル";
+                : (st == UiState.ChargeColor || st == UiState.ChargeErase || st == UiState.LinkMenu || st == UiState.OwnDiscard) ? "戻る" : "キャンセル";
             if (st != UiState.Draft && st != UiState.TriggerOrder)
             {
                 var cancel = UIFactory.Button(choicePanel, "Cancel", cancelLabel, 20, Palette.PanelLight, () => { ism.Cancel(); RefreshInteraction(); });
@@ -1467,9 +1474,16 @@ namespace EnergyCharge.View
             }
         }
 
+        int ReactPickCount()
+        {
+            if (ism.ReactPicks == null || ism.ReactSlot < 0 || ism.ReactSlot >= ism.ReactPicks.Length) return 0;
+            return ism.ReactPicks[ism.ReactSlot].Count;
+        }
+
         void BuildOptionRow(ChoiceOption o, int index, float x, float y, float w, float h)
         {
-            bool sel = ism.SelectedOption == index || (ism.State == UiState.ReactTarget && ism.IsReactPicked(o.Target));
+            bool sel = ism.SelectedOption == index || (ism.State == UiState.ReactTarget && ism.IsReactPicked(o.Target))
+                || (ism.State == UiState.PendingErase && ism.ErasePickCount(o.Color) > 0); // MC-20261215-05: 消去の複数選択
             Color baseCol = !o.Enabled ? Palette.ButtonDisabled : sel ? new Color(0.55f, 0.42f, 0.10f) : Palette.Button;
             var b = UIFactory.Button(choicePanel, "Opt" + index, "", 18, baseCol, () => OnChoiceOption(index));
             var rt = (RectTransform)b.transform;
@@ -1612,7 +1626,7 @@ namespace EnergyCharge.View
             if (e.button != PointerEventData.InputButton.Left || ism == null || playing) return;
             // 選択待ち（マリガン・消去・交錯・誘発順序・手札破壊）は空白のクリックで取り消さない
             if (ism.IsChoiceState || ism.State == UiState.ChargeErase || ism.State == UiState.ChargeColor
-                || ism.State == UiState.ReactMenu || ism.State == UiState.LinkMenu) return;
+                || ism.State == UiState.ReactMenu || ism.State == UiState.LinkMenu || ism.State == UiState.OwnDiscard) return;
             CancelSelection();
         }
 
@@ -1637,11 +1651,11 @@ namespace EnergyCharge.View
                 var m = mirror.FindBattle(v.InstanceId);
                 if (m != null) cv.SetUnitState(m);
             }
-            // 手札は実効コスト（軽減時は元コストを取り消し線で併記）
-            if (engine != null && views.ContainsKey("hand" + v.InstanceId))
+            // 手札は実効コスト（軽減時は元コストを取り消し線で併記）。MC-20261215-05: 写し（BoardMirror）から求める
+            if (mirror != null && views.ContainsKey("hand" + v.InstanceId))
             {
-                var ci = engine.State.Find(v.InstanceId);
-                if (ci != null && ci.Zone == Zone.Hand && ci.Owner == Human) cv.SetCostState(engine.EffectiveCostFor(Human, ci));
+                var hm = mirror.FindAny(v.InstanceId);
+                if (hm != null && hm.Owner == Human) cv.SetCostState(mirror.EffectiveCost(hm));
             }
         }
 
@@ -1674,49 +1688,5 @@ namespace EnergyCharge.View
         }
     }
 
-    /// <summary>
-    /// 盤面の同名スタック表示の組分け（View 専用。エンジンの個体管理には関与しない）。
-    /// カード ID と個体状態がすべて同じユニットを、盤面の並び順を保って 1 組にまとめる。
-    /// </summary>
-    public static class UnitStacks
-    {
-        /// <summary>同じスタックにまとめてよいかを決める鍵。ここに無い状態の違いがあると見た目が同じでも別スタックになる。</summary>
-        public static string Key(MirrorCard m, string marker)
-        {
-            return string.Join("|", new string[] {
-                m.DefId, m.Owner.ToString(),
-                m.Atk.ToString(), m.Health.ToString(), m.MaxHp.ToString(),        // 実効攻撃力・実効体力・蓄積ダメージ（MaxHp − Health）
-                m.Tapped ? "T" : "-", m.Sick ? "S" : "-", m.ActionsUsed.ToString(), m.ExtraAction ? "X" : "-", // 行動済み・召喚酔いの別
-                m.Protection ? "P" : "-", m.Stealth ? "H" : "-", m.Evasion.ToString(), m.GrantedReduction.ToString(),
-                m.Delayed ? "D" + m.DelayedUntilTurn : "-",                        // 付与状態
-                marker ?? "" });                                                   // 生成済みマーカー（見た目が違うため）
-        }
-
-        /// <summary>この体数以上の同名・同状態の組だけを 1 枚に圧縮する（4 体以下は個別表示のまま）。</summary>
-        public const int MinStack = 5;
-
-        public static List<List<MirrorCard>> Group(List<MirrorCard> units, Func<MirrorCard, string> marker)
-        {
-            var keys = new List<string>();
-            var count = new Dictionary<string, int>();
-            foreach (var m in units)
-            {
-                string k = Key(m, marker != null ? marker(m) : null);
-                keys.Add(k);
-                int n; count.TryGetValue(k, out n); count[k] = n + 1;
-            }
-            // 盤面の並び順を保つ：圧縮する組は最初の個体の位置に置き、圧縮しない個体はそれぞれの位置に 1 枚ずつ置く
-            var result = new List<List<MirrorCard>>();
-            var index = new Dictionary<string, int>();
-            for (int j = 0; j < units.Count; j++)
-            {
-                string k = keys[j];
-                if (count[k] < MinStack) { result.Add(new List<MirrorCard> { units[j] }); continue; }
-                int i;
-                if (index.TryGetValue(k, out i)) result[i].Add(units[j]);
-                else { index[k] = result.Count; result.Add(new List<MirrorCard> { units[j] }); }
-            }
-            return result;
-        }
-    }
+    // MC-20261215-05: 盤面の同名スタックの組分け（UnitStacks）は dotnet テストのため Core（EnergyCharge.Core.Presentation、BoardMirror.cs）へ移した。
 }

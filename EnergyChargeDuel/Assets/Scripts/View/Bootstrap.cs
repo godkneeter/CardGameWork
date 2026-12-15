@@ -840,13 +840,14 @@ namespace EnergyCharge.View
             for (int i = 0; chipsOk && i < Rules.ColorCount; i++) chipsOk = edit.Stats.ChipColors[i] == Rules.ColorOrder[i] && edit.Stats.ChipText(i).StartsWith(Rules.ColorName(Rules.ColorOrder[i]), StringComparison.Ordinal);
             Expect(chipsOk, "stats chips: " + Rules.ColorCount + " in ColorOrder with color names");
 
-            // 属性フィルタ: 表示の順と enum の値が違う色（土・光・闇）で、出るカードがその色だけであること
+            // 属性フィルタ: 表示の順と enum の値が違う色（土・光・闇）で、出るカードがその色を持つカードだけであること
+            // （MC-20261215-05: 複合属性カードは副属性のフィルタにも出る。例：顕光の壁守は土と光、霧渡りの巫女は水と闇）
             foreach (var c in new[] { CardColor.Earth, CardColor.Light, CardColor.Dark })
             {
                 edit.SetColorFilter(c);
                 var vis = edit.VisiblePool();
-                int expect = 0; foreach (var def in CardDatabase.All) if (!def.IsToken && def.Color == c) expect++;
-                bool only = vis.Count > 0; foreach (var def in vis) if (def.Color != c) only = false;
+                int expect = 0; foreach (var def in CardDatabase.All) if (!def.IsToken && def.HasColor(c)) expect++;
+                bool only = vis.Count > 0; foreach (var def in vis) if (!def.HasColor(c)) only = false;
                 Expect(only && vis.Count == expect, "filter " + Rules.ColorName(c) + ": " + vis.Count + " cards, all " + c + " (expected " + expect + ")");
                 if (c == CardColor.Earth) { yield return new WaitForSecondsRealtime(0.4f); yield return Shot("16_edit_filters"); }
             }

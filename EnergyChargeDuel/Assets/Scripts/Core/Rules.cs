@@ -250,6 +250,17 @@ namespace EnergyCharge.Core
             }
         }
 
+        /// <summary>
+        /// デッキ編集の属性フィルタに出すか（表示専用。MC-20261215-05）。複合属性カードは主属性・副属性のどのフィルタにも出る
+        /// （例：烈風の騎手は火と風）。無属性のフィルタは従来どおり主属性が無のカードだけ。デッキ規則の判定（DeckRules）とは無関係。
+        /// </summary>
+        public static bool MatchesColorFilter(CardDefinition d, CardColor filter)
+        {
+            if (d == null) return false;
+            if (filter == CardColor.Neutral) return d.Color == CardColor.Neutral;
+            return d.HasColor(filter);
+        }
+
         /// <summary>境界融合の段階名。</summary>
         public static string StageName(FusionStage s)
         {

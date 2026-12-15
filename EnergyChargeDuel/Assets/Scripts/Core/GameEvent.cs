@@ -47,6 +47,9 @@ namespace EnergyCharge.Core
         PendingChoiceRequired, // Player, Value=(int)PendingChoiceKind
         DamageEvaded,       // CardId（回避で無効化）
         CardToDeckBottom,   // Player, CardId, DefId（手札から山札の下へ）
+        // MC-20261215-05 で追加（BoardMirror が表示用の値をイベントだけで再現するため。状態は変えない）
+        EffectGenerationUsed, // Player, SourceId, DefId=頻度枠の鍵（カード ID または効果グループ ID）, Amount=生成数（不発は 0）, Value=このターンの効果生成の合計
+        ContactDiscountUsed,  // Player, CardId（接触のコスト −1 をこのターン使った）
     }
 
     /// <summary>View に通知するイベント。参照ではなく ID と事後値を持つ。</summary>
@@ -61,7 +64,8 @@ namespace EnergyCharge.Core
         public int Amount;
         public int Value;
         public int Value2;
-        /// <summary>最大体力など補助値。</summary>
+        /// <summary>最大体力など補助値。手札に入るイベント（CardDrawn・CardReturnedToHand・UnitBounced（手札へ）・DraftChosen）では、
+        /// そのカードのこのターンのコスト軽減（MC-20261215-05。BoardMirror の実効コスト表示用）。</summary>
         public int Extra;
         public string Message;
 

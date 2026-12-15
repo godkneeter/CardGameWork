@@ -28,6 +28,12 @@ namespace EnergyCharge.Core
         /// <summary>軽減後の実支払い（下限 max(1, 色要求枠数) を適用）。</summary>
         public static int EffectiveCost(PlayerState p, CardDefinition def, int reduction)
         {
+            return EffectiveCost(def, reduction);
+        }
+
+        /// <summary>実効コスト（MC-20261215-05: プレイヤー状態を使わない計算を切り出し。BoardMirror の表示と共用。値は従来どおり）。</summary>
+        public static int EffectiveCost(CardDefinition def, int reduction)
+        {
             if (def.Cost <= 0) return 0;
             int req = def.ColorRequirementCount;
             int floor = req > 1 ? req : 1;
