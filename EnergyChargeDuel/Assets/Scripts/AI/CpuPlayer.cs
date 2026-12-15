@@ -24,8 +24,42 @@ namespace EnergyCharge.AI
 
         public GameAction Decide(GameEngine engine)
         {
+            // MC-20261214-01: 隠匿情報（相手の手札・山札の順序）を構造的に参照できないよう、
+            // 判断は必ず自分視点の複製（CloneForPlayer）に対して行う。
+            engine = engine.CloneForPlayer(Me);
             var s = engine.State;
-            if (s.IsOver || s.Active != Me) return GameAction.EndTurn(Me);
+            if (s.IsOver) return GameAction.EndTurn(Me);
+
+            // マリガン：コスト6以上のカードを引き直す（簡易ヒューリスティック）
+            if (s.InMulligan)
+            {
+                if (s.Players[Me].MulliganDone) return GameAction.EndTurn(Me);
+                var back = new List<int>();
+                foreach (var c in s.Players[Me].Hand) if (c.Def.Cost >= 6) back.Add(c.Id);
+                return GameAction.Mulligan(Me, back.ToArray());
+            }
+
+            // 選択待ち（残響消去・交錯・誘発順序・手札破壊の選択）：合法手から決定的に選ぶ
+            if (s.Pending.Kind != PendingChoiceKind.None)
+            {
+                if (s.Pending.Player != Me) return GameAction.EndTurn(Me);
+                var choices = engine.GetLegalActions(Me);
+                if (choices.Count == 0) return GameAction.EndTurn(Me);
+                if (s.Pending.Kind == PendingChoiceKind.DiscardChoice)
+                {
+                    GameAction best = choices[0]; int bestCost = int.MaxValue;
+                    foreach (var a in choices)
+                    {
+                        var c = s.Find(a.DiscardId);
+                        int cost = c != null ? c.Def.Cost : int.MaxValue;
+                        if (cost < bestCost) { bestCost = cost; best = a; }
+                    }
+                    return best;
+                }
+                return choices[0];
+            }
+
+            if (s.Active != Me) return GameAction.EndTurn(Me);
             if (s.ActionsThisTurn >= Rules.ActionLimitPerTurn - 1) return GameAction.EndTurn(Me);
 
             var legal = engine.GetLegalActions(Me);
@@ -35,6 +69,16 @@ namespace EnergyCharge.AI
             if (charge.HasValue) return charge.Value;
 
             double baseline = Evaluate(s, Me);
+
+            // 1.5 属性反応（MC-20261214-01）：複製で実行して盤面評価し、得なら発動する
+            GameAction? bestReact = null; double bestReactGain = PlayThreshold;
+            foreach (var a in legal)
+            {
+                if (a.Type != ActionType.React) continue;
+                double gain = Simulate(engine, a) - baseline;
+                if (gain > bestReactGain) { bestReactGain = gain; bestReact = a; }
+            }
+            if (bestReact.HasValue) return bestReact.Value;
 
             // 2. カード使用（シミュレーション評価）
             GameAction? bestPlay = null; double bestPlayGain = PlayThreshold;
@@ -277,7 +321,19 @@ namespace EnergyCharge.AI
                 if (sc > bestScore || (sc == bestScore && best != null && h.Id < best.Id)) { bestScore = sc; best = h; }
             }
             if (best == null) return null;
-            return GameAction.Charge(Me, best.Id);
+            // MC-20261214-01: 生成属性の選択と残響上限時の消去選択を含む合法手をそのまま使う
+            GameAction? chosen = null;
+            foreach (var a in legal)
+            {
+                if (a.Type != ActionType.Charge || a.CardId != best.Id) continue;
+                if (a.EraseColors == null || a.EraseColors.Length == 0) { chosen = a; break; }
+                if (chosen == null) { chosen = a; continue; }
+                // 消去は最も多く持っている属性から（同数は先に見つけた方）
+                int cur = p.ResonanceOf((CardColor)a.EraseColors[0]);
+                int prev = p.ResonanceOf((CardColor)chosen.Value.EraseColors[0]);
+                if (cur > prev) chosen = a;
+            }
+            return chosen ?? GameAction.Charge(Me, best.Id);
         }
     }
 }

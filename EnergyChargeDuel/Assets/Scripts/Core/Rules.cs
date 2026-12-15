@@ -7,18 +7,48 @@ namespace EnergyCharge.Core
     /// <summary>ルール定数とヘルパ。</summary>
     public static class Rules
     {
+        /// <summary>デッキの最小枚数（旧 DeckSize=40 固定は廃止。40〜60 枚）。互換のため名前を残す。</summary>
         public const int DeckSize = 40;
+        public const int DeckSizeMin = 40;
+        public const int DeckSizeMax = 60;
         public const int MaxChargesPerTurn = 2;
-        public const int MaxCopies = 3;
+        public const int MaxCopies = 4;
         public const int StartingLife = 20;
-        public const int MaxLife = 20;
-        public const int StartingHand = 6;
-        public const int SecondPlayerFirstDraw = 2;
-        public const int HandLimit = 10;
-        public const int BoardLimit = 5;
+        /// <summary>ライフ上限は設けない（吸収・回復で 20 を超えてよい）。互換のため定数を残す。</summary>
+        public const int MaxLife = int.MaxValue;
+        public const int StartingHand = 5;
+        public const int SecondPlayerFirstDraw = 1;
+        /// <summary>手札上限はなし。互換のため定数を残す。</summary>
+        public const int HandLimit = int.MaxValue;
+        /// <summary>盤面上限はなし。互換のため定数を残す。</summary>
+        public const int BoardLimit = int.MaxValue;
         public const int TurnLimit = 100;        // 合計手番
         public const int ActionLimitPerTurn = 30;
         public const int TriggerChainLimit = 100;
+
+        // MC-20261214-01: 残響・反応・境界融合の定数
+        /// <summary>残響の保管上限。</summary>
+        public const int ResonanceCap = 6;
+        /// <summary>カード効果による生成の 1 ターン合計上限。</summary>
+        public const int EffectGenCapPerTurn = 2;
+        /// <summary>Boost 配置の 1 ターン合計上限（枚数）。</summary>
+        public const int BoostCapPerTurn = 2;
+        /// <summary>反応由来のステータス修正の累計上限（攻撃力・体力それぞれ）。</summary>
+        public const int ReactionBuffCapTotal = 6;
+        /// <summary>反応由来のステータス修正の同一ユニット上限。</summary>
+        public const int ReactionBuffCapPerUnit = 4;
+        /// <summary>反応由来の追加行動の合計上限。</summary>
+        public const int ReactionExtraActionCap = 2;
+        /// <summary>反応由来の手札干渉の上限。</summary>
+        public const int ReactionHandInterferenceCap = 1;
+        /// <summary>反応由来の蘇生・再利用の上限。</summary>
+        public const int ReactionReviveCap = 1;
+        /// <summary>反応由来の本体直接ダメージの上限。</summary>
+        public const int ReactionDirectDamageCap = 3;
+        /// <summary>遅延の連続ターン上限。</summary>
+        public const int DelayStreakCap = 2;
+        /// <summary>ダメージ軽減の上限。</summary>
+        public const int ReductionCap = 2;
 
         // v0.6 デッキ編集（PROPOSAL_v0.6 §9.1）
         public const int DeckWarnMinCards = 30;      // 警告（W1〜W3）はこの枚数以上で出す
@@ -37,6 +67,9 @@ namespace EnergyCharge.Core
                 case TargetRule.AnyUnit:
                 case TargetRule.AnyOtherUnit:
                 case TargetRule.EnemyUnitOrPlayer:
+                case TargetRule.FriendlyUnitsUpTo:
+                case TargetRule.EnemyUnitsUpTo:
+                case TargetRule.GraveyardUnit:
                     return true;
                 default:
                     return false;
@@ -51,7 +84,7 @@ namespace EnergyCharge.Core
         static readonly CardColor[] nonNeutral = { CardColor.Fire, CardColor.Water, CardColor.Nature, CardColor.Earth, CardColor.Light, CardColor.Dark };
         static readonly int[] displayIndex = BuildDisplayIndex();
 
-        /// <summary>表示の順（炎・水・森・土・光・闇・無）。書き換えられない。</summary>
+        /// <summary>表示の順（火・水・風・土・光・闇・無）。書き換えられない。プレイヤーへ属性を並べて見せる場面は常にこの順序に従う。</summary>
         public static readonly IReadOnlyList<CardColor> ColorOrder = Array.AsReadOnly(colorOrder);
         /// <summary>ColorOrder から無属性を除いたもの（「無属性以外」の意味のループに使う）。</summary>
         public static readonly IReadOnlyList<CardColor> NonNeutralColors = Array.AsReadOnly(nonNeutral);
@@ -74,9 +107,9 @@ namespace EnergyCharge.Core
         {
             switch (c)
             {
-                case CardColor.Fire: return "炎";
+                case CardColor.Fire: return "火";
                 case CardColor.Water: return "水";
-                case CardColor.Nature: return "森";
+                case CardColor.Nature: return "風";
                 case CardColor.Earth: return "土";
                 case CardColor.Light: return "光";
                 case CardColor.Dark: return "闇";
@@ -101,14 +134,88 @@ namespace EnergyCharge.Core
             }
         }
 
+        /// <summary>勢力の表示名（代替案B：2026-12-15 ユーザー確定）。None は空文字。</summary>
+        public static string FactionName(Faction f)
+        {
+            switch (f)
+            {
+                case Faction.Blaze: return "ブレイズ";
+                case Faction.Paladin: return "パラディン";
+                case Faction.Abyss: return "アビス";
+                case Faction.Gaia: return "ガイア";
+                case Faction.Charon: return "カロン";
+                case Faction.Nomad: return "ノマド";
+                case Faction.Gate: return "ゲート";
+                default: return "";
+            }
+        }
+
+        /// <summary>種族の表示名。None は空文字。</summary>
+        public static string RaceName(Race r)
+        {
+            switch (r)
+            {
+                case Race.Human: return "ヒューマン";
+                case Race.Fairy: return "フェアリー";
+                case Race.Gnome: return "ノーム";
+                case Race.Spirit: return "スピリット";
+                case Race.Familiar: return "ファミリア";
+                case Race.Beast: return "ビースト";
+                case Race.Dragon: return "ドラゴン";
+                case Race.SeaBeast: return "シービースト";
+                case Race.Bird: return "バード";
+                case Race.Reptile: return "レプタイル";
+                case Race.Plant: return "プラント";
+                case Race.Giant: return "ジャイアント";
+                case Race.Angel: return "エンジェル";
+                case Race.Ghoul: return "グール";
+                case Race.Vampire: return "ヴァンパイア";
+                case Race.Golem: return "ゴーレム";
+                case Race.Mermaid: return "マーメイド";
+                case Race.Idea: return "イデア";
+                case Race.Divine: return "ディバイン";
+                default: return "";
+            }
+        }
+
+        /// <summary>レアリティの表示文字（N/R/SR/SSR/UR）。</summary>
+        public static string RarityLabel(Rarity r)
+        {
+            switch (r)
+            {
+                case Rarity.R: return "R";
+                case Rarity.SR: return "SR";
+                case Rarity.SSR: return "SSR";
+                case Rarity.UR: return "UR";
+                default: return "N";
+            }
+        }
+
+        /// <summary>レアリティの正式名。</summary>
+        public static string RarityName(Rarity r)
+        {
+            switch (r)
+            {
+                case Rarity.R: return "レア";
+                case Rarity.SR: return "スーパーレア";
+                case Rarity.SSR: return "ダブルスーパーレア";
+                case Rarity.UR: return "ウルトラレア";
+                default: return "ノーマル";
+            }
+        }
+
         public static string KeywordNames(Keyword k)
         {
             var sb = new StringBuilder();
-            if ((k & Keyword.Haste) != 0) Append(sb, "速攻");
-            if ((k & Keyword.Guard) != 0) Append(sb, "守護");
+            if ((k & Keyword.Haste) != 0) Append(sb, "疾風");
+            if ((k & Keyword.Guard) != 0) Append(sb, "攻撃誘引");
             if ((k & Keyword.Lifesteal) != 0) Append(sb, "吸収");
             if ((k & Keyword.Pierce) != 0) Append(sb, "貫通");
-            if ((k & Keyword.Sturdy) != 0) Append(sb, "堅牢");
+            if ((k & Keyword.Sturdy) != 0) Append(sb, "軽減1");
+            if ((k & Keyword.Protection) != 0) Append(sb, "保護");
+            if ((k & Keyword.Stealth) != 0) Append(sb, "隠匿");
+            if ((k & Keyword.Evasion) != 0) Append(sb, "回避");
+            if ((k & Keyword.Delay) != 0) Append(sb, "遅延");
             return sb.ToString();
         }
 
@@ -132,8 +239,13 @@ namespace EnergyCharge.Core
                 case FailReason.SummoningSick: return "召喚酔い（次のターンから攻撃可能）";
                 case FailReason.AlreadyAttacked: return "攻撃済み";
                 case FailReason.CannotAttack: return "攻撃できません";
-                case FailReason.MustAttackGuard: return "守護を持つユニットを先に攻撃してください";
+                case FailReason.MustAttackGuard: return "攻撃誘引を持つユニットを先に攻撃してください";
                 case FailReason.ActionLimit: return "このターンの行動回数の上限です";
+                case FailReason.NeedEraseChoice: return "残響の保管上限を超えるため、消す残響を選んでください";
+                case FailReason.PendingChoice: return "選択待ちの解決が先です";
+                case FailReason.NotEnoughResonance: return "残響が足りません";
+                case FailReason.ReactionNotDeclarable: return "その反応は宣言できません";
+                case FailReason.MulliganPhase: return "マリガン中です";
                 default: return r.ToString();
             }
         }
@@ -156,8 +268,18 @@ namespace EnergyCharge.Core
                     if (sb.Length > 0) sb.Append("\n");
                     if (e.Trigger == Trigger.OnEnter) sb.Append("登場時：");
                     else if (e.Trigger == Trigger.OnDestroy) sb.Append("破壊時：");
+                    else if (e.Trigger == Trigger.OnAttack) sb.Append("攻撃時：");
+                    else if (e.Trigger == Trigger.OnTurnStart) sb.Append("ターン開始時：");
+                    else if (e.Trigger == Trigger.OnCharge) sb.Append("チャージ時：");
+                    else if (e.Trigger == Trigger.OnReactionResolved) sb.Append("反応解決時：");
+                    else if (e.Trigger == Trigger.OnDeathWatch) sb.Append("死亡監視：");
                 }
+                if (e.ResonanceConsume > 0)
+                    sb.Append(e.ConsumeOptional ? "残響" + e.ResonanceConsume + "個を消費してもよい。そうした場合、" : "残響" + e.ResonanceConsume + "個を消費する。");
                 sb.Append(Effect(e));
+                if (e.Duration == DurationKind.UntilTurnEnd) sb.Append("（そのターン中）");
+                else if (e.Duration == DurationKind.UntilNextTurnStart) sb.Append("（次の自ターン開始まで）");
+                if (e.IsTargeted2) sb.Append("。" + Effect2(e));
                 last = e.Trigger;
             }
             if (d.IsToken) { if (sb.Length > 0) sb.Append("\n"); sb.Append("（トークン）"); }
@@ -177,8 +299,20 @@ namespace EnergyCharge.Core
                 case TargetRule.AllEnemyUnits: return "相手ユニット全体";
                 case TargetRule.AllUnits: return "全ユニット";
                 case TargetRule.AllFriendlyUnits: return "自軍ユニット全体";
+                case TargetRule.FriendlyUnitsUpTo: return "自軍ユニット";
+                case TargetRule.EnemyUnitsUpTo: return "相手ユニット";
+                case TargetRule.GraveyardUnit: return "自分の墓地のユニット1体";
                 default: return "";
             }
+        }
+
+        /// <summary>副次対象スロットの効果文。</summary>
+        public static string Effect2(EffectSpec e)
+        {
+            var sub = e.Clone();
+            sub.Kind = e.Kind2; sub.Amount = e.Amount2nd; sub.Amount2 = e.Amount2nd2; sub.Target = e.Target2;
+            sub.ResonanceConsume = 0; sub.Target2 = TargetRule.None;
+            return Effect(sub);
         }
 
         public static string Effect(EffectSpec e)
@@ -200,7 +334,19 @@ namespace EnergyCharge.Core
                 case EffectKind.ExtraCharge: return "このターン、もう" + e.Amount + "回チャージできる";
                 case EffectKind.UntapEnergy: return "タップ状態の自分のエネルギーを" + e.Amount + "枚アンタップする";
                 case EffectKind.Drain: return "相手プレイヤーに" + e.Amount + "ダメージを与え、自分のライフを" + e.Amount + "回復";
-                case EffectKind.Discard: return "相手の手札をランダムに" + e.Amount + "枚捨てさせる";
+                case EffectKind.Discard: return e.DiscardMode == DiscardMode.OpponentChoice
+                    ? "相手は手札を" + e.Amount + "枚選んで捨てる"
+                    : "相手の手札をランダムに" + e.Amount + "枚捨てさせる";
+                case EffectKind.GenerateResonance: return "残響を" + e.Amount + "個生成する";
+                case EffectKind.DestroyUnit: return TargetPhrase(e.Target) + "を破壊する";
+                case EffectKind.SelfDamage: return "自分は" + e.Amount + "ダメージを受ける";
+                case EffectKind.DiscardSelf: return "手札を" + e.Amount + "枚捨てる";
+                case EffectKind.PutHandToDeckBottom: return "手札" + e.Amount + "枚を山札の下に置く";
+                case EffectKind.ExtraAction: return TargetPhrase(e.Target) + "を追加行動させる";
+                case EffectKind.GrantKeyword: return TargetPhrase(e.Target) + "に" + Rules.KeywordNames(e.GrantedKeyword) + "を与える";
+                case EffectKind.DelayUnit: return TargetPhrase(e.Target) + "に遅延を与える";
+                case EffectKind.RevealHand: return "相手の手札" + e.Amount + "枚を公開する";
+                case EffectKind.ReviveToHand: return "自分の墓地のユニット1体を手札に戻す";
                 default: return e.Kind.ToString();
             }
         }

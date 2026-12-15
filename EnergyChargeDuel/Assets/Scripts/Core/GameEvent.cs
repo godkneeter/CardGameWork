@@ -28,7 +28,25 @@ namespace EnergyCharge.Core
         EnergyUntapped,   // Player, CardId（効果で 1 枚アンタップ）
         ChargeAllowanceChanged, // Player, Value=チャージ可能回数, Value2=使用済み回数
         CardDiscarded,    // v0.8 Player=捨てた側, CardId, DefId, SourceId（手札から墓地へ。手札破壊）
-        DamageReduced,    // v0.8 Player=ユニットの持ち主, CardId, DefId, Amount=軽減した量（堅牢。UnitDamaged の前に出す）
+        DamageReduced,    // v0.8 Player=ユニットの持ち主, CardId, DefId, Amount=軽減した量（軽減1。UnitDamaged の前に出す）
+        // MC-20261214-01 で追加
+        ResonanceGenerated, // Player, Value=(int)CardColor, Amount=生成数, Value2=保管合計
+        ResonanceConsumed,  // Player, Value=(int)CardColor, Amount=消費数, Value2=保管合計
+        ResonanceErased,    // Player, Value=(int)CardColor, Amount=消去数, Value2=保管合計
+        ReactionDeclared,   // Player, Value=(int)属性A, Value2=(int)属性B, DefId=反応ID
+        ReactionResolved,   // Player, DefId=反応ID, Value=融合度
+        FusionStageChanged, // Value=(int)FusionStage, Value2=融合度
+        MulliganDone,       // Player, Amount=戻した枚数
+        DraftOffered,       // Player, Message=提示カード
+        DraftChosen,        // Player, DefId=選んだカード
+        UnitHealed,         // CardId, Amount=回復量, Value=残り体力
+        KeywordGranted,     // CardId, Value=(int)Keyword
+        ExtraActionGranted, // CardId
+        HandRevealed,       // Player=公開された側, CardId, DefId
+        CardReturnedToHand, // Player, CardId, DefId（墓地から手札へ）
+        PendingChoiceRequired, // Player, Value=(int)PendingChoiceKind
+        DamageEvaded,       // CardId（回避で無効化）
+        CardToDeckBottom,   // Player, CardId, DefId（手札から山札の下へ）
     }
 
     /// <summary>View に通知するイベント。参照ではなく ID と事後値を持つ。</summary>
