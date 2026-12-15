@@ -221,6 +221,117 @@ namespace EnergyCharge.Core
 
         static void Append(StringBuilder sb, string s) { if (sb.Length > 0) sb.Append("・"); sb.Append(s); }
 
+        // MC-20261215-02: 表示用（キーワードチップ・用語説明・境界融合の段階・反応の分類）。ルール挙動には関与しない。
+
+        /// <summary>キーワードを 1 つずつ（チップ表示用。並びは KeywordNames と同じ）。</summary>
+        public static List<Keyword> KeywordList(Keyword k)
+        {
+            var list = new List<Keyword>();
+            foreach (var x in new[] { Keyword.Haste, Keyword.Guard, Keyword.Lifesteal, Keyword.Pierce, Keyword.Sturdy, Keyword.Protection, Keyword.Stealth, Keyword.Evasion, Keyword.Delay })
+                if ((k & x) != 0) list.Add(x);
+            return list;
+        }
+
+        /// <summary>キーワードの用語説明（詳細表示のツールチップ用。Enums.cs の定義の注記と同じ内容）。</summary>
+        public static string KeywordGlossary(Keyword k)
+        {
+            switch (k)
+            {
+                case Keyword.Haste: return "疾風：場に出たターンから攻撃できる";
+                case Keyword.Guard: return "攻撃誘引：相手はこのユニットを攻撃しなければならない（隠匿中は無効）";
+                case Keyword.Lifesteal: return "吸収：実際に与えたダメージ分、自分のライフを回復する";
+                case Keyword.Pierce: return "貫通：ユニットへの余剰ダメージを相手本体に与える";
+                case Keyword.Sturdy: return "軽減1：受けるダメージを毎回1減らす";
+                case Keyword.Protection: return "保護：相手の効果の対象にならない";
+                case Keyword.Stealth: return "隠匿：相手の効果と攻撃の対象にならない";
+                case Keyword.Evasion: return "回避：次に受けるダメージまたは効果を1回だけ無効にする";
+                case Keyword.Delay: return "遅延：次の相手ターンに行動できない";
+                default: return KeywordNames(k);
+            }
+        }
+
+        /// <summary>境界融合の段階名。</summary>
+        public static string StageName(FusionStage s)
+        {
+            switch (s)
+            {
+                case FusionStage.Contact: return "接触";
+                case FusionStage.Crossing: return "交錯";
+                case FusionStage.Fusion: return "融合";
+                case FusionStage.Singularity: return "特異点";
+                default: return "なし";
+            }
+        }
+
+        /// <summary>境界融合の段階効果（エンジンの実装どおりの説明。表示用）。</summary>
+        public static string StageEffectText(FusionStage s)
+        {
+            switch (s)
+            {
+                case FusionStage.Contact: return "複数勢力カードのコスト−1（各ターン1回）";
+                case FusionStage.Crossing: return "ターン開始時、提示2枚から融合カードを1枚選ぶ";
+                case FusionStage.Fusion: return "複数勢力・融合ユニットに+1/+1";
+                case FusionStage.Singularity: return "到達2ラウンド後から、ターン開始時に自軍ユニット攻撃力+1";
+                default: return "";
+            }
+        }
+
+        /// <summary>境界融合の段階一覧（低い順）。</summary>
+        public static readonly IReadOnlyList<FusionStage> StageOrder = Array.AsReadOnly(new[] { FusionStage.Contact, FusionStage.Crossing, FusionStage.Fusion, FusionStage.Singularity });
+
+        /// <summary>反応の分類（表示用アイコンの文字。最初の効果ステップの種類から決める）。</summary>
+        public static string ReactionCategory(ReactionDefinition r)
+        {
+            if (r == null || r.Steps.Count == 0) return "他";
+            foreach (var st in r.Steps)
+            {
+                if (st.Independent) continue;
+                return StepCategory(st.Kind);
+            }
+            return StepCategory(r.Steps[0].Kind);
+        }
+
+        static string StepCategory(ReactionStepKind k)
+        {
+            switch (k)
+            {
+                case ReactionStepKind.Damage:
+                case ReactionStepKind.DamageAllEnemy:
+                case ReactionStepKind.AttackPlayerBonus:
+                case ReactionStepKind.SelfDamage:
+                    return "攻";
+                case ReactionStepKind.GrantProtection:
+                case ReactionStepKind.GrantEvasion:
+                case ReactionStepKind.GrantStealth:
+                case ReactionStepKind.GrantReduction:
+                case ReactionStepKind.HealUnit:
+                    return "守";
+                case ReactionStepKind.Buff:
+                case ReactionStepKind.ExtraAction:
+                    return "強";
+                case ReactionStepKind.Debuff:
+                case ReactionStepKind.Delay:
+                case ReactionStepKind.RevealHand:
+                    return "妨";
+                default:
+                    return "補";
+            }
+        }
+
+        /// <summary>反応の分類名（凡例）。</summary>
+        public static string ReactionCategoryName(string icon)
+        {
+            switch (icon)
+            {
+                case "攻": return "攻撃";
+                case "守": return "防御";
+                case "強": return "強化";
+                case "妨": return "妨害";
+                case "補": return "補充";
+                default: return "その他";
+            }
+        }
+
         public static string FailText(FailReason r, int shortage = 0, CardColor color = CardColor.Neutral)
         {
             switch (r)
@@ -254,10 +365,15 @@ namespace EnergyCharge.Core
     /// <summary>カードの効果テキストをデータから生成する。</summary>
     public static class CardText
     {
-        public static string Describe(CardDefinition d)
+        public static string Describe(CardDefinition d) { return Describe(d, true); }
+
+        /// <summary>キーワードを除いた本文（MC-20261215-02: キーワードはチップで表示し、本文と重複させない）。</summary>
+        public static string DescribeBody(CardDefinition d) { return Describe(d, false); }
+
+        static string Describe(CardDefinition d, bool withKeywords)
         {
             var sb = new StringBuilder();
-            string kw = Rules.KeywordNames(d.Keywords);
+            string kw = withKeywords ? Rules.KeywordNames(d.Keywords) : "";
             if (kw.Length > 0) sb.Append(kw);
             Trigger? last = null;
             foreach (var e in d.Effects)

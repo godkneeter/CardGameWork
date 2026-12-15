@@ -94,6 +94,36 @@ namespace EnergyCharge.View
             }
         }
 
+        static Sprite diagonal;
+
+        /// <summary>
+        /// MC-20261215-02: 右下半分（左下→右上の対角線より下）だけ不透明な三角形（白。色は Image.color で乗算）。
+        /// 複合属性の 2 色分割枠に使う（Image.Type は Simple で引き伸ばし、角の丸みは親の Mask で切る）。
+        /// </summary>
+        public static Sprite DiagonalLowerRight
+        {
+            get
+            {
+                if (diagonal == null)
+                {
+                    const int size = 64;
+                    var t = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                    t.wrapMode = TextureWrapMode.Clamp;
+                    t.filterMode = FilterMode.Bilinear;
+                    for (int y = 0; y < size; y++)
+                        for (int x = 0; x < size; x++)
+                        {
+                            // テクスチャの y は下が 0。x > y の側が右下
+                            float a = Mathf.Clamp01((x - y) * 0.75f + 0.5f);
+                            t.SetPixel(x, y, new Color(1, 1, 1, a));
+                        }
+                    t.Apply();
+                    diagonal = Sprite.Create(t, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100);
+                }
+                return diagonal;
+            }
+        }
+
         static Sprite MakeRounded(int size, int radius)
         {
             var t = new Texture2D(size, size, TextureFormat.RGBA32, false);
