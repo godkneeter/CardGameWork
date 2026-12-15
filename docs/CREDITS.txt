@@ -158,6 +158,40 @@
    - Muse / fusion_ember_shadow_beast  仮絵（AI生成）
    - Muse / fusion_tide_rock_giant  仮絵（AI生成）
    - Muse / fusion_sun_wing  仮絵（AI生成）
+   - GPT / fire_A_N  グラフィック候補（火）
+   - GPT / fire_A_R  グラフィック候補（火）
+   - GPT / fire_A_SR  グラフィック候補（火）
+   - GPT / fire_A_SSR  グラフィック候補（火）
+   - GPT / fire_A_UR  グラフィック候補（火）
+   - GPT / fire_A_board  グラフィック候補（火）
+   - GPT / fire_A_button_hover  グラフィック候補（火）
+   - GPT / fire_A_button_normal  グラフィック候補（火）
+   - GPT / fire_A_button_pressed  グラフィック候補（火）
+   - GPT / fire_A_card  グラフィック候補（火）
+   - GPT / fire_A_echo  グラフィック候補（火）
+   - GPT / fire_A_frame  グラフィック候補（火）
+   - GPT / fire_A_heart  グラフィック候補（火）
+   - GPT / fire_A_match  グラフィック候補（火）
+   - GPT / fire_A_symbol  グラフィック候補（火）
+   - GPT / fire_B_N  グラフィック候補（火）
+   - GPT / fire_B_R  グラフィック候補（火）
+   - GPT / fire_B_SR  グラフィック候補（火）
+   - GPT / fire_B_SSR  グラフィック候補（火）
+   - GPT / fire_B_UR  グラフィック候補（火）
+   - GPT / fire_B_board  グラフィック候補（火）
+   - GPT / fire_B_button_hover  グラフィック候補（火）
+   - GPT / fire_B_button_normal  グラフィック候補（火）
+   - GPT / fire_B_button_pressed  グラフィック候補（火）
+   - GPT / fire_B_card  グラフィック候補（火）
+   - GPT / fire_B_echo  グラフィック候補（火）
+   - GPT / fire_B_frame  グラフィック候補（火）
+   - GPT / fire_B_heart  グラフィック候補（火）
+   - GPT / fire_B_match  グラフィック候補（火）
+   - GPT / fire_B_symbol  グラフィック候補（火）
+   - GPT / fire_C_board  グラフィック候補（火）
+   - GPT / fire_C_card  グラフィック候補（火）
+   - GPT / fire_C_frame  グラフィック候補（火）
+   - GPT / fire_C_match  グラフィック候補（火）
 
 ■ 効果音
   すべてプログラムで生成（外部素材なし）。
