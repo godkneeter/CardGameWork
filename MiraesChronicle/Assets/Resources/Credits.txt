@@ -160,18 +160,18 @@
    - Muse / fusion_sun_wing  仮絵（AI生成）
    - Stable Audio / bgm_fire  属性別BGM第1弾（通常／切札）・通常（AI生成）
    - Stable Audio / bgm_fire_trump  属性別BGM第1弾（通常／切札）・切札（AI生成）
-   - Stable Audio / bgm_water  属性別BGM第1弾（通常／切札）・通常（AI生成）
-   - Stable Audio / bgm_water_trump  属性別BGM第1弾（通常／切札）・切札（AI生成）
+   - Wildfire Games / bgm_water  0 A.D.「Mediterranean Waves」 https://github.com/0ad/0ad/blob/master/binaries/data/mods/public/audio/music/Mediterranean_Waves.ogg © 2009 Wildfire Games http://www.wildfiregames.com/ 原曲・加工版とも CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/ （抜粋・クロスフェード・圧縮・音量調整・WAV変換）
+   - Wildfire Games / bgm_water_trump  0 A.D.「Rise of Macedon」 https://github.com/0ad/0ad/blob/master/binaries/data/mods/public/audio/music/Rise_of_Macedon.ogg © 2009 Wildfire Games http://www.wildfiregames.com/ 原曲・加工版とも CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/ （抜粋・クロスフェード・圧縮・音量調整・WAV変換）
    - Stable Audio / bgm_wind  属性別BGM第1弾（通常／切札）・通常（AI生成）
    - Stable Audio / bgm_wind_trump  属性別BGM第1弾（通常／切札）・切札（AI生成）
    - Stable Audio / bgm_earth  属性別BGM第1弾（通常／切札）・通常（AI生成）
    - Stable Audio / bgm_earth_trump  属性別BGM第1弾（通常／切札）・切札（AI生成）
    - Stable Audio / bgm_light  属性別BGM第1弾（通常／切札）・通常（AI生成）
-   - 未定 / bgm_light_trump  属性別BGM・切札（未生成・未入稿・予約）
-   - 未定 / bgm_dark  属性別BGM・通常（未生成・未入稿・予約）
-   - 未定 / bgm_dark_trump  属性別BGM・切札（未生成・未入稿・予約）
-   - 未定 / bgm_none  属性別BGM・通常（未生成・未入稿・予約）
-   - 未定 / bgm_none_trump  属性別BGM・切札（未生成・未入稿・予約）
+   - Wildfire Games / bgm_light_trump  0 A.D.「You are Victorious!」 https://github.com/0ad/0ad/blob/master/binaries/data/mods/public/audio/music/You_are_Victorious!.ogg © 2009 Wildfire Games http://www.wildfiregames.com/ 原曲・加工版とも CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/ （抜粋・クロスフェード・圧縮・音量調整・WAV変換）
+   - Wildfire Games / bgm_dark  0 A.D.「Albian Nocturne」 https://github.com/0ad/0ad/blob/master/binaries/data/mods/public/audio/music/Albian_Nocturne.ogg © 2009 Wildfire Games http://www.wildfiregames.com/ 原曲・加工版とも CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/ （抜粋・クロスフェード・圧縮・音量調整・WAV変換）
+   - Wildfire Games / bgm_dark_trump  0 A.D.「Red Dawn」 https://github.com/0ad/0ad/blob/master/binaries/data/mods/public/audio/music/Red_Dawn.ogg © 2009 Wildfire Games http://www.wildfiregames.com/ 原曲・加工版とも CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/ （抜粋・クロスフェード・圧縮・音量調整・WAV変換）
+   - Wildfire Games / bgm_none  0 A.D.「Expedition」 https://github.com/0ad/0ad/blob/master/binaries/data/mods/public/audio/music/Expedition.ogg © 2009 Wildfire Games http://www.wildfiregames.com/ 原曲・加工版とも CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/ （抜粋・クロスフェード・圧縮・音量調整・WAV変換）
+   - Wildfire Games / bgm_none_trump  0 A.D.「In the Shadow of Olympus」 https://github.com/0ad/0ad/blob/master/binaries/data/mods/public/audio/music/In_the_Shadow_of_Olympus.ogg © 2009 Wildfire Games http://www.wildfiregames.com/ 原曲・加工版とも CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/ （抜粋・クロスフェード・圧縮・音量調整・WAV変換）
 
 ■ 効果音
   すべてプログラムで生成（外部素材なし）。
