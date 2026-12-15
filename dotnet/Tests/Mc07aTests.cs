@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using EnergyCharge.AI;
-using EnergyCharge.Core;
-using EnergyCharge.Core.Interaction;
+using MiraesChronicle.AI;
+using MiraesChronicle.Core;
+using MiraesChronicle.Core.Interaction;
 
-namespace EnergyCharge.Tests
+namespace MiraesChronicle.Tests
 {
     /// <summary>
     /// MC-20261215-07A: 段階効果の文言（裁定1）・反応分類のデータ化（裁定2）・捨てる札の 2 回選択（裁定4）・効果文の生成修正のテスト。

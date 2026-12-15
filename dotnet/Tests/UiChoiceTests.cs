@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using EnergyCharge.AI;
-using EnergyCharge.Core;
-using EnergyCharge.Core.Interaction;
+using MiraesChronicle.AI;
+using MiraesChronicle.Core;
+using MiraesChronicle.Core.Interaction;
 
-namespace EnergyCharge.Tests
+namespace MiraesChronicle.Tests
 {
     /// <summary>MC-20261215-02: 対戦 UI の選択待ち対応（InteractionStateMachine）のテスト。</summary>
     static partial class Program

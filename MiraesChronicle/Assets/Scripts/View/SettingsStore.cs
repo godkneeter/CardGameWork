@@ -1,0 +1,139 @@
+using System;
+using System.IO;
+using MiraesChronicle.Core;
+using UnityEngine;
+
+namespace MiraesChronicle.View
+{
+    /// <summary>
+    /// 対戦の準備画面の選択を settings.txt に保存する（PROPOSAL_v0.8b §5 §2）。
+    /// 保存先は必ず DeckStore.Dir（decks.txt と同じフォルダ。AutoTest では OverrideRoot の下）。解析は Core の SettingsCodec。
+    /// - 読む: この起動で 1 回だけ（ScreenRouter.ShowBattleSetup の最初）。値は ScreenRouter.SetupPlayer / SetupCpu に入れるだけで、
+    ///   検証は BattleSetupScreen.InitSelection に任せる。読めない・壊れているときは何も入れない（＝既定）。
+    /// - 書く: 準備画面の「対戦開始」で対戦が始まった後だけ（BattleSetupScreen.StartBattle）。前回と同じ値なら書かない。
+    ///   退避ファイル（settings.bak）は作らない。version が新しいファイルは読むだけで書かない。
+    /// - 失敗: 例外は外に出さず、[EnergyCharge] で始まる 1 行の警告を起動 1 回につき 1 度だけ出す。
+    /// </summary>
+    public static class SettingsStore
+    {
+        public const string FileName = "settings.txt";
+        public const string TmpSuffix = ".tmp";
+
+        static bool loaded, warnedSave, warnedLoad;
+        static SettingsDoc doc;
+        static bool haveLast;
+        static string lastPlayer, lastCpu;
+        static string restoredPlayer;
+
+        /// <summary>この起動で読み込み済みか。</summary>
+        public static bool Loaded { get { return loaded; } }
+        /// <summary>最後に読み込んだファイルが壊れていた（AutoTest 用）。</summary>
+        public static bool LastLoadBroken { get; private set; }
+        /// <summary>直近の保存で実際にファイルを書いたか（AutoTest 用）。</summary>
+        public static bool LastSaveWrote { get; private set; }
+
+        /// <summary>settings.txt のパス（DeckStore.Dir が決まらなければ null）。</summary>
+        public static string FilePath
+        {
+            get
+            {
+                DeckStore.EnsureInit();
+                return DeckStore.Dir != null ? Path.Combine(DeckStore.Dir, FileName) : null;
+            }
+        }
+
+        /// <summary>この起動で最初の 1 回だけ settings.txt を読み、SetupPlayer / SetupCpu に入れる。何度呼んでもよい。</summary>
+        public static void LoadSetupOnce()
+        {
+            if (loaded) return;
+            loaded = true;
+            doc = null; haveLast = false; restoredPlayer = null; LastLoadBroken = false;
+            try
+            {
+                string path = FilePath;
+                if (path == null) return;
+                string tmp = path + TmpSuffix;
+                if (File.Exists(tmp)) { try { File.Delete(tmp); } catch (Exception) { } } // 書き込み途中の跡（復旧はしない: B R-5）
+                if (!File.Exists(path)) return;
+                long len = new FileInfo(path).Length;
+                SettingsDoc d = len > SettingsCodec.MaxBytes ? null : SettingsCodec.ParseBytes(File.ReadAllBytes(path)); // 大きすぎるファイルは読まない
+                if (d == null || d.Broken)
+                {
+                    LastLoadBroken = true;
+                    Debug.Log("[EnergyCharge] settings.txt を読めないため既定の選択にします（" + (d != null ? d.BrokenReason : "大きすぎます（" + len + " バイト）") + "）");
+                    doc = new SettingsDoc();
+                    return;
+                }
+                doc = d;
+                string p = d.Get(SettingsCodec.KeyPlayer), c = d.Get(SettingsCodec.KeyCpu);
+                ScreenRouter.SetupPlayer = string.IsNullOrEmpty(p) ? null : p;
+                ScreenRouter.SetupCpu = string.IsNullOrEmpty(c) ? null : c;
+                restoredPlayer = ScreenRouter.SetupPlayer;
+                lastPlayer = p ?? ""; lastCpu = c ?? "";
+                haveLast = d.Has(SettingsCodec.KeyPlayer) && d.Has(SettingsCodec.KeyCpu) && d.Has(SettingsCodec.KeyVersion);
+                if (!d.CanSave) Debug.Log("[EnergyCharge] settings.txt は新しい版（version=" + d.Version + "）のため、読むだけで保存しません");
+            }
+            catch (Exception e)
+            {
+                doc = null;
+                if (!warnedLoad) { warnedLoad = true; Debug.LogWarning("[EnergyCharge] settings.txt を読めません（" + OneLine(e) + "）"); }
+            }
+        }
+
+        /// <summary>
+        /// ファイルから戻した自分のデッキのキーを 1 回だけ返す（無ければ null）。準備画面が「保存していたデッキが見つからない」を知らせるのに使う。
+        /// </summary>
+        public static string TakeRestoredPlayer()
+        {
+            string r = restoredPlayer;
+            restoredPlayer = null;
+            return r;
+        }
+
+        /// <summary>
+        /// 選択を保存する（playerKey は "preset:&lt;id&gt;" か "user:&lt;id&gt;"、cpuPresetId は null = ランダム）。
+        /// 書けた・書く必要がなかったら true。失敗したら false（例外は投げない）。
+        /// </summary>
+        public static bool SaveSetup(string playerKey, string cpuPresetId)
+        {
+            LastSaveWrote = false;
+            try
+            {
+                LoadSetupOnce();
+                if (doc != null && !doc.CanSave) return false;
+                string p = playerKey ?? "", c = cpuPresetId ?? "";
+                if (haveLast && p == lastPlayer && c == lastCpu) return true;
+                string path = FilePath;
+                if (path == null) throw new IOException("保存先が決まっていません");
+                var d = doc ?? new SettingsDoc();
+                d.Set(SettingsCodec.KeyVersion, SettingsCodec.FormatVersion.ToString());
+                d.Set(SettingsCodec.KeyPlayer, p);
+                d.Set(SettingsCodec.KeyCpu, c);
+                DeckStore.WriteAtomic(path, SettingsCodec.Encode(d), null, false);
+                doc = d; lastPlayer = p; lastCpu = c; haveLast = true;
+                LastSaveWrote = true;
+                return true;
+            }
+            catch (Exception e)
+            {
+                if (!warnedSave) { warnedSave = true; Debug.LogWarning("[EnergyCharge] settings.txt に保存できません（" + OneLine(e) + "）"); }
+                return false;
+            }
+        }
+
+        /// <summary>AutoTest 用: 「読み込み済み」と覚えている値・警告の済みを捨てる（ファイルには触れない）。</summary>
+        public static void ResetForTest()
+        {
+            loaded = false; warnedSave = false; warnedLoad = false;
+            doc = null; haveLast = false; lastPlayer = null; lastCpu = null; restoredPlayer = null;
+            LastLoadBroken = false; LastSaveWrote = false;
+        }
+
+        /// <summary>型名とメッセージだけの 1 行（例外の全文・スタックは出さない: B M-4）。</summary>
+        static string OneLine(Exception e)
+        {
+            string m = (e.Message ?? "").Replace("\r", " ").Replace("\n", " ");
+            return e.GetType().Name + " / " + m;
+        }
+    }
+}

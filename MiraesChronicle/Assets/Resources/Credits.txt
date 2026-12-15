@@ -1,0 +1,160 @@
+エナジーチャージ・デュエル  クレジット / CREDITS
+================================================
+
+■ ゲーム制作
+  企画・プログラム・カードデザイン: Claude（Anthropic）
+  エンジン: Unity 6.3 LTS（6000.3.29f1）
+
+■ フォント
+  M PLUS 1p (Bold)
+  Copyright 2016 The M+ Project Authors.
+  SIL Open Font License, Version 1.1 （licenses/OFL.txt 同梱）
+  https://openfontlicense.org
+
+■ game-icons.net素材
+  game-icons.net (https://game-icons.net) のアイコンを使用しています。
+  Icons made by Cathelineau, DarkZaitzev, Delapouite, Lorc, Skoll. Available on https://game-icons.net
+  ライセンス: Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+  https://creativecommons.org/licenses/by/3.0/
+  改変: SVG を PNG に変換し、背景の削除・着色・リサイズを行っています。
+  ※作者は本作を推奨・承認するものではありません。
+
+  使用アイコン一覧（作者 / アイコン名 / 出典）:
+   - Lorc / imp  https://game-icons.net/1x1/lorc/imp.html
+   - Lorc / powder  https://game-icons.net/1x1/lorc/powder.html
+   - Lorc / fireball  https://game-icons.net/1x1/lorc/fireball.html
+   - Delapouite / flamethrower  https://game-icons.net/1x1/delapouite/flamethrower.html
+   - Delapouite / barbarian  https://game-icons.net/1x1/delapouite/barbarian.html
+   - Lorc / fire-wave  https://game-icons.net/1x1/lorc/fire-wave.html
+   - Lorc / crossed-swords  https://game-icons.net/1x1/lorc/crossed-swords.html
+   - Delapouite / rock-golem  https://game-icons.net/1x1/delapouite/rock-golem.html
+   - Lorc / dragon-head  https://game-icons.net/1x1/lorc/dragon-head.html
+   - Lorc / water-splash  https://game-icons.net/1x1/lorc/water-splash.html
+   - Lorc / scroll-unfurled  https://game-icons.net/1x1/lorc/scroll-unfurled.html
+   - Lorc / vortex  https://game-icons.net/1x1/lorc/vortex.html
+   - Lorc / fountain  https://game-icons.net/1x1/lorc/fountain.html
+   - Lorc / ice-shield  https://game-icons.net/1x1/lorc/ice-shield.html
+   - Lorc / sword-wound  https://game-icons.net/1x1/lorc/sword-wound.html
+   - Lorc / big-wave  https://game-icons.net/1x1/lorc/big-wave.html
+   - Lorc / sea-serpent  https://game-icons.net/1x1/lorc/sea-serpent.html
+   - Lorc / tentacle-strike  https://game-icons.net/1x1/lorc/tentacle-strike.html
+   - Delapouite / squirrel  https://game-icons.net/1x1/delapouite/squirrel.html
+   - Lorc / sprout  https://game-icons.net/1x1/lorc/sprout.html
+   - Lorc / wheat  https://game-icons.net/1x1/lorc/wheat.html
+   - Lorc / boar-tusks  https://game-icons.net/1x1/lorc/boar-tusks.html
+   - Lorc / muscle-up  https://game-icons.net/1x1/lorc/muscle-up.html
+   - Lorc / leaf-swirl  https://game-icons.net/1x1/lorc/leaf-swirl.html
+   - Lorc / beech  https://game-icons.net/1x1/lorc/beech.html
+   - Delapouite / bear-head  https://game-icons.net/1x1/delapouite/bear-head.html
+   - Lorc / oak  https://game-icons.net/1x1/lorc/oak.html
+   - Lorc / angel-wings  https://game-icons.net/1x1/lorc/angel-wings.html
+   - Delapouite / healing  https://game-icons.net/1x1/delapouite/healing.html
+   - Lorc / visored-helm  https://game-icons.net/1x1/lorc/visored-helm.html
+   - Delapouite / trumpet  https://game-icons.net/1x1/delapouite/trumpet.html
+   - Lorc / sun-radiations  https://game-icons.net/1x1/lorc/sun-radiations.html
+   - Lorc / flying-flag  https://game-icons.net/1x1/lorc/flying-flag.html
+   - Lorc / winged-sword  https://game-icons.net/1x1/lorc/winged-sword.html
+   - Lorc / angel-outfit  https://game-icons.net/1x1/lorc/angel-outfit.html
+   - Lorc / winged-emblem  https://game-icons.net/1x1/lorc/winged-emblem.html
+   - Lorc / wolf-head  https://game-icons.net/1x1/lorc/wolf-head.html
+   - Lorc / robot-golem  https://game-icons.net/1x1/lorc/robot-golem.html
+   - Lorc / swap-bag  https://game-icons.net/1x1/lorc/swap-bag.html
+   - Delapouite / spartan-helmet  https://game-icons.net/1x1/delapouite/spartan-helmet.html
+   - Lorc / star-swirl  https://game-icons.net/1x1/lorc/star-swirl.html
+   - Lorc / fire-silhouette  https://game-icons.net/1x1/lorc/fire-silhouette.html
+   - Lorc / drop  https://game-icons.net/1x1/lorc/drop.html
+   - Lorc / three-leaves  https://game-icons.net/1x1/lorc/three-leaves.html
+   - Lorc / sun  https://game-icons.net/1x1/lorc/sun.html
+   - Lorc / cog  https://game-icons.net/1x1/lorc/cog.html
+   - Delapouite / stone-bust  https://game-icons.net/1x1/delapouite/stone-bust.html
+   - Lorc / burning-embers  https://game-icons.net/1x1/lorc/burning-embers.html
+   - Delapouite / furnace  https://game-icons.net/1x1/delapouite/furnace.html
+   - Delapouite / water-recycling  https://game-icons.net/1x1/delapouite/water-recycling.html
+   - Delapouite / wizard-face  https://game-icons.net/1x1/delapouite/wizard-face.html
+   - Lorc / earth-spit  https://game-icons.net/1x1/lorc/earth-spit.html
+   - Lorc / root-tip  https://game-icons.net/1x1/lorc/root-tip.html
+   - Lorc / fruiting  https://game-icons.net/1x1/lorc/fruiting.html
+   - Delapouite / lighthouse  https://game-icons.net/1x1/delapouite/lighthouse.html
+   - Delapouite / monk-face  https://game-icons.net/1x1/delapouite/monk-face.html
+   - Lorc / crystal-growth  https://game-icons.net/1x1/lorc/crystal-growth.html
+   - Delapouite / bookshelf  https://game-icons.net/1x1/delapouite/bookshelf.html
+   - Lorc / electrical-crescent  https://game-icons.net/1x1/lorc/electrical-crescent.html
+   - Lorc / flaming-trident  https://game-icons.net/1x1/lorc/flaming-trident.html
+   - Lorc / fire-dash  https://game-icons.net/1x1/lorc/fire-dash.html
+   - Delapouite / blacksmith  https://game-icons.net/1x1/delapouite/blacksmith.html
+   - Lorc / fire-axe  https://game-icons.net/1x1/lorc/fire-axe.html
+   - Lorc / flaming-claw  https://game-icons.net/1x1/lorc/flaming-claw.html
+   - Lorc / ice-bolt  https://game-icons.net/1x1/lorc/ice-bolt.html
+   - Delapouite / mermaid  https://game-icons.net/1x1/delapouite/mermaid.html
+   - Delapouite / coral  https://game-icons.net/1x1/delapouite/coral.html
+   - Lorc / open-book  https://game-icons.net/1x1/lorc/open-book.html
+   - Delapouite / fish-monster  https://game-icons.net/1x1/delapouite/fish-monster.html
+   - Delapouite / seedling  https://game-icons.net/1x1/delapouite/seedling.html
+   - Lorc / snake  https://game-icons.net/1x1/lorc/snake.html
+   - Delapouite / cornucopia  https://game-icons.net/1x1/delapouite/cornucopia.html
+   - Lorc / stag-head  https://game-icons.net/1x1/lorc/stag-head.html
+   - Cathelineau / bad-gnome  https://game-icons.net/1x1/cathelineau/bad-gnome.html
+   - Delapouite / armor-upgrade  https://game-icons.net/1x1/delapouite/armor-upgrade.html
+   - Delapouite / miner  https://game-icons.net/1x1/delapouite/miner.html
+   - Lorc / turtle-shell  https://game-icons.net/1x1/lorc/turtle-shell.html
+   - Delapouite / falling-rocks  https://game-icons.net/1x1/delapouite/falling-rocks.html
+   - Lorc / stone-tower  https://game-icons.net/1x1/lorc/stone-tower.html
+   - Delapouite / cave-entrance  https://game-icons.net/1x1/delapouite/cave-entrance.html
+   - Delapouite / stone-wall  https://game-icons.net/1x1/delapouite/stone-wall.html
+   - Lorc / mineral-heart  https://game-icons.net/1x1/lorc/mineral-heart.html
+   - Lorc / earth-crack  https://game-icons.net/1x1/lorc/earth-crack.html
+   - Lorc / stone-axe  https://game-icons.net/1x1/lorc/stone-axe.html
+   - Delapouite / ram-profile  https://game-icons.net/1x1/delapouite/ram-profile.html
+   - Delapouite / armadillo  https://game-icons.net/1x1/delapouite/armadillo.html
+   - Lorc / hammer-drop  https://game-icons.net/1x1/lorc/hammer-drop.html
+   - Delapouite / giant  https://game-icons.net/1x1/delapouite/giant.html
+   - Delapouite / mammoth  https://game-icons.net/1x1/delapouite/mammoth.html
+   - Delapouite / bat  https://game-icons.net/1x1/delapouite/bat.html
+   - Delapouite / graveyard  https://game-icons.net/1x1/delapouite/graveyard.html
+   - Lorc / cursed-star  https://game-icons.net/1x1/lorc/cursed-star.html
+   - Lorc / backstab  https://game-icons.net/1x1/lorc/backstab.html
+   - DarkZaitzev / hooded-assassin  https://game-icons.net/1x1/darkzaitzev/hooded-assassin.html
+   - Lorc / spectre  https://game-icons.net/1x1/lorc/spectre.html
+   - Delapouite / robber  https://game-icons.net/1x1/delapouite/robber.html
+   - Delapouite / shambling-zombie  https://game-icons.net/1x1/delapouite/shambling-zombie.html
+   - Lorc / smoking-orb  https://game-icons.net/1x1/lorc/smoking-orb.html
+   - Lorc / reaper-scythe  https://game-icons.net/1x1/lorc/reaper-scythe.html
+   - Lorc / evil-book  https://game-icons.net/1x1/lorc/evil-book.html
+   - Delapouite / vampire-dracula  https://game-icons.net/1x1/delapouite/vampire-dracula.html
+   - Delapouite / black-knight-helm  https://game-icons.net/1x1/delapouite/black-knight-helm.html
+   - Lorc / grim-reaper  https://game-icons.net/1x1/lorc/grim-reaper.html
+   - Lorc / psychic-waves  https://game-icons.net/1x1/lorc/psychic-waves.html
+   - Lorc / crowned-skull  https://game-icons.net/1x1/lorc/crowned-skull.html
+   - Delapouite / templar-shield  https://game-icons.net/1x1/delapouite/templar-shield.html
+   - Lorc / prayer  https://game-icons.net/1x1/lorc/prayer.html
+   - Delapouite / pope-crown  https://game-icons.net/1x1/delapouite/pope-crown.html
+   - Delapouite / knight-banner  https://game-icons.net/1x1/delapouite/knight-banner.html
+   - Skoll / pegasus  https://game-icons.net/1x1/skoll/pegasus.html
+   - Lorc / lyre  https://game-icons.net/1x1/lorc/lyre.html
+   - Delapouite / gate  https://game-icons.net/1x1/delapouite/gate.html
+   - Lorc / iron-mask  https://game-icons.net/1x1/lorc/iron-mask.html
+   - Lorc / peaks  https://game-icons.net/1x1/lorc/peaks.html
+   - Lorc / evil-moon  https://game-icons.net/1x1/lorc/evil-moon.html
+
+■ その他の素材
+  AI生成の仮絵（作者 / 素材名 / 出典）
+   - Muse / blood_contractor  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / breeze_spirit  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / dawn_priestess  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / ember_forge  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / ember_priestess  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / gale_rider  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / light_shield  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / mist_priestess  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / radiant_wallkeeper  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / shadow_altar_keeper  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / shadow_hide  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / swift_scout  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / tailwind_sprite  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / unity_cathedral  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+
+■ 効果音
+  すべてプログラムで生成（外部素材なし）。
+
+■ ルールの参考
+  デュエル・マスターズ（マナチャージ）、Magic: The Gathering（土地）、Hearthstone（盤面戦闘）を参考にしたオリジナルルールです。

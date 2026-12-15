@@ -1,17 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using EnergyCharge.Core;
-using EnergyCharge.Sim;
+using MiraesChronicle.Core;
+using MiraesChronicle.Sim;
 
-namespace EnergyCharge.Tests
+namespace MiraesChronicle.Tests
 {
     /// <summary>
-    /// PROPOSAL_v0.8 §9.4 の合否を、14 種の総当たり（BalanceSim）の結果から自動で判定する。
+    /// PROPOSAL_v0.8 §9.4 の合否を、16 種の総当たり（BalanceSim）の結果から自動で判定する。
     /// FAIL（合否に入る）:
-    ///   (a) CardDatabase のトークン以外の全カードが、どれかのプリセットに入っていて、総当たりで 1 回以上使われている（プレイ＋チャージ）。
+    ///   (a) CardDatabase の全通常カードが、どれかのプリセットに入っていて、総当たりで 1 回以上使われている（プレイ＋チャージ）。
     ///   (b) 各デッキの総合勝率（ミラーを除く）が §9.4 の帯 35〜65% に入る。
-    ///   (c) 全体の先攻勝率が 45〜55%。
+    ///   (c) 先攻48〜52%、単色47〜53%、ペア45〜55%（MC-20261215-07B）。
     ///   (d) 例外 0・上限到達 0（SimResult.Passed）。
     /// 注意（合否に入れない。§9.4 は 3 件以内が目安）:
     ///   - 1 組（先後を合わせた相性）で 80% を超える。
@@ -21,7 +21,7 @@ namespace EnergyCharge.Tests
     static partial class Program
     {
         const double C94BandLo = BalanceSim.BandLo, C94BandHi = BalanceSim.BandHi;           // §9.4: 35〜65%
-        const double C94FirstLo = BalanceSim.FirstBandLo, C94FirstHi = BalanceSim.FirstBandHi; // §9.4: 45〜55%
+        const double C94FirstLo = 0.48, C94FirstHi = 0.52;
         const double C94TargetLo = 0.40, C94TargetHi = 0.60;                                  // 依頼の目標帯（参考）
         const double C94PairCaution = 0.80;
         const double C94EarthTurnsRatio = 1.25;
@@ -55,7 +55,7 @@ namespace EnergyCharge.Tests
                 var inPreset = new HashSet<string>(presets.SelectMany(d => d.Cards));
                 foreach (var d in CardDatabase.All)
                 {
-                    if (d.IsToken) continue;
+                    if (!d.IsDeckCard) continue;
                     CardStat c; r.Cards.TryGetValue(d.Id, out c);
                     int used = c != null ? c.Played + c.Charged : 0;
                     if (!inPreset.Contains(d.Id)) { res.Fails.Add("どのプリセットにも入っていない: " + d.Id); res.UnusedCards++; }
@@ -68,7 +68,9 @@ namespace EnergyCharge.Tests
             // (b) 総合勝率、(参考) 目標帯
             foreach (var d in r.Decks)
             {
-                if (d.WinRate < C94BandLo || d.WinRate > C94BandHi)
+                if (d.Id.StartsWith("mono_", StringComparison.Ordinal) && (d.WinRate < 0.47 || d.WinRate > 0.53))
+                    res.Fails.Add("単色47〜53%の外: " + d.Id + " " + Pct(d.WinRate).ToString("F2") + "%");
+                else if (d.WinRate < C94BandLo || d.WinRate > C94BandHi)
                     res.Fails.Add("総合勝率が " + Pct(C94BandLo).ToString("F0") + "〜" + Pct(C94BandHi).ToString("F0") + "% の外: " + d.Id + " " + Pct(d.WinRate).ToString("F1") + "%");
                 else if (d.WinRate < C94TargetLo || d.WinRate > C94TargetHi)
                     res.Notes.Add("依頼の目標帯 " + Pct(C94TargetLo).ToString("F0") + "〜" + Pct(C94TargetHi).ToString("F0") + "% の外（§9.4 の帯の中なので FAIL にはしない）: " + d.Id + " " + Pct(d.WinRate).ToString("F1") + "%");
@@ -90,6 +92,8 @@ namespace EnergyCharge.Tests
                     if (games == 0) continue;
                     int winsI = ab.AWins + (ba.Games - ba.AWins - ba.Draws);
                     double rate = (double)winsI / games;
+                    if (rate < 0.45 || rate > 0.55)
+                        res.Fails.Add("ペア45〜55%の外: " + decks[i].Id + " / " + decks[j].Id + " " + Pct(rate).ToString("F2") + "%");
                     double strong = Math.Max(rate, 1 - rate);
                     string winner = rate >= 0.5 ? decks[i].Id : decks[j].Id, loser = rate >= 0.5 ? decks[j].Id : decks[i].Id;
                     if (strong > Math.Max(res.MaxPairRate, 1 - res.MaxPairRate) || res.MaxPair == null)

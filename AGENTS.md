@@ -1,6 +1,6 @@
 # AGENTS.md — Codex への作業ルール（ミラエス・クロニクル）
 
-このリポジトリは Unity 6.3（6000.3.29f1）製のデジタルカードゲーム **ミラエス・クロニクル**（旧称・内部名: エナジーチャージ・デュエル / EnergyChargeDuel）です。返答・コメント・作業報告は **日本語** で書いてください。
+このリポジトリは Unity 6.3（6000.3.29f1）製のデジタルカードゲーム **ミラエス・クロニクル**（旧称・内部名: エナジーチャージ・デュエル / MiraesChronicle）です。返答・コメント・作業報告は **日本語** で書いてください。
 
 ## あなた（Codex）の役割
 - Claude が書いた **実装指示書** `docs/codex/tasks/<ID>.md` に従って、C# の実装・修正・テスト・バグ修正・リファクタリングを行う。
@@ -14,9 +14,9 @@
 4. `docs/HANDOFF.md`（今の状態）
 
 ## 構成（要点）
-- Unity プロジェクト: `EnergyChargeDuel/`。コード: `Assets/Scripts/{Core,AI,Sim,View}`、エディター拡張: `Assets/Editor`。
-- アセンブリ: `EnergyCharge.Core`（ルール。**UnityEngine を参照しない**・netstandard2.1・C# 9 の範囲）← `EnergyCharge.AI` ← `EnergyCharge.Sim`（いずれも noEngineReferences）。`EnergyCharge.View`（uGUI をコードで構築、Legacy Text）。`EnergyCharge.EditorTools`。
-- 名前空間・asmdef 名・フォルダ名 `EnergyChargeDuel`・カード ID・プリセット ID は **変えない**（保存データと互換性のため）。
+- Unity プロジェクト: `MiraesChronicle/`。コード: `Assets/Scripts/{Core,AI,Sim,View}`、エディター拡張: `Assets/Editor`。
+- アセンブリ: `MiraesChronicle.Core`（ルール。**UnityEngine を参照しない**・netstandard2.1・C# 9 の範囲）← `MiraesChronicle.AI` ← `MiraesChronicle.Sim`（いずれも noEngineReferences）。`MiraesChronicle.View`（uGUI をコードで構築、Legacy Text）。`EnergyCharge.EditorTools`。
+- 名前空間・asmdef 名・フォルダ名 `MiraesChronicle`・カード ID・プリセット ID は **変えない**（保存データと互換性のため）。
 - `CardColor` の数値（Fire=0 … Dark=6）とカードの登録順を変えると、対局結果と baseline が変わる。変えない。
 - 属性の数や並びを直書きしない（`Rules.ColorCount`・`Rules.ColorOrder`・`Rules.NonNeutralColors` を使う）。
 

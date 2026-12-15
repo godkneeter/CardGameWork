@@ -22,7 +22,7 @@
 ## 2. 現在の状態（2026-12-07 の調査）
 - 版: **v1.3.1**（v0.8・v0.8b・開発ツール v0.7b まで完了）。配布 zip: `releases\EnergyChargeDuel_v1.3.1_20261202.zip`。
 - Unity: **6000.3.29f1（Unity 6.3 LTS）** `D:\Unity\インストール場所\6000.3.29f1\Editor\Unity.exe`。旧 2022.3.22f1 も残っている（使わない）。パッケージは標準のもの（ugui 2.0.0 など）だけ。
-- プロジェクト: `D:\CardGameWork\EnergyChargeDuel`（Unity Hub に登録済み）。**正本は PC の D:\CardGameWork**。Claude のクラウドの作業コピー（`/home/claude/work`）はセッションが変わると消える。
+- プロジェクト: `D:\CardGameWork\MiraesChronicle`（Unity Hub に登録済み）。**正本は PC の D:\CardGameWork**。Claude のクラウドの作業コピー（`/home/claude/work`）はセッションが変わると消える。
 - ビルド: `D:\CardGameWork\Build_Unity6\EnergyChargeDuel.exe`（v1.3.1、2026-12-02 07:51 に T3 でビルド・合格）。旧 `Build\` は 2022.3 版（比較用。CVE-2025-59489 があるので配布しない）。
 - Git: **未導入**（`D:\CardGameWork` にリポジトリが無い）。今は Claude の転送台帳（`tools/dev/sync_ledger.json`、コンテナ側）と CHANGELOG で履歴を追っている。→ MC-001。
 - Codex: PC に設定フォルダ（`%USERPROFILE%\.codex`）があり、インストール済みと思われる（中身は未確認）。このプロジェクトでの利用はまだ無い。2026-12-07 に `AGENTS.md` と指示書の仕組み（`docs/codex/`）を用意した。

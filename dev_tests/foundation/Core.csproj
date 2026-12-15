@@ -4,11 +4,11 @@
     <LangVersion>9</LangVersion>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <AssemblyName>EnergyCharge.Core</AssemblyName>
-    <RootNamespace>EnergyCharge.Core</RootNamespace>
+    <AssemblyName>MiraesChronicle.Core</AssemblyName>
+    <RootNamespace>MiraesChronicle.Core</RootNamespace>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../EnergyChargeDuel/Assets/Scripts/Core/*.cs" Link="%(Filename)%(Extension)" />
+    <Compile Include="../../MiraesChronicle/Assets/Scripts/Core/*.cs" Link="%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
