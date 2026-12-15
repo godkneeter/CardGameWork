@@ -167,8 +167,11 @@ namespace MiraesChronicle.Tests
                 {
                     var defs = d.Cards.Select(CardDatabase.Get).ToList();
                     var theme = CardSkin.BattleTheme(defs);
+                    Eq(BattleField.MainColor(d.Cards) ?? CardColor.Neutral, theme, "舞台と背景 " + d.Id);
                     if (d.IsMono && d.ColorA != CardColor.Neutral) Eq(d.ColorA, theme, "mono theme " + d.Id);
                 }
+                var mixed = new[] { "watchdog", "fire_imp", "watchdog" }.Select(CardDatabase.Get);
+                Eq("Graphics/bg_battle_none", CardSkin.BattleBackgroundKey(CardSkin.BattleTheme(mixed)), "無が最多なら無の盤面");
                 var fireWater = new List<CardDefinition> { CardDatabase.All.First(x => x.Color == CardColor.Water && !x.IsMultiColor), CardDatabase.All.First(x => x.Color == CardColor.Fire && !x.IsMultiColor) };
                 Eq(CardColor.Fire, CardSkin.BattleTheme(fireWater), "同数は表示順で先");
                 Eq(CardColor.Neutral, CardSkin.BattleTheme(new List<CardDefinition>()), "空は無");

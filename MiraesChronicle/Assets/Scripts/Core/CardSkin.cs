@@ -188,23 +188,10 @@ namespace MiraesChronicle.Core.Presentation
             return s;
         }
 
-        /// <summary>
-        /// 対戦背景の属性：デッキで最も枚数の多い属性（無属性以外。同数は表示順で先）。無属性以外が無ければ無。
-        /// 複合属性のカードは含む属性すべてに 1 ずつ数える。
-        /// </summary>
+        /// <summary>戦闘BGMと共通の主属性。背景用に未設定は無にする。</summary>
         public static CardColor BattleTheme(IEnumerable<CardDefinition> deck)
         {
-            var n = new int[Rules.ColorCount];
-            if (deck != null)
-                foreach (var d in deck)
-                {
-                    if (d == null) continue;
-                    foreach (var c in new HashSet<CardColor>(d.AllColors))
-                        if (c != CardColor.Neutral && (int)c >= 0 && (int)c < n.Length) n[(int)c]++;
-                }
-            CardColor best = CardColor.Neutral; int bestN = 0;
-            foreach (var c in Rules.NonNeutralColors) if (n[(int)c] > bestN) { best = c; bestN = n[(int)c]; }
-            return best;
+            return deck == null ? CardColor.Neutral : BattleField.MainColorFromCards(deck) ?? CardColor.Neutral;
         }
     }
 

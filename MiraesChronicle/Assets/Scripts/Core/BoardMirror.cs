@@ -8,10 +8,20 @@ namespace MiraesChronicle.Core.Presentation
         // 表示用の舞台属性。無も集計し、同数なら表示順で先の属性を残す。
         public static CardColor? MainColor(IEnumerable<string> cardIds)
         {
+            return MainColorFromCards(Definitions(cardIds));
+        }
+
+        static IEnumerable<CardDefinition> Definitions(IEnumerable<string> ids)
+        {
+            foreach (string id in ids) yield return CardDatabase.Get(id);
+        }
+
+        internal static CardColor? MainColorFromCards(IEnumerable<CardDefinition> cards)
+        {
             var counts = new int[Rules.ColorCount];
-            foreach (string id in cardIds)
+            foreach (var card in cards)
             {
-                var card = CardDatabase.Get(id);
+                if (card == null) continue;
                 foreach (var color in Rules.ColorOrder)
                     if (card.HasColor(color)) counts[(int)color]++;
             }

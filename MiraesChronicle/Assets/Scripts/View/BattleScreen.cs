@@ -138,12 +138,8 @@ namespace MiraesChronicle.View
 
         void BuildLayout()
         {
-            // 対戦背景（盤面画像）：自分のデッキの最多属性の素材を全面に敷き、暗幕を重ねて盤面の視認性を保つ。
-            // 配置は BattleLayout の固定座標だけで決め、画像には依存しない（盤面画像は作り直し中）。
-            var defs = new List<CardDefinition>();
-            if (playerDeck != null && playerDeck.Cards != null)
-                foreach (var id in playerDeck.Cards) if (CardDatabase.Exists(id)) defs.Add(CardDatabase.Get(id));
-            BackgroundTheme = CardSkin.BattleTheme(defs);
+            // 戦闘BGMと同じ舞台属性を使い、再集計による食い違いを防ぐ。
+            BackgroundTheme = FieldColor ?? CardColor.Neutral;
             var bgTex = GraphicsProvider.Get(CardSkin.BattleBackgroundKey(BackgroundTheme));
             UsesBackgroundArt = bgTex != null;
             if (bgTex != null)
