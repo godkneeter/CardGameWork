@@ -87,6 +87,18 @@ namespace EnergyCharge.Core.Interaction
         /// <summary>OwnDiscard の効果が「山札の下に置く」か（false = 捨てる）。</summary>
         public bool OwnDiscardToBottom { get; private set; }
 
+        // ---- MC-20261215-07A: 捨てる札の 2 回選択
+        /// <summary>OwnDiscard の選択の回数（1 = 従来の 1 回、2 = 連動反応とカードの両方で選ぶ）。OwnDiscard 以外は 0。</summary>
+        public int OwnDiscardStepCount { get; private set; }
+        /// <summary>OwnDiscard の今の選択が何回目か（0 = 1 回目、1 = 2 回目）。</summary>
+        public int OwnDiscardStep { get; private set; }
+        /// <summary>1 回目に選んだ札（2 回目の選択中だけ。それ以外は 0）。</summary>
+        public int OwnDiscardFirstPick { get; private set; }
+        /// <summary>1 回目の札が「山札の下に置く」か（2 回目の選択中の表示用）。</summary>
+        public bool OwnDiscardFirstToBottom { get; private set; }
+        /// <summary>今の選択で札を捨てる効果の出どころ（「反応「清流循環」」「知恵の大潮」など。表示用）。</summary>
+        public string OwnDiscardSource { get; private set; }
+
         // 選びかけの合法手（連動：選んだ属性ペアの Play 合法手、単独：React 合法手）
         List<GameAction> linkedBases = new List<GameAction>();
         GameAction reactBase;
@@ -94,6 +106,9 @@ namespace EnergyCharge.Core.Interaction
         string pendingStamp;
         // MC-20261215-05: 効果生成の消去（2 個以上）の合法手（ChooseErase）
         List<GameAction> eraseLegal = new List<GameAction>();
+        // MC-20261215-07A: 捨てる札の選択の基になる行動と、その合法手（DiscardChosen）
+        GameAction ownDiscardBase;
+        List<GameAction> ownDiscardLegal = new List<GameAction>();
 
         public InteractionStateMachine(GameEngine engine, int human)
         {
@@ -261,6 +276,8 @@ namespace EnergyCharge.Core.Interaction
             linkedBases = new List<GameAction>();
             reactBase = default(GameAction);
             ErasePicks = null; eraseLegal = new List<GameAction>(); OwnDiscardToBottom = false;
+            OwnDiscardStepCount = 0; OwnDiscardStep = 0; OwnDiscardFirstPick = 0; OwnDiscardFirstToBottom = false; OwnDiscardSource = null;
+            ownDiscardBase = default(GameAction); ownDiscardLegal = new List<GameAction>();
         }
 
         string Stamp()
@@ -533,8 +550,16 @@ namespace EnergyCharge.Core.Interaction
                 case UiState.Draft:
                 case UiState.TriggerOrder:
                 case UiState.DiscardChoice:
+                    if (!CanConfirm) return null;
+                    return Submit(Options[SelectedOption].Action);
                 case UiState.OwnDiscard:
                     if (!CanConfirm) return null;
+                    // MC-20261215-07A: 2 回選ぶ行動は、1 回目の確定で 2 回目の選択へ進む（行動はまだ送らない）
+                    if (OwnDiscardStepCount == 2 && OwnDiscardStep == 0)
+                    {
+                        EnterOwnDiscardStep(1, Options[SelectedOption].CardId);
+                        return null;
+                    }
                     return Submit(Options[SelectedOption].Action);
                 case UiState.ReactTarget:
                     if (!CanConfirm) return null;
@@ -978,6 +1003,12 @@ namespace EnergyCharge.Core.Interaction
                     if (ErasePicks != null) { ErasePicks = new int[Rules.ColorCount]; RefreshEraseLabels(); }
                     break;
                 case UiState.OwnDiscard:
+                    // MC-20261215-07A: 2 回目の選択中なら 1 回目の選択へ戻る（1 回目に選んだ札を選んだ状態で。選び直せる）
+                    if (OwnDiscardStepCount == 2 && OwnDiscardStep == 1)
+                    {
+                        EnterOwnDiscardStep(0, OwnDiscardFirstPick);
+                        break;
+                    }
                     // 確定前なら戻れる（行動はまだ送っていない。カード使用・連動は CardMenu、単独反応は Idle へ）
                     if (SelectedCard > 0) BackToCardMenu(); else Reset(UiState.Idle);
                     break;
@@ -1012,18 +1043,61 @@ namespace EnergyCharge.Core.Interaction
         /// </summary>
         GameAction? SubmitOwnDiscard(GameAction a)
         {
-            var ids = new List<int>();
+            var variants = new List<GameAction>();
             foreach (var l in Legal())
-                if (l.DiscardChosen && SameChoiceBase(l, a) && !ids.Contains(l.DiscardId)) ids.Add(l.DiscardId);
-            if (ids.Count == 0) return Submit(a);
+                if (l.DiscardChosen && SameChoiceBase(l, a)) variants.Add(l);
+            if (variants.Count == 0) return Submit(a);
             int id = SelectedCard;
             Reset(UiState.OwnDiscard);
             SelectedCard = id;
-            OwnDiscardToBottom = OwnChoiceIsBottom(a);
+            ownDiscardBase = a;
+            ownDiscardLegal = variants;
+            // MC-20261215-07A: 2 回目の札（DiscardId2）を指定した合法手があれば 2 回選ぶ（1 回目＝連動反応、2 回目＝カードの効果）
+            bool two = false;
+            foreach (var v in variants) if (v.DiscardId2 > 0) { two = true; break; }
+            OwnDiscardStepCount = two ? 2 : 1;
+            EnterOwnDiscardStep(0, 0);
+            return null;
+        }
+
+        /// <summary>
+        /// MC-20261215-07A: 捨てる札の選択の段階に入る（step 0 = 1 回目、1 = 2 回目）。
+        /// pick は、step 0 では選んだ状態にしておく札（2 回目から戻ったときの 1 回目の札。0 = なし）、step 1 では 1 回目に選んだ札。
+        /// 1 回目の候補は合法手の DiscardId、2 回目の候補は 1 回目の札と組になる合法手の DiscardId2。
+        /// </summary>
+        void EnterOwnDiscardStep(int step, int pick)
+        {
+            Options = new List<ChoiceOption>();
+            SelectedOption = -1;
+            OwnDiscardStep = step;
+            var a = ownDiscardBase;
+            bool two = OwnDiscardStepCount == 2;
+            var ids = new List<int>();
+            if (step == 0)
+            {
+                OwnDiscardFirstPick = 0;
+                OwnDiscardFirstToBottom = false;
+                foreach (var l in ownDiscardLegal) if (!ids.Contains(l.DiscardId)) ids.Add(l.DiscardId);
+                // 1 回目：単独反応・連動反応は反応のステップ、反応が無ければカードの効果（反応は効果より先に解決する）
+                OwnDiscardToBottom = two ? ReactionIsBottom(a) == true : OwnChoiceIsBottom(a);
+                bool fromReaction = two || ReactionIsBottom(a).HasValue;
+                OwnDiscardSource = fromReaction ? ReactionSourceText(a) : CardSourceText(a);
+            }
+            else
+            {
+                OwnDiscardFirstPick = pick;
+                OwnDiscardFirstToBottom = ReactionIsBottom(a) == true;
+                foreach (var l in ownDiscardLegal)
+                    if (l.DiscardId == pick && l.DiscardId2 > 0 && !ids.Contains(l.DiscardId2)) ids.Add(l.DiscardId2);
+                OwnDiscardToBottom = CardIsBottom(a) == true;
+                OwnDiscardSource = CardSourceText(a);
+            }
             foreach (var did in ids)
             {
                 var c = engine.State.Find(did);
-                var v = a; v.DiscardId = did; v.DiscardChosen = true;
+                var v = a; v.DiscardChosen = true;
+                if (step == 0) v.DiscardId = did;
+                else { v.DiscardId = pick; v.DiscardId2 = did; }
                 Options.Add(new ChoiceOption
                 {
                     Action = v, CardId = did, DefId = c != null ? c.Def.Id : null,
@@ -1032,7 +1106,53 @@ namespace EnergyCharge.Core.Interaction
                     Color = c != null ? c.Def.Color : CardColor.Neutral,
                 });
             }
+            if (step == 0 && pick > 0)
+                for (int i = 0; i < Options.Count; i++) if (Options[i].CardId == pick) SelectedOption = i;
+        }
+
+        static ReactionDefinition ReactionOf(GameAction a)
+        {
+            if (a.Type == ActionType.React) return Reactions.Get((CardColor)a.ReactionA, (CardColor)a.ReactionB);
+            if (a.LinkedA >= 0) return Reactions.Get((CardColor)a.LinkedA, (CardColor)a.LinkedB);
             return null;
+        }
+
+        /// <summary>反応の自分が選ぶ札のステップが「山札の下に置く」か（null = そのステップが無い）。</summary>
+        static bool? ReactionIsBottom(GameAction a)
+        {
+            var r = ReactionOf(a);
+            if (r != null)
+                foreach (var st in r.Steps)
+                {
+                    if (st.Kind == ReactionStepKind.PutHandToDeckBottom) return true;
+                    if (st.Kind == ReactionStepKind.DiscardSelf) return false;
+                }
+            return null;
+        }
+
+        /// <summary>カードの自分が選ぶ札の効果が「山札の下に置く」か（null = その効果が無い）。</summary>
+        bool? CardIsBottom(GameAction a)
+        {
+            var c = engine.State.Find(a.CardId);
+            if (c != null)
+                foreach (var e in c.Def.Effects)
+                {
+                    if (e.Kind == EffectKind.PutHandToDeckBottom) return true;
+                    if (e.Kind == EffectKind.DiscardSelf) return false;
+                }
+            return null;
+        }
+
+        static string ReactionSourceText(GameAction a)
+        {
+            var r = ReactionOf(a);
+            return r != null ? "反応「" + r.Name + "」" : "";
+        }
+
+        string CardSourceText(GameAction a)
+        {
+            var c = engine.State.Find(a.CardId);
+            return c != null ? "「" + c.Def.Name + "」" : "";
         }
 
         static bool SameChoiceBase(GameAction x, GameAction y)
@@ -1045,23 +1165,9 @@ namespace EnergyCharge.Core.Interaction
         /// <summary>選ぶ効果が「山札の下に置く」か（反応は効果より先に解決するので反応のステップを優先して見る）。</summary>
         bool OwnChoiceIsBottom(GameAction a)
         {
-            ReactionDefinition r = null;
-            if (a.Type == ActionType.React) r = Reactions.Get((CardColor)a.ReactionA, (CardColor)a.ReactionB);
-            else if (a.LinkedA >= 0) r = Reactions.Get((CardColor)a.LinkedA, (CardColor)a.LinkedB);
-            if (r != null)
-                foreach (var st in r.Steps)
-                {
-                    if (st.Kind == ReactionStepKind.PutHandToDeckBottom) return true;
-                    if (st.Kind == ReactionStepKind.DiscardSelf) return false;
-                }
-            var c = engine.State.Find(a.CardId);
-            if (c != null)
-                foreach (var e in c.Def.Effects)
-                {
-                    if (e.Kind == EffectKind.PutHandToDeckBottom) return true;
-                    if (e.Kind == EffectKind.DiscardSelf) return false;
-                }
-            return false;
+            var r = ReactionIsBottom(a);
+            if (r.HasValue) return r.Value;
+            return CardIsBottom(a) == true;
         }
 
         GameAction? Submit(GameAction a)
@@ -1091,6 +1197,9 @@ namespace EnergyCharge.Core.Interaction
                     return PendingInfo();
                 case UiState.ReactMenu: return "宣言する反応を選んでください";
                 case UiState.OwnDiscard:
+                    if (OwnDiscardStepCount == 2)
+                        return "（" + (OwnDiscardStep + 1) + "/2）" + OwnDiscardSource + "で" + (OwnDiscardToBottom ? "山札の下に置く" : "捨てる") + "手札を1枚選んで「確定」"
+                            + (OwnDiscardStep == 0 ? "（確定すると2枚目の選択へ）" : "（「戻る」で1枚目を選び直し）");
                     return (OwnDiscardToBottom ? "山札の下に置く" : "捨てる") + "手札を1枚選んで「確定」（「戻る」で選び直し）";
                 case UiState.LinkMenu: return "カードと連動させる反応を選んでください（反応 → カードの効果 の順に解決）";
                 case UiState.ReactTarget:

@@ -1283,9 +1283,11 @@ namespace EnergyCharge.View
                         // MC-20261215-05: 自分が選ぶ捨てる札（候補はエンジンの合法手。候補でない札＝使用中のカードは減光）
                         bool cand = ism.Options.Exists(o => o.CardId == v.InstanceId);
                         bool sel = ism.SelectedOption >= 0 && ism.SelectedOption < ism.Options.Count && ism.Options[ism.SelectedOption].CardId == v.InstanceId;
+                        // MC-20261215-07A: 2 回目の選択中は、1 回目に選んだ札に印を付ける（候補ではないので減光）
+                        bool first = ism.OwnDiscardStep == 1 && ism.OwnDiscardFirstPick == v.InstanceId;
                         hl = cand; c = sel ? Palette.Target : Palette.Accent; pulse = sel;
                         v.SetDim(!cand);
-                        v.SetMarker(sel ? (ism.OwnDiscardToBottom ? "山札の下へ" : "捨てる") : null, true);
+                        v.SetMarker(sel ? (ism.OwnDiscardToBottom ? "山札の下へ" : "捨てる") : first ? (ism.OwnDiscardFirstToBottom ? "山札の下へ(1)" : "捨てる(1)") : null, true);
                     }
                     else
                     {
@@ -1376,7 +1378,7 @@ namespace EnergyCharge.View
         string ChoiceSignature()
         {
             var sb = new System.Text.StringBuilder();
-            sb.Append(ism.State).Append('|').Append(ism.SelectedOption).Append('|').Append(ism.Options.Count).Append('|').Append(ism.ReactSlot).Append('|').Append(playing);
+            sb.Append(ism.State).Append('|').Append(ism.SelectedOption).Append('|').Append(ism.Options.Count).Append('|').Append(ism.ReactSlot).Append('|').Append(playing).Append('|').Append(ism.OwnDiscardStep);
             foreach (var id in ism.MulliganPicks) sb.Append(id).Append(',');
             if (ism.ReactPicks != null) foreach (var l in ism.ReactPicks) { sb.Append('/'); if (l != null) foreach (var t in l) sb.Append(t).Append(','); }
             if (ism.ErasePicks != null) { sb.Append('#'); foreach (var n in ism.ErasePicks) sb.Append(n).Append(','); }
