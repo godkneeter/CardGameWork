@@ -158,15 +158,15 @@
    - Muse / fusion_ember_shadow_beast  仮絵（AI生成）
    - Muse / fusion_tide_rock_giant  仮絵（AI生成）
    - Muse / fusion_sun_wing  仮絵（AI生成）
-   - Stable Audio / bgm_fire  属性別BGM第1弾（通常／切札）・通常（AI生成済み・配置待ち）
-   - Stable Audio / bgm_fire_trump  属性別BGM第1弾（通常／切札）・切札（AI生成済み・配置待ち）
-   - Stable Audio / bgm_water  属性別BGM第1弾（通常／切札）・通常（AI生成済み・配置待ち）
-   - Stable Audio / bgm_water_trump  属性別BGM第1弾（通常／切札）・切札（AI生成済み・配置待ち）
-   - Stable Audio / bgm_wind  属性別BGM第1弾（通常／切札）・通常（AI生成済み・配置待ち）
-   - Stable Audio / bgm_wind_trump  属性別BGM第1弾（通常／切札）・切札（AI生成済み・配置待ち）
-   - Stable Audio / bgm_earth  属性別BGM第1弾（通常／切札）・通常（AI生成済み・配置待ち）
-   - Stable Audio / bgm_earth_trump  属性別BGM第1弾（通常／切札）・切札（AI生成済み・配置待ち）
-   - Stable Audio / bgm_light  属性別BGM第1弾（通常／切札）・通常（AI生成済み・配置待ち）
+   - Stable Audio / bgm_fire  属性別BGM第1弾（通常／切札）・通常（AI生成）
+   - Stable Audio / bgm_fire_trump  属性別BGM第1弾（通常／切札）・切札（AI生成）
+   - Stable Audio / bgm_water  属性別BGM第1弾（通常／切札）・通常（AI生成）
+   - Stable Audio / bgm_water_trump  属性別BGM第1弾（通常／切札）・切札（AI生成）
+   - Stable Audio / bgm_wind  属性別BGM第1弾（通常／切札）・通常（AI生成）
+   - Stable Audio / bgm_wind_trump  属性別BGM第1弾（通常／切札）・切札（AI生成）
+   - Stable Audio / bgm_earth  属性別BGM第1弾（通常／切札）・通常（AI生成）
+   - Stable Audio / bgm_earth_trump  属性別BGM第1弾（通常／切札）・切札（AI生成）
+   - Stable Audio / bgm_light  属性別BGM第1弾（通常／切札）・通常（AI生成）
    - 未定 / bgm_light_trump  属性別BGM・切札（未生成・未入稿・予約）
    - 未定 / bgm_dark  属性別BGM・通常（未生成・未入稿・予約）
    - 未定 / bgm_dark_trump  属性別BGM・切札（未生成・未入稿・予約）
