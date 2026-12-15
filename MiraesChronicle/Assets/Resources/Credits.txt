@@ -152,6 +152,12 @@
    - Muse / swift_scout  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
    - Muse / tailwind_sprite  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
    - Muse / unity_cathedral  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / fusion_steam_runner  仮絵（AI生成）
+   - Muse / fusion_dune_sentinel  仮絵（AI生成）
+   - Muse / fusion_twilight_watcher  仮絵（AI生成）
+   - Muse / fusion_ember_shadow_beast  仮絵（AI生成）
+   - Muse / fusion_tide_rock_giant  仮絵（AI生成）
+   - Muse / fusion_sun_wing  仮絵（AI生成）
 
 ■ 効果音
   すべてプログラムで生成（外部素材なし）。
