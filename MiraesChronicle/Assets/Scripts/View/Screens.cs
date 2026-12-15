@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using MiraesChronicle.Core;
+using MiraesChronicle.Core.Presentation;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
@@ -124,7 +125,8 @@ namespace MiraesChronicle.View
             ClearCurrent();
             Return = ret;
             int seed = Environment.TickCount & 0x7fffffff;
-            var bs = BattleScreen.Create(stage, player, cpu, false, seed);
+            var fieldColor = BattleField.MainColor(player.Cards);
+            var bs = BattleScreen.Create(stage, player, cpu, false, seed, fieldColor);
             if (bs == null)
             {
                 ShowStartFailure(player, ret, "対戦を開始できませんでした", "対戦相手のデッキが無効です。");
