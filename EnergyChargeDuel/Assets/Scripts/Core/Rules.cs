@@ -409,6 +409,7 @@ namespace EnergyCharge.Core
                 if (e.IsTargeted2) sb.Append("。" + Effect2(e));
                 last = e.Trigger;
             }
+            if (d.IsFusionCard) sb.Append("（交錯専用）");
             if (d.IsToken) { if (sb.Length > 0) sb.Append("\n"); sb.Append("（トークン）"); }
             return sb.ToString();
         }

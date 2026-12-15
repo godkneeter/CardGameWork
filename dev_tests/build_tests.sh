@@ -1,10 +1,12 @@
 #!/bin/bash
 set -e
-REF=/usr/lib/dotnet/packs/Microsoft.NETCore.App.Ref/8.0.34/ref/net8.0
+cd "$(dirname "$0")"
+SDK="$(dirname "$(readlink -f "$(command -v dotnet)")")"
+REF=$(ls -d "$SDK"/packs/Microsoft.NETCore.App.Ref/8.*/ref/net8.0 | sort -V | tail -1)
 R=""; for f in $REF/*.dll; do R="$R -r:$f"; done
-SRC=/home/claude/work/EnergyChargeDuel/Assets/Scripts
+SRC=../EnergyChargeDuel/Assets/Scripts
 mkdir -p out
-dotnet /usr/lib/dotnet/sdk/8.0.134/Roslyn/bincore/csc.dll -nologo -noconfig -nostdlib -target:exe -langversion:9.0 -optimize+ -nowarn:CS1701,CS0168,CS0219 -out:out/Tests.dll $R $(find $SRC/Core $SRC/AI -name '*.cs') Tests/Program.cs
+dotnet "$SDK/sdk/$(dotnet --version)"/Roslyn/bincore/csc.dll -nologo -noconfig -nostdlib -target:exe -langversion:9.0 -optimize+ -nowarn:CS1701,CS0168,CS0219 -out:out/Tests.dll $R $(find $SRC/Core $SRC/AI -name '*.cs') Program.cs
 cat > out/Tests.runtimeconfig.json <<J
 {"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}
 J

@@ -262,8 +262,15 @@ namespace EnergyCharge.Core
     {
         /// <summary>融合度の上限（チュートリアルは 3 で止める）。</summary>
         public int MaxFusionGauge = 12;
-        /// <summary>交錯の専用プール（融合カードの定義 ID）。具体設計は未確定のため既定は空。</summary>
-        public List<string> FusionPoolIds = new List<string>();
+        /// <summary>交錯の専用プール（融合カードの定義 ID）。既定は交錯専用カードの登録順。</summary>
+        public List<string> FusionPoolIds = DefaultFusionPool();
+
+        static List<string> DefaultFusionPool()
+        {
+            var ids = new List<string>();
+            foreach (var d in CardDatabase.All) if (d.IsFusionCard) ids.Add(d.Id);
+            return ids;
+        }
         /// <summary>マリガンを行うか。</summary>
         public bool MulliganEnabled = true;
 

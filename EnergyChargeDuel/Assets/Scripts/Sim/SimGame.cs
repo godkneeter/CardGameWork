@@ -42,7 +42,7 @@ namespace EnergyCharge.Sim
             foreach (var e0 in startEv) { mirror.Apply(e0); if (counters != null) CountEvent(counters, e0, g.State); }
             var dd0 = mirror.Diff(g.State); if (dd0 != "") throw new Exception("mirror diff at start: " + dd0);
             var ai = new[] { new CpuPlayer(0), new CpuPlayer(1) };
-            int guard = 0;
+            int guard = 0, totalCards = d0.Count + d1.Count;
             while (!g.State.IsOver)
             {
                 if (++guard > StepGuard) throw new Exception("stuck");
@@ -61,7 +61,8 @@ namespace EnergyCharge.Sim
                 }
                 var r = g.Apply(a);
                 if (!r.Ok) throw new Exception("AI illegal action " + a + " reason " + r.Reason);
-                CheckInvariants(g.State, d0.Count + d1.Count);
+                foreach (var ev in r.Events) if (ev.Type == EventType.DraftChosen) totalCards++;
+                CheckInvariants(g.State, totalCards);
                 foreach (var e1 in r.Events) { mirror.Apply(e1); if (counters != null) CountEvent(counters, e1, g.State); }
                 var dd = mirror.Diff(g.State); if (dd != "") throw new Exception("mirror diff after " + a + ": " + dd);
                 if (g.State.IsOver && r.Events[r.Events.Count - 1].Type != EventType.GameOver) throw new Exception("GameOver not last event");

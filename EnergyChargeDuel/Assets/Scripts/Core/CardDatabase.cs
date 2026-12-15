@@ -315,6 +315,14 @@ namespace EnergyCharge.Core
             Unit("mist_priestess", "霧渡りの巫女", 3, W, 2, 3, Keyword.None, Race.Human, Fac(Faction.Abyss, Faction.Charon), Extra(K),
                 E(EffectKind.DelayUnit, 1, TargetRule.EnemyUnit),
                 E(EffectKind.Draw, 1, TargetRule.Self));
+
+            // 交錯専用。種族は仮置き。
+            Unit("fusion_steam_runner", "蒸気の早使い", 3, F, 3, 1, Keyword.None, Race.Human, Fac(Faction.Blaze, Faction.Abyss), Extra(W)).IsFusionCard = true;
+            Unit("fusion_dune_sentinel", "砂丘の衛兵", 3, G, 1, 3, Keyword.None, Race.Human, Fac(Faction.Nomad, Faction.Gaia), Extra(R)).IsFusionCard = true;
+            Unit("fusion_twilight_watcher", "薄明の見張り", 4, L, 3, 4, Keyword.None, Race.Human, Fac(Faction.Paladin, Faction.Charon), Extra(K)).IsFusionCard = true;
+            Unit("fusion_ember_shadow_beast", "燻影の獣", 4, F, 4, 3, Keyword.None, Race.Beast, Fac(Faction.Blaze, Faction.Gate), Extra(K)).IsFusionCard = true;
+            Unit("fusion_tide_rock_giant", "潮岩の巨人", 5, W, 3, 6, Keyword.None, Race.Giant, Fac(Faction.Abyss, Faction.Gaia), Extra(R)).IsFusionCard = true;
+            Unit("fusion_sun_wing", "日輪の渡り翼", 5, G, 6, 3, Keyword.None, Race.Bird, Fac(Faction.Nomad, Faction.Paladin), Extra(L)).IsFusionCard = true;
         }
 
         /// <summary>データ検証。問題点の一覧を返す（空なら OK）。</summary>

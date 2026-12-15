@@ -104,12 +104,12 @@ namespace EnergyCharge.Sim
         {
             var colors = new List<int>();
             // カードが 1 枚も無い属性は選ばない（v0.8 の段階 1 など）
-            foreach (var c in colorPool) if (CardDatabase.All.Any(d => !d.IsToken && d.Color == c)) colors.Add((int)c);
+            foreach (var c in colorPool) if (CardDatabase.All.Any(d => d.IsDeckCard && d.Color == c)) colors.Add((int)c);
             int k = 1 + rng.Next(Math.Min(4, colors.Count));
             for (int i = colors.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); var t = colors[i]; colors[i] = colors[j]; colors[j] = t; }
             colors = colors.Take(k).ToList();
-            var colored = CardDatabase.All.Where(d => !d.IsToken && colors.Contains((int)d.Color)).Select(d => d.Id).ToList();
-            var neutral = CardDatabase.All.Where(d => !d.IsToken && d.Color == CardColor.Neutral).Select(d => d.Id).ToList();
+            var colored = CardDatabase.All.Where(d => d.IsDeckCard && colors.Contains((int)d.Color)).Select(d => d.Id).ToList();
+            var neutral = CardDatabase.All.Where(d => d.IsDeckCard && d.Color == CardColor.Neutral).Select(d => d.Id).ToList();
             double pNeutral = rng.NextDouble() * 0.6;
             var deck = new List<string>(); var cnt = new Dictionary<string, int>();
             while (deck.Count < Rules.DeckSize)

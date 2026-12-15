@@ -80,6 +80,7 @@ namespace EnergyCharge.Core
         public Race Race = Race.None;
         /// <summary>境界融合「交錯」の専用プールの融合カードか。</summary>
         public bool IsFusionCard;
+        public bool IsDeckCard => !IsToken && !IsFusionCard;
         /// <summary>レアリティ（表示のみ。初期値は全カード N。割り当ては将来の設計事項）。</summary>
         public Rarity Rarity = Rarity.N;
 

@@ -292,15 +292,15 @@ namespace EnergyCharge.Tests
 
 
             // ---------------- 段階 2: カード 107 種・プリセット 14 種・旧版のマイデッキ
-            T("V8-50 card counts and ids (14 new, 121 total)", () =>
+            T("V8-50 card counts and ids (14 new + 6 fusion, 127 total)", () =>
             {
-                Eq(121, CardDatabase.All.Count, "total incl token");
+                Eq(127, CardDatabase.All.Count, "total incl token");
                 foreach (var c in Rules.NonNeutralColors)
                 {
                     int added = c == CardColor.Water || c == CardColor.Earth ? 1 : 3;
-                    Eq(16 + added, CardDatabase.All.Count(d => d.Color == c && !d.IsToken), "主属性 " + c);
+                    Eq(16 + added, CardDatabase.All.Count(d => d.Color == c && d.IsDeckCard), "主属性 " + c);
                 }
-                Eq(10, CardDatabase.All.Count(d => d.Color == CardColor.Neutral && !d.IsToken), "neutral 10");
+                Eq(10, CardDatabase.All.Count(d => d.Color == CardColor.Neutral && d.IsDeckCard), "neutral 10");
                 Eq(1, CardDatabase.All.Count(d => d.IsToken), "1 token");
                 Eq(5, CardDatabase.All.Count(d => d.Has(Keyword.Sturdy)), "sturdy 5");
                 Eq(4, CardDatabase.All.Count(d => d.Effects.Any(e => e.Kind == EffectKind.Drain)), "drain 4");
@@ -315,7 +315,7 @@ namespace EnergyCharge.Tests
                     "tailwind_sprite", "light_shield", "shadow_hide", "gale_rider",
                     "radiant_wallkeeper", "mist_priestess"
                 };
-                Check(CardDatabase.All.Skip(107).Select(d => d.Id).SequenceEqual(addedIds), "新規14種の登録順");
+                Check(CardDatabase.All.Skip(107).Take(14).Select(d => d.Id).SequenceEqual(addedIds), "新規14種の登録順");
                 // 旧54種は v08_cards.tsv に変換表21の差分を適用して照合する。
                 string tsv = System.IO.Path.Combine(ProjectRoot, "docs", "v08_cards.tsv"); // --root（既定は out/ の 2 つ上）
                 if (System.IO.File.Exists(tsv))
@@ -377,7 +377,7 @@ namespace EnergyCharge.Tests
                 var colorUse = new Dictionary<CardColor, int>();
                 foreach (var d in DeckDefinitions.All) foreach (var c in d.Colors) { int n; colorUse.TryGetValue(c, out n); colorUse[c] = n + 1; }
                 foreach (var c in Rules.NonNeutralColors) Check(colorUse[c] >= 3, "each color used by 3+ presets: " + c);
-                var unused = CardDatabase.All.Where(cd => !cd.IsToken && !DeckDefinitions.All.Any(d => d.Cards.Contains(cd.Id)));
+                var unused = CardDatabase.All.Where(cd => cd.IsDeckCard && !DeckDefinitions.All.Any(d => d.Cards.Contains(cd.Id)));
                 Check(!unused.Any(), "プリセット未投入: " + string.Join(", ", unused.Select(cd => cd.Id)));
             });
             T("V8-52 DeckRules with earth and dark (W1/W2/TopColors)", () =>

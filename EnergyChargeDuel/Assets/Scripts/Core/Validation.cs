@@ -72,6 +72,9 @@ namespace EnergyCharge.Core
     {
         public string Key, Author, Icon, Source;
         // 未入稿の予約行は素材の照合に使い、作者・出典が決まるまでクレジットに含めない。
+        public bool IsGameIcon => Uri.TryCreate(Source, UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+            && uri.Host.Equals("game-icons.net", StringComparison.OrdinalIgnoreCase);
         public bool IsPending => Author == "pending" && Source == "pending" && Icon == Key;
         public int Line;
     }
@@ -123,6 +126,8 @@ namespace EnergyCharge.Core
         {
             var rows = ParseManifest(manifestTsv);
             rows.RemoveAll(r => r.IsPending);
+            var other = string.Join("\n", rows.FindAll(r => !r.IsGameIcon).ConvertAll(IconLine));
+            rows.RemoveAll(r => !r.IsGameIcon);
             var authors = new List<string>();
             foreach (var r in rows) { var a = AuthorName(r.Author); if (!authors.Contains(a)) authors.Add(a); }
             authors.Sort(string.CompareOrdinal);
@@ -134,6 +139,7 @@ namespace EnergyCharge.Core
                 if (line.StartsWith(CommentPrefix, StringComparison.Ordinal)) continue;
                 if (sb.Length > 0) sb.Append('\n');
                 if (line.Trim() == IconsPlaceholder) sb.Append(icons);
+                else if (line.Trim() == "{{OTHER}}") sb.Append(other);
                 else sb.Append(line.Replace(AuthorsPlaceholder, string.Join(", ", authors)));
             }
             return sb.ToString();
@@ -279,8 +285,15 @@ namespace EnergyCharge.Core
             foreach (var c in cards) if (c != null && !string.IsNullOrEmpty(c.ArtKey) && !cardOfArt.ContainsKey(c.ArtKey)) cardOfArt[c.ArtKey] = c.Id;
             Func<string, string> cardOf = k => { string id; return cardOfArt.TryGetValue(k, out id) ? id : null; };
 
-            foreach (var k in required) if (!files.Contains(k)) at(true, ArtMissing, "絵がありません: Resources/CardArt/" + k + ".png", cardOf(k));
+            var pending = new HashSet<string>();
+            if (input.ArtManifest != null)
+                foreach (var r in CreditsGenerator.ParseManifest(input.ArtManifest)) if (r.IsPending && CardDatabase.Exists(r.Key) && CardDatabase.Get(r.Key).IsFusionCard)
+                        pending.Add(r.Key);
+            foreach (var k in required) if (!files.Contains(k) && !pending.Contains(k))
+                at(true, ArtMissing, "絵がありません: Resources/CardArt/" + k + ".png", cardOf(k));
             var used = new HashSet<string>(required);
+            foreach (var c in Rules.ColorOrder)
+                used.Add("frame_" + Rules.ColorIconKey(c).Substring("icon_".Length));
             var unused = new List<string>();
             foreach (var f in files) if (!used.Contains(f)) unused.Add(f);
             unused.Sort(string.CompareOrdinal);
@@ -336,12 +349,12 @@ namespace EnergyCharge.Core
             string madeBy = null;
             foreach (var l in canon.Split('\n')) if (l.Contains("Icons made by")) { madeBy = l; break; }
             var authors = new List<string>();
-            foreach (var r in manifest) { var a = CreditsGenerator.AuthorName(r.Author); if (!authors.Contains(a)) authors.Add(a); }
+            foreach (var r in manifest) { if (!r.IsGameIcon) continue; var a = CreditsGenerator.AuthorName(r.Author); if (!authors.Contains(a)) authors.Add(a); }
             if (madeBy == null) { if (authors.Count > 0) err(CreditsAuthors, "CREDITS に「Icons made by …」の行がありません"); }
             else foreach (var a in authors) if (!Regex.IsMatch(madeBy, "\\b" + Regex.Escape(a) + "\\b")) err(CreditsAuthors, "CREDITS の「Icons made by」に作者 " + a + " がありません");
 
             // CC BY 3.0 の 3 点（ライセンス名と URL、改変の明記、推奨・承認でないことの注記）
-            if (manifest.Count > 0)
+            if (manifest.Exists(r => r.IsGameIcon))
             {
                 if (!canon.Contains("CC BY 3.0") || !canon.Contains("creativecommons.org/licenses/by/3.0")) err(LicenseCcBy, "CREDITS に CC BY 3.0 のライセンス名と URL がありません");
                 if (!canon.Contains("改変")) err(LicenseCcBy, "CREDITS に改変したことの明記がありません");

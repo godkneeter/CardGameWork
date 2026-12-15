@@ -63,7 +63,7 @@ static class Program
         var expected = new List<string>();
         foreach (var l in File.ReadAllLines("expected_ids.txt")) if (l.Trim().Length > 0) expected.Add(l.Trim());
         var all = CardDatabase.All;
-        T.Eq(121, all.Count, "card count 121 (107+14)");
+        T.Eq(127, all.Count, "card count 127 (107+14+6)");
         var nonToken = new List<string>();
         foreach (var d in all) if (!d.IsToken) nonToken.Add(d.Id);
         bool prefix = nonToken.Count >= expected.Count;

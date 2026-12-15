@@ -299,11 +299,18 @@ namespace EnergyCharge.Tests
                 var o = GoodInput(); o.CreditsHeader = null; o.CreditsTxt = o.CreditsMd = o.CreditsResources = o.CreditsTxt.Replace("SIL Open Font License", "フォントのライセンス");
                 Only(ProjectValidator.Run(o), ProjectValidator.LicenseOfl);
             });
+            T("VAL-14 出典URLごとに作者・ライセンスを分離", () =>
+            {
+                string man = "x\tlorc\tx\thttps://game-icons.net/x\ny\tMuse\ty\thttps://game-icons.net.example/y\nz\tpending\tz\tpending\n";
+                string header = "game-icons.net素材 {{AUTHORS}} CC BY 3.0\n{{ICONS}}\nその他の素材 AI生成の仮絵\n{{OTHER}}";
+                Eq("game-icons.net素材 Lorc CC BY 3.0\n   - Lorc / x  https://game-icons.net/x\nその他の素材 AI生成の仮絵\n   - Muse / y  https://game-icons.net.example/y",
+                    CreditsGenerator.Generate(header, man), "予約除外と節分離");
+            });
             T("VAL-13 CreditsGenerator rules", () =>
             {
-                var man = "key\tauthor\ticon\tsource\r\nb\tlorc\tsun\thttps://u/sun\r\na\tdelapouite\tcog\thttps://u/cog\r\nc\tlorc\tdrop\thttps://u/drop\r\n";
+                var man = "key\tauthor\ticon\tsource\r\nb\tlorc\tsun\thttps://game-icons.net/sun\r\na\tdelapouite\tcog\thttps://game-icons.net/cog\r\nc\tlorc\tdrop\thttps://game-icons.net/drop\r\n";
                 var g = CreditsGenerator.Generate("#! comment\nby {{AUTHORS}}.\n{{ICONS}}\nend\n", man);
-                Eq("by Delapouite, Lorc.\n   - Lorc / sun  https://u/sun\n   - Delapouite / cog  https://u/cog\n   - Lorc / drop  https://u/drop\nend\n", g, "generated");
+                Eq("by Delapouite, Lorc.\n   - Lorc / sun  https://game-icons.net/sun\n   - Delapouite / cog  https://game-icons.net/cog\n   - Lorc / drop  https://game-icons.net/drop\nend\n", g, "generated");
                 Eq(3, CreditsGenerator.ParseManifest(man).Count, "rows (CRLF)");
                 Eq("Lorc", CreditsGenerator.AuthorName("lorc"), "author");
             });

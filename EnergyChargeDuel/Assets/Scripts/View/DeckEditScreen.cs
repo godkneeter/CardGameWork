@@ -168,7 +168,7 @@ namespace EnergyCharge.View
 
             // プール
             poolContent = UIFactory.ScrollArea(root, "Pool", 20, 260, 970, 800, out poolScroll, true);
-            foreach (var def in CardDatabase.All) if (!def.IsToken) pool.Add(def);
+            foreach (var def in CardDatabase.All) if (def.IsDeckCard) pool.Add(def);
             pool.Sort((a, b) =>
             {
                 int c = a.Cost.CompareTo(b.Cost); if (c != 0) return c;

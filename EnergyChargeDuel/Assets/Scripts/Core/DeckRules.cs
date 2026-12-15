@@ -5,7 +5,7 @@ namespace EnergyCharge.Core
 {
     /// <summary>デッキの問題点の種類。前の 4 つはエラー、後ろは警告（PROPOSAL_v0.6 §9.1）。
     /// MC-20261214-01 で残響・属性要求・勢力シナジーの警告を追加した（既存の値は不変）。</summary>
-    public enum DeckIssueCode { WrongSize, TooManyCopies, Token, UnknownCard, ManyColors, LowColorCount, NeutralHeavy, ColorRequirementUnmet, ResonanceGenMissing, BoostHeavy, SynergyDisconnected }
+    public enum DeckIssueCode { WrongSize, TooManyCopies, Token, UnknownCard, ManyColors, LowColorCount, NeutralHeavy, ColorRequirementUnmet, ResonanceGenMissing, BoostHeavy, SynergyDisconnected, FusionOnly }
 
     /// <summary>デッキの問題点 1 件。</summary>
     public sealed class DeckIssueItem
@@ -61,7 +61,7 @@ namespace EnergyCharge.Core
     }
 
     /// <summary>カードを 1 枚追加できない理由。</summary>
-    public enum AddBlock { None, Token, UnknownCard, DeckFull, MaxCopies }
+    public enum AddBlock { None, Token, UnknownCard, DeckFull, MaxCopies, FusionOnly }
 
     /// <summary>デッキ構築規則（40〜60 枚・同じカード 4 枚まで・トークン不可・未知 ID 不可）と警告。</summary>
     public static class DeckRules
@@ -184,6 +184,12 @@ namespace EnergyCharge.Core
                         Code = DeckIssueCode.Token, IsError = true, CardId = id, Value = n,
                         Text = "エラー：「" + def.Name + "」はトークンなのでデッキに入れられません。外してください",
                     });
+                else if (def.IsFusionCard)
+                    r.Issues.Add(new DeckIssueItem
+                    {
+                        Code = DeckIssueCode.FusionOnly, IsError = true, CardId = id, Value = n,
+                        Text = "エラー：「" + def.Name + "」は交錯専用です。外してください",
+                    });
                 else if (n > Rules.MaxCopies)
                     r.Issues.Add(new DeckIssueItem
                     {
@@ -279,6 +285,7 @@ namespace EnergyCharge.Core
         {
             if (Known(id) && CardDatabase.Get(id).IsToken) return AddBlock.Token;
             if (!Known(id)) return AddBlock.UnknownCard;
+            if (CardDatabase.Get(id).IsFusionCard) return AddBlock.FusionOnly;
             if (cards != null && cards.Count >= Rules.DeckSizeMax) return AddBlock.DeckFull;
             if (CountOf(cards, id) >= Rules.MaxCopies) return AddBlock.MaxCopies;
             return AddBlock.None;
@@ -291,6 +298,7 @@ namespace EnergyCharge.Core
                 case AddBlock.None: return "";
                 case AddBlock.DeckFull: return "デッキは" + Rules.DeckSizeMax + "枚までです";
                 case AddBlock.MaxCopies: return "同じカードは" + Rules.MaxCopies + "枚までです";
+                case AddBlock.FusionOnly: return "交錯専用カードはデッキに入れられません";
                 case AddBlock.Token: return "トークンはデッキに入れられません";
                 case AddBlock.UnknownCard: return "存在しないカードです";
                 default: return b.ToString();

@@ -538,7 +538,7 @@ namespace EnergyCharge.View
             UnityEngine.EventSystems.ExecuteEvents.Execute(cv.gameObject, ped, UnityEngine.EventSystems.ExecuteEvents.pointerClickHandler);
             Expect(edit.Count == 40 && !edit.IsDirty, "left click adds back; not dirty (snapshot compare)");
             string other = null;
-            foreach (var def in CardDatabase.All) if (!def.IsToken && !preset.Cards.Contains(def.Id)) { other = def.Id; break; }
+            foreach (var def in CardDatabase.All) if (def.IsDeckCard && !preset.Cards.Contains(def.Id)) { other = def.Id; break; }
             bool added = edit.TryAdd(other);
             yield return new WaitForSecondsRealtime(0.3f);
             yield return Shot("14_edit_full_reject");
@@ -803,7 +803,7 @@ namespace EnergyCharge.View
                 int kinds = 0;
                 foreach (var def in CardDatabase.All)
                 {
-                    if (def.IsToken || def.Color != c) continue;
+                    if (!def.IsDeckCard || def.Color != c) continue;
                     for (int k = 0; k < Rules.MaxCopies && l.Count < Rules.DeckSize; k++) l.Add(def.Id);
                     if (++kinds >= 2) break;
                 }
@@ -811,7 +811,7 @@ namespace EnergyCharge.View
             foreach (var def in CardDatabase.All)
             {
                 if (l.Count >= Rules.DeckSize) break;
-                if (def.IsToken) continue;
+                if (!def.IsDeckCard) continue;
                 while (l.Count < Rules.DeckSize && DeckRules.CountOf(l, def.Id) < Rules.MaxCopies) l.Add(def.Id);
             }
             return l;
@@ -846,7 +846,7 @@ namespace EnergyCharge.View
             {
                 edit.SetColorFilter(c);
                 var vis = edit.VisiblePool();
-                int expect = 0; foreach (var def in CardDatabase.All) if (!def.IsToken && def.HasColor(c)) expect++;
+                int expect = 0; foreach (var def in CardDatabase.All) if (def.IsDeckCard && def.HasColor(c)) expect++;
                 bool only = vis.Count > 0; foreach (var def in vis) if (!def.HasColor(c)) only = false;
                 Expect(only && vis.Count == expect, "filter " + Rules.ColorName(c) + ": " + vis.Count + " cards, all " + c + " (expected " + expect + ")");
                 if (c == CardColor.Earth) { yield return new WaitForSecondsRealtime(0.4f); yield return Shot("16_edit_filters"); }
@@ -859,7 +859,7 @@ namespace EnergyCharge.View
                 edit.SetSearchText(q);
                 var vis = edit.VisiblePool();
                 int expect = 0;
-                foreach (var def in CardDatabase.All) if (!def.IsToken && HasMechanic(def, q)) expect++;
+                foreach (var def in CardDatabase.All) if (def.IsDeckCard && HasMechanic(def, q)) expect++;
                 bool all = vis.Count > 0; foreach (var def in vis) if (!HasMechanic(def, q)) all = false;
                 Expect(all && vis.Count == expect, "search \"" + q + "\": " + vis.Count + " cards, all have it (expected " + expect + ")");
             }
@@ -1274,7 +1274,7 @@ namespace EnergyCharge.View
             foreach (var c in Rules.ColorOrder)
             {
                 string defId = null;
-                foreach (var def in CardDatabase.All) if (!def.IsToken && def.Color == c) { defId = def.Id; break; }
+                foreach (var def in CardDatabase.All) if (def.IsDeckCard && def.Color == c) { defId = def.Id; break; }
                 if (defId == null) continue;
                 for (int k = 0; k < 12; k++) fake.Energy.Add(new EnergyCharge.Core.Presentation.MirrorCard { Id = fid++, DefId = defId, Owner = 0, Tapped = k >= 10 });
             }
@@ -1294,7 +1294,7 @@ namespace EnergyCharge.View
             int unitId = bs.AnyBattleUnitId(out owner);
             Expect(unitId != 0, "a unit is on the battlefield for the 堅牢 popup (id " + unitId + ")");
             string discardDef = null;
-            foreach (var def in CardDatabase.All) if (!def.IsToken && def.Color == CardColor.Fire) { discardDef = def.Id; break; }
+            foreach (var def in CardDatabase.All) if (def.IsDeckCard && def.Color == CardColor.Fire) { discardDef = def.Id; break; }
             int d0 = bs.CountDiscarded, r0 = bs.CountReduced, f0 = bs.CountFizzled;
 
             var evD = new GameEvent { Type = EnergyCharge.Core.EventType.CardDiscarded, Player = BattleScreen.Cpu, CardId = 990001, DefId = discardDef, Message = "（テスト）CPUの手札から捨てられた" };
