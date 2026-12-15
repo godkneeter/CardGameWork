@@ -71,6 +71,8 @@ namespace EnergyCharge.Core
     public sealed class ArtManifestRow
     {
         public string Key, Author, Icon, Source;
+        // 未入稿の予約行は素材の照合に使い、作者・出典が決まるまでクレジットに含めない。
+        public bool IsPending => Author == "pending" && Source == "pending" && Icon == Key;
         public int Line;
     }
 
@@ -120,6 +122,7 @@ namespace EnergyCharge.Core
         public static string Generate(string header, string manifestTsv)
         {
             var rows = ParseManifest(manifestTsv);
+            rows.RemoveAll(r => r.IsPending);
             var authors = new List<string>();
             foreach (var r in rows) { var a = AuthorName(r.Author); if (!authors.Contains(a)) authors.Add(a); }
             authors.Sort(string.CompareOrdinal);
@@ -290,7 +293,15 @@ namespace EnergyCharge.Core
             var keys = new HashSet<string>();
             foreach (var r in rows) if (!keys.Add(r.Key)) err(ManifestDuplicate, "art_manifest.tsv に同じキーが 2 行あります: " + r.Key);
             foreach (var f in files) if (!keys.Contains(f)) at(true, ManifestMissing, "art_manifest.tsv に行がありません: " + f + "（絵 " + f + ".png の作者と出典）", cardOf(f));
-            foreach (var r in rows) if (!files.Contains(r.Key)) warn(ManifestOrphan, "art_manifest.tsv の行に対応する絵がありません: " + r.Key);
+            foreach (var r in rows)
+            {
+                if (r.IsPending)
+                {
+                    if (files.Contains(r.Key)) warn(ManifestMissing, "入稿済みの絵の作者と出典を登録してください: " + r.Key);
+                }
+                else if (!files.Contains(r.Key)) warn(ManifestOrphan, "art_manifest.tsv の行に対応する絵がありません: " + r.Key);
+            }
+            rows.RemoveAll(r => r.IsPending);
             return rows;
         }
 
