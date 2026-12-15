@@ -36,6 +36,8 @@ namespace MiraesChronicle.View
         CpuPlayer cpu;
         CpuPlayer autoHuman;
         BoardMirror mirror;
+        /// <summary>レイアウト構築前に確定し、フィールド画像と戦闘BGMで共有する舞台属性。</summary>
+        public CardColor? FieldColor { get; private set; }
         GameAction? pending;
         bool playing;
         DeckSpec playerDeck, cpuDeck;
@@ -108,7 +110,7 @@ namespace MiraesChronicle.View
         }
 
         /// <summary>対戦画面を作る。デッキが無効なら作らずに null を返す（CardDatabase.Get の例外で画面が固まるのを防ぐ）。</summary>
-        public static BattleScreen Create(RectTransform stage, DeckSpec player, DeckSpec cpu, bool autoPlay, int seed)
+        public static BattleScreen Create(RectTransform stage, DeckSpec player, DeckSpec cpu, bool autoPlay, int seed, CardColor? fieldColor = null)
         {
             string w1 = ScreenRouter.BattleBlockReason(player), w2 = ScreenRouter.BattleBlockReason(cpu);
             if (w1 != null || w2 != null)
@@ -124,6 +126,7 @@ namespace MiraesChronicle.View
             bs.cpuDeck = cpu;
             bs.AutoPlay = autoPlay;
             bs.seed = seed;
+            bs.FieldColor = fieldColor ?? BattleField.MainColor(player.Cards);
             bs.BuildLayout();
             bs.StartCoroutine(bs.MainLoop());
             return bs;
@@ -135,12 +138,9 @@ namespace MiraesChronicle.View
 
         void BuildLayout()
         {
-            // 対戦背景（盤面画像）：自分のデッキの最多属性の素材を全面に敷き、暗幕を重ねて盤面の視認性を保つ。
+            // 対戦背景（盤面画像）：戦闘BGMと共有する舞台属性（FieldColor。MC-20261216-01 の裁定）の素材を全面に敷き、暗幕を重ねて盤面の視認性を保つ。
             // 配置は BattleLayout の固定座標だけで決め、画像には依存しない（盤面画像は作り直し中）。
-            var defs = new List<CardDefinition>();
-            if (playerDeck != null && playerDeck.Cards != null)
-                foreach (var id in playerDeck.Cards) if (CardDatabase.Exists(id)) defs.Add(CardDatabase.Get(id));
-            BackgroundTheme = CardSkin.BattleTheme(defs);
+            BackgroundTheme = CardSkin.BattleBackgroundColor(FieldColor);
             var bgTex = GraphicsProvider.Get(CardSkin.BattleBackgroundKey(BackgroundTheme));
             UsesBackgroundArt = bgTex != null;
             if (bgTex != null)
@@ -367,6 +367,7 @@ namespace MiraesChronicle.View
             if (AutoPlay) autoHuman = new CpuPlayer(Human);
             var pc = new List<string>(playerDeck.Cards); var cc = new List<string>(cpuDeck.Cards);
             mirror = new BoardMirror(pc.Count, cc.Count);
+            SfxPlayer.Battle(mirror, FieldColor);
             var startEvents = engine.StartGame(seed, pc, cc, -1);
             ism = new InteractionStateMachine(engine, Human);
             ism.Lock();
@@ -482,7 +483,7 @@ namespace MiraesChronicle.View
                 try
                 {
                     mirror.Apply(e);
-                    SfxPlayer.Battle(mirror);
+                    SfxPlayer.Battle(mirror, FieldColor);
                     if (!string.IsNullOrEmpty(e.Message)) AddLog(e.Message);
                 }
                 catch (Exception ex) { Debug.LogException(ex); }

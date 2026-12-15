@@ -162,17 +162,15 @@ namespace MiraesChronicle.Tests
                     Check(Mc10Has()(CardSkin.BattleBackgroundKey(c)), "bg " + c);
                     Check(Mc10Has()(CardSkin.EchoIconKey(c)), "echo " + c);
                 }
-                // 対戦背景の属性：デッキの最多属性（同数は表示順で先。無属性だけなら無）
+                // 対戦背景の属性：戦闘BGMと同じ舞台属性（BattleField.MainColor）を使い、背景と BGM の属性が一致する
                 foreach (var d in DeckDefinitions.All)
                 {
-                    var defs = d.Cards.Select(CardDatabase.Get).ToList();
-                    var theme = CardSkin.BattleTheme(defs);
-                    if (d.IsMono && d.ColorA != CardColor.Neutral) Eq(d.ColorA, theme, "mono theme " + d.Id);
+                    var field = BattleField.MainColor(d.Cards);
+                    var bg = CardSkin.BattleBackgroundColor(field);
+                    Eq(field.Value, bg, "背景＝舞台属性 " + d.Id);
+                    Check(BattleMusic.Track(field, false) == "bgm_" + CardSkin.ColorSuffix(bg) + "_normal", "背景と BGM の属性 " + d.Id);
                 }
-                var fireWater = new List<CardDefinition> { CardDatabase.All.First(x => x.Color == CardColor.Water && !x.IsMultiColor), CardDatabase.All.First(x => x.Color == CardColor.Fire && !x.IsMultiColor) };
-                Eq(CardColor.Fire, CardSkin.BattleTheme(fireWater), "同数は表示順で先");
-                Eq(CardColor.Neutral, CardSkin.BattleTheme(new List<CardDefinition>()), "空は無");
-                Eq(CardColor.Neutral, CardSkin.BattleTheme(null), "null は無");
+                Eq(CardColor.Neutral, CardSkin.BattleBackgroundColor(null), "未設定は無");
             });
 
             T("MC10-08 入力を止める演出は 1 回あたり 0.5 秒以内（定数で分離）", () =>

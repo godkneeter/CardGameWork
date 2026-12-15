@@ -128,7 +128,8 @@ namespace MiraesChronicle.View
             ClearCurrent();
             Return = ret;
             int seed = Environment.TickCount & 0x7fffffff;
-            var bs = BattleScreen.Create(stage, player, cpu, false, seed);
+            var fieldColor = BattleField.MainColor(player.Cards);
+            var bs = BattleScreen.Create(stage, player, cpu, false, seed, fieldColor);
             if (bs == null)
             {
                 ShowStartFailure(player, ret, "対戦を開始できませんでした", "対戦相手のデッキが無効です。");
@@ -247,7 +248,7 @@ namespace MiraesChronicle.View
             else
             {
                 // 素材の差し替え箇所：Resources/Graphics/logo.png（未納品のため文字のタイトル）
-                var title = UIFactory.Text(root, "Title", "エナジーチャージ・デュエル", 84, Palette.Accent, TextAnchor.MiddleCenter, FontStyle.Bold);
+                var title = UIFactory.Text(root, "Title", "ミラエス・クロニクル", 84, Palette.Accent, TextAnchor.MiddleCenter, FontStyle.Bold);
                 UIFactory.Place(title.rectTransform, 0, 70, 1920, 120);
                 UIFactory.AddOutline(title, new Color(0.3f, 0.1f, 0f), 3f);
                 var sub = UIFactory.Text(root, "Sub", "手札をエネルギーにチャージして戦う、1対1のカードバトル", 30, Palette.Text);
