@@ -13,7 +13,7 @@
 
 ■ カードイラスト・アイコン
   game-icons.net (https://game-icons.net) のアイコンを使用しています。
-  Icons made by Cathelineau, DarkZaitzev, Delapouite, Lorc, Skoll. Available on https://game-icons.net
+  Icons made by Cathelineau, DarkZaitzev, Delapouite, Lorc, Muse, Skoll. Available on https://game-icons.net
   ライセンス: Creative Commons Attribution 3.0 Unported (CC BY 3.0)
   https://creativecommons.org/licenses/by/3.0/
   改変: SVG を PNG に変換し、背景の削除・着色・リサイズを行っています。
@@ -135,6 +135,20 @@
    - Lorc / iron-mask  https://game-icons.net/1x1/lorc/iron-mask.html
    - Lorc / peaks  https://game-icons.net/1x1/lorc/peaks.html
    - Lorc / evil-moon  https://game-icons.net/1x1/lorc/evil-moon.html
+   - Muse / blood_contractor  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / breeze_spirit  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / dawn_priestess  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / ember_forge  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / ember_priestess  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / gale_rider  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / light_shield  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / mist_priestess  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / radiant_wallkeeper  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / shadow_altar_keeper  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / shadow_hide  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / swift_scout  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / tailwind_sprite  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
+   - Muse / unity_cathedral  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
 
 ■ 効果音
   すべてプログラムで生成（外部素材なし）。
