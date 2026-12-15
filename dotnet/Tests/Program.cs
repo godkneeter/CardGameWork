@@ -105,6 +105,7 @@ namespace EnergyCharge.Tests
             RunV07bTests();
             RunUiChoiceTests(); // MC-20261215-02
             RunUiFollowupTests(); // MC-20261215-05
+            RunMc07aTests(); // MC-20261215-07A
             RunProjectValidationOnFiles(root);
             Console.WriteLine("Unit tests: passed " + passed + ", failed " + failed);
             foreach (var f in failures) Console.WriteLine("  FAIL " + f);
