@@ -78,10 +78,10 @@ namespace MiraesChronicle.Core
                 2, "tidal_cycle", 2, "guiding_light", 1, "healing_prayer", 1, "pilgrim_priest", 1, "deep_sage", 1, "sea_dragon", 1, "archive_keeper", 1, "energy_golem");
 
             Make("fire_light", "紅の軍勢", "火×光。速攻とトークンで攻め、ドローで息切れを防ぐ攻撃型。", CardColor.Fire, CardColor.Light,
-                2, "fire_imp", 3, "ember_scout", 3, "flame_bolt", 2, "guiding_light", 2, "pilgrim_priest",
+                2, "fire_imp", 1, "ember_scout", 1, "flame_bolt", 2, "guiding_light", 2, "pilgrim_priest",
                 3, "berserker", 2, "light_caller", 2, "rally_call", 2, "mercenary", 2, "white_knight",
-                2, "judgment_light", 2, "guardian_angel", 2, "lava_giant", 1, "seraphina",
-                2, "powder_boy", 2, "flamethrower", 1, "inferno", 2, "merchant", 1, "archive_keeper", 1, "furnace", 1, "seraphina");
+                1, "judgment_light", 2, "guardian_angel", 2, "lava_giant", 1, "seraphina",
+                2, "powder_boy", 2, "flamethrower", 1, "inferno", 2, "old_golem", 1, "archive_keeper", 3, "furnace", 3, "forge_smith", 1, "seraphina");
 
             Make("water_nature", "追い風の大潮", "水×風。エネルギーを加速して大型を連打する。", CardColor.Water, CardColor.Nature,
                 3, "sprout_sprite", 2, "harvest_prayer", 3, "tide_scholar", 2, "whirlpool", 2, "horned_boar", 2, "root_keeper",
@@ -99,21 +99,21 @@ namespace MiraesChronicle.Core
             // v0.8 の無属性 3 種（コードレビュー B §4 の必須）: 旅の吟遊詩人 → 不動の岩盤（行商人 2 と入れ替え。2 コストの穴埋め）、
             // 仮面の巨像 → 疾風の目覚め（鋼鉄の巨兵 1 と入れ替え。加速の先の大型）、鉄の城門 → 冥府の城塞（古の書庫番 2 と入れ替え。制御の壁）
             MakeEx("mono_fire", "烈火の突撃", "火（単色）。速攻と火力で序盤から押し切る。", CardColor.Fire, CardColor.Fire, "blaze_knight", "速攻",
-                3, "fire_imp", 3, "powder_boy", 3, "flame_bolt", 3, "ember_scout", 2, "furnace", 3, "berserker", 3, "flame_dancer", 2, "forge_smith", 2, "flamethrower", 2, "inferno", 3, "mercenary", 2, "fire_lance", 3, "blaze_knight", 2, "fire_roc", 2, "lava_giant", 1, "volcanos", 1, "merchant");
+                3, "fire_imp", 3, "powder_boy", 1, "flame_bolt", 1, "ember_scout", 3, "furnace", 3, "berserker", 3, "flame_dancer", 4, "forge_smith", 2, "flamethrower", 2, "inferno", 3, "mercenary", 4, "fire_lance", 2, "blaze_knight", 2, "fire_roc", 2, "lava_giant", 1, "volcanos", 1, "merchant");
             MakeEx("mono_water", "蒼海の叡智", "水（単色）。ドローとバウンスで時間を稼ぎ、海竜で決める。", CardColor.Water, CardColor.Water, "leviathan", "制御",
-                3, "wave_sprite", 3, "tide_scholar", 2, "whirlpool", 3, "tidal_cycle", 2, "knowledge_spring", 3, "ice_guard", 3, "frost_wave", 2, "mermaid_singer", 2, "torrent_swordsman", 3, "coral_keeper", 1, "wisdom_tide", 2, "maelstrom", 2, "deep_sage", 3, "sea_dragon", 2, "abyss_beast", 1, "leviathan", 1, "archive_keeper", 2, "watchdog");
+                4, "wave_sprite", 3, "tide_scholar", 3, "whirlpool", 3, "tidal_cycle", 2, "knowledge_spring", 3, "ice_guard", 1, "frost_wave", 2, "mermaid_singer", 2, "torrent_swordsman", 1, "coral_keeper", 1, "wisdom_tide", 2, "maelstrom", 2, "deep_sage", 3, "sea_dragon", 2, "abyss_beast", 1, "leviathan", 1, "archive_keeper", 4, "watchdog");
             MakeEx("mono_nature", "疾風の目覚め", "風（単色）。エネルギーを加速し、大型の貫通で押し込む。", CardColor.Nature, CardColor.Nature, "elder_oak", "加速",
                 3, "squirrel", 3, "sprout_sprite", 3, "harvest_prayer", 2, "giant_growth", 2, "seed_gnome", 3, "horned_boar", 1, "forest_breath", 2, "earth_pulse", 3, "root_keeper", 2, "treant_guard", 1, "harvest_spirit", 1, "breeze_spirit", 3, "forest_bear", 3, "jungle_serpent", 1, "bountiful_land", 2, "stag_king", 2, "elder_oak", 1, "steel_colossus", 1, "masked_colossus", 1, "energy_golem");
             MakeEx("mono_earth", "不動の岩盤", "土（単色）。軽減と攻撃誘引で耐え、追加チャージで大型を早く出す。", CardColor.Earth, CardColor.Earth, "gaia_mammoth", "中速",
-                3, "clay_gnome", 2, "stone_skin", 3, "vein_digger", 2, "shell_tortoise", 3, "rockfall", 3, "stone_tower_guard", 2, "cave_miner", 2, "moving_wall", 1, "bedrock_blessing", 2, "earthquake", 3, "stoneaxe_brute", 3, "rock_ram", 2, "granite_armadillo", 3, "rock_crusher", 2, "mountain_giant", 2, "gaia_mammoth", 2, "wandering_bard");
+                1, "clay_gnome", 1, "stone_skin", 3, "vein_digger", 2, "shell_tortoise", 3, "rockfall", 3, "stone_tower_guard", 3, "cave_miner", 1, "moving_wall", 1, "bedrock_blessing", 2, "earthquake", 3, "stoneaxe_brute", 1, "rock_ram", 2, "granite_armadillo", 4, "rock_crusher", 2, "mountain_giant", 2, "gaia_mammoth", 2, "wandering_bard", 4, "merchant");
             MakeEx("mono_light", "聖光の砦", "光（単色）。攻撃誘引と回復で耐え、トークンと吸収で押し返す。", CardColor.Light, CardColor.Light, "seraphina", "制御",
-                2, "blessing", 3, "guiding_light", 2, "temple_porter", 1, "healing_prayer", 1, "light_shield", 3, "squire", 3, "light_caller", 2, "rally_call", 2, "pilgrim_priest", 3, "dawn_cleric", 2, "judgment_light", 3, "white_knight", 2, "light_archbishop", 2, "guardian_angel", 2, "paladin_commander", 2, "pegasus_knight", 2, "seraphina", 2, "merchant", 1, "steel_colossus");
+                2, "blessing", 3, "guiding_light", 1, "temple_porter", 1, "healing_prayer", 1, "light_shield", 3, "squire", 3, "light_caller", 1, "rally_call", 2, "pilgrim_priest", 3, "dawn_cleric", 3, "judgment_light", 3, "white_knight", 3, "light_archbishop", 2, "guardian_angel", 2, "paladin_commander", 2, "pegasus_knight", 2, "seraphina", 2, "merchant", 1, "steel_colossus");
             MakeEx("mono_dark", "深淵の呪い", "闇（単色）。破壊と吸命で盤面とライフを削り取る。", CardColor.Dark, CardColor.Dark, "necros", "制御",
-                2, "shadow_familiar", 3, "grave_robber", 3, "curse", 3, "ambush", 3, "shadow_assassin", 2, "night_whisper", 2, "black_market_thief", 3, "ghoul", 1, "miasma", 3, "soul_reaper", 2, "dark_pact", 3, "vampire_noble", 2, "nether_knight", 2, "death_sentence", 1, "mind_eater", 1, "necros", 2, "merchant", 2, "old_golem");
+                4, "shadow_familiar", 1, "grave_robber", 3, "curse", 4, "ambush", 4, "shadow_assassin", 2, "night_whisper", 2, "black_market_thief", 4, "ghoul", 1, "miasma", 1, "soul_reaper", 2, "dark_pact", 1, "vampire_noble", 2, "nether_knight", 1, "death_sentence", 1, "mind_eater", 1, "necros", 2, "merchant", 4, "old_golem");
             MakeEx("earth_dark", "冥府の城塞", "土×闇。堅い壁で受け止め、闇の除去と吸命で勝ち切る。", CardColor.Earth, CardColor.Dark, "granite_armadillo", "制御",
                 3, "clay_gnome", 2, "vein_digger", 3, "rockfall", 2, "moving_wall", 3, "stone_tower_guard", 2, "stoneaxe_brute", 2, "granite_armadillo", 2, "mountain_giant", 1, "gaia_mammoth", 3, "curse", 2, "ambush", 2, "black_market_thief", 3, "soul_reaper", 2, "vampire_noble", 2, "death_sentence", 1, "mind_eater", 1, "grave_robber", 1, "shadow_altar_keeper", 1, "necros", 2, "iron_gate");
             MakeEx("fire_earth", "溶岩の行進", "火×土。軽減を持つユニットを火力で援護する中速型。", CardColor.Fire, CardColor.Earth, "stoneaxe_brute", "中速",
-                3, "fire_imp", 3, "flame_bolt", 3, "berserker", 2, "flame_dancer", 1, "mercenary", 1, "ember_forge", 2, "fire_lance", 2, "blaze_knight", 1, "lava_giant", 3, "clay_gnome", 3, "vein_digger", 3, "stone_tower_guard", 3, "rockfall", 3, "stoneaxe_brute", 2, "rock_ram", 2, "rock_crusher", 1, "gaia_mammoth", 2, "merchant");
+                3, "fire_imp", 3, "flame_bolt", 3, "berserker", 2, "flame_dancer", 1, "mercenary", 1, "ember_forge", 2, "fire_lance", 2, "blaze_knight", 1, "lava_giant", 1, "clay_gnome", 3, "vein_digger", 3, "stone_tower_guard", 3, "rockfall", 3, "stoneaxe_brute", 2, "ember_scout", 2, "rock_crusher", 1, "gaia_mammoth", 4, "merchant");
             MakeEx("water_dark", "黒潮の囁き", "水×闇。ドローと手札破壊で相手の選択肢を奪う制御型。", CardColor.Water, CardColor.Dark, "mind_eater", "制御",
                 3, "tide_scholar", 2, "whirlpool", 2, "tidal_cycle", 3, "ice_guard", 2, "frost_wave", 2, "coral_keeper", 2, "maelstrom", 2, "deep_sage", 2, "sea_dragon", 3, "curse", 2, "ambush", 2, "night_whisper", 3, "soul_reaper", 2, "vampire_noble", 2, "death_sentence", 1, "mind_eater", 3, "grave_robber", 2, "archive_keeper");
             MakeEx("nature_dark", "腐葉の巨獣", "風×闇。加速して大型を出し、闇の破壊で道を開く。", CardColor.Nature, CardColor.Dark, "necros", "加速",
@@ -123,9 +123,9 @@ namespace MiraesChronicle.Core
             // 無軸: 消費型5種（魔力の結晶・旅の行商人・古の書庫番・魔導ゴーレム・仮面の巨像）を中心に無15枚・残響消費13枚。
             // 生成は水の追加チャージと光の生成札で支える。
             MakeEx("neutral_axis", "無の回廊", "水×光＋無。残響を消費してドローと展開を回す消費型。", CardColor.Water, CardColor.Light, "masked_colossus", "残響消費",
-                4, "mana_crystal", 3, "merchant", 3, "archive_keeper", 2, "energy_golem", 1, "masked_colossus", 2, "old_golem",
-                3, "tide_scholar", 3, "tidal_cycle", 2, "deep_sage", 2, "ice_guard", 2, "sea_dragon", 1, "coral_keeper",
-                3, "dawn_priestess", 2, "unity_cathedral", 2, "light_caller", 2, "squire", 1, "guardian_angel", 1, "seraphina", 1, "guiding_light");
+                2, "mana_crystal", 4, "merchant", 3, "archive_keeper", 2, "energy_golem", 2, "masked_colossus", 2, "old_golem",
+                3, "tide_scholar", 1, "tidal_cycle", 3, "frost_wave", 2, "ice_guard", 2, "sea_dragon", 2, "coral_keeper",
+                3, "dawn_priestess", 2, "unity_cathedral", 3, "judgment_light", 1, "pilgrim_priest", 1, "guardian_angel", 1, "seraphina", 1, "guiding_light");
             // 複合橋渡し: 新規複合3種を核に6属性を橋渡しする（複合9枚＝22.5％、純属性コア31枚）。
             var bridge = MakeEx("composite_bridge", "境界の架け橋", "複合属性カードを核に6属性を橋渡しする。複合の柔軟性で局面に対応する中速型。", CardColor.Fire, CardColor.Nature, "gale_rider", "複合",
                 3, "gale_rider", 3, "radiant_wallkeeper", 3, "mist_priestess",
