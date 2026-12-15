@@ -82,6 +82,13 @@ namespace MiraesChronicle.View
         Image artSheen;            // イラストのホログラム光沢（SR以上）
         Image frameSheen;          // 枠全体の光沢（SSR以上）
 
+        // MC-20261215-10: 素材の接続（選択ロジックは Core の CardSkin。素材が無ければ現行の色描画）
+        bool artFrame;             // L1 を枠素材で描いているか
+        RawImage frameArtSplit;    // L1 複合属性の右下（後の属性）の枠素材
+        RarityStyle rarityStyle;   // L8 の縁取り・ジェム・文字・光沢の選択結果
+        /// <summary>L1 を枠素材（Resources/Graphics/frame_&lt;属性&gt;）で描いているか（AutoTest・確認用）。</summary>
+        public bool UsesFrameArt { get { return artFrame; } }
+
         /// <summary>銀色ピップ（無属性の色要求）。</summary>
         static readonly Color SilverPip = new Color(0.80f, 0.82f, 0.86f);
         static readonly Color UpColor = new Color(0.55f, 1f, 0.55f);
@@ -171,25 +178,37 @@ namespace MiraesChronicle.View
             var col2 = colors.Count > 1 ? colors[1] : col;
             bool split = Def.IsMultiColor && col2 != col;
             scaleK = k;
+            // MC-20261215-10: 枠素材とレアリティ装飾の選択（Core の CardSkin。描画から分離してテストする）
+            var frameChoice = CardSkin.SelectFrame(Def, GraphicsProvider.HasAsset);
+            artFrame = frameChoice.UseArt;
+            rarityStyle = CardSkin.SelectRarity(Def.Rarity, GraphicsProvider.HasAsset, GraphicsProvider.UseRarityGemArt);
             // L8: レアリティの縁取り（属性色の枠の外側に重ねる。属性色とは競合しない）
             BuildRarityTrim(k);
-            // L1 枠：属性別フレーム絵（Resources/CardArt/frame_<属性>）があれば差し替える。なければ属性色の枠で代用する。
-            BuildFrame(col, col2, split, k);
+            // L1 枠：属性別フレーム素材（Resources/Graphics/frame_<属性>）があれば使い、複合属性は対角 2 色で合成する。
+            // 素材が無ければ属性色の枠で代用する。
+            BuildFrame(col, col2, split, k, frameChoice);
 
             bool full = Mode == CardViewMode.Full || Mode == CardViewMode.Detail || Mode == CardViewMode.Hand;
             float artTop = full ? 0.15f : 0.17f;
             float artBottom = full ? 0.52f : 0.78f;
+            float artLeft = 0.06f, artRight = 0.94f;
+            if (artFrame)
+            {
+                // 枠素材の窓（透明の区画）にイラストを合わせる
+                artLeft = CardSkin.FrameWindowLeft; artRight = CardSkin.FrameWindowRight;
+                artTop = CardSkin.FrameWindowTop; artBottom = CardSkin.FrameWindowBottom;
+            }
 
             // L2 イラスト（枠・名前・数値を含まない純粋な絵だけ。絵が無いときは属性色の背景）
             var artBg = UIFactory.Image(Body, "ArtBg", Palette.Of(col), SpriteFactory.Gradient);
-            Frac(artBg.rectTransform, 0.06f, artTop, 0.94f, artBottom);
+            Frac(artBg.rectTransform, artLeft, artTop, artRight, artBottom);
             artBg.color = Color.Lerp(Palette.Of(col), Color.black, 0.45f);
 
             var tex2 = CardArtProvider.Get(Def.ArtKey);
             if (tex2 != null)
             {
                 var window = UIFactory.Rect(Body, "ArtWindow");
-                Frac(window, 0.06f, artTop, 0.94f, artBottom);
+                Frac(window, artLeft, artTop, artRight, artBottom);
                 art = UIFactory.Raw(window, "Art", tex2, Palette.Light(col));
                 var fit = art.gameObject.AddComponent<AspectRatioFitter>();
                 fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
@@ -197,13 +216,13 @@ namespace MiraesChronicle.View
             }
 
             // L8: ホログラム光沢（SR以上はイラスト、SSR以上は枠全体にも）
-            if (Def.Rarity >= Rarity.SR)
+            if (rarityStyle.Hologram)
             {
                 artSheen = UIFactory.Image(Body, "ArtSheen", new Color(1f, 1f, 1f, 0.16f), SpriteFactory.Gradient);
-                Frac(artSheen.rectTransform, 0.06f, artTop, 0.94f, artBottom);
+                Frac(artSheen.rectTransform, artLeft, artTop, artRight, artBottom);
                 artSheen.raycastTarget = false;
             }
-            if (Def.Rarity >= Rarity.SSR)
+            if (rarityStyle.FrameSheen)
             {
                 frameSheen = UIFactory.Image(Body, "FrameSheen", new Color(1f, 1f, 1f, 0.08f), SpriteFactory.Gradient);
                 UIFactory.Stretch(frameSheen.rectTransform);
@@ -215,6 +234,14 @@ namespace MiraesChronicle.View
             Frac(plate.rectTransform, 0.04f, 0.025f, 0.96f, full ? 0.14f : 0.16f);
             nameText = UIFactory.Text(plate.transform, "Name", Def.Name, Mathf.RoundToInt((full ? 15 : 14) * k), Palette.Text);
             UIFactory.Stretch(nameText.rectTransform, 22 * k, 0, 46 * k, 0);
+            if (artFrame)
+            {
+                // 枠素材の名前帯（クリーム色）に載せる。右端は属性アイコン（右上の角）のぶん空ける
+                plate.color = new Color(0, 0, 0, 0);
+                Frac(plate.rectTransform, CardSkin.FrameNameLeft, CardSkin.FrameNameTop, CardSkin.FrameNameRight, CardSkin.FrameNameBottom);
+                UIFactory.Stretch(nameText.rectTransform, 2 * k, 0, Mathf.Max(0, CardSkin.FrameNameRight * w - (w - 32 * k)), 0);
+                nameText.color = NameOnArtColor;
+            }
             nameText.resizeTextForBestFit = true; nameText.resizeTextMinSize = 8; nameText.resizeTextMaxSize = Mathf.RoundToInt((full ? 15 : 14) * k);
             nameText.horizontalOverflow = HorizontalWrapMode.Overflow;
             ApplyNameRarityColor();
@@ -228,6 +255,13 @@ namespace MiraesChronicle.View
             var crt = cost.rectTransform;
             crt.anchorMin = crt.anchorMax = new Vector2(0, 1); crt.pivot = new Vector2(0.5f, 0.5f);
             crt.sizeDelta = new Vector2(34 * k, 34 * k); crt.anchoredPosition = new Vector2(10 * k, -10 * k);
+            if (artFrame)
+            {
+                // 枠素材のコスト円の上に重ねる（読みやすさのため少し大きめ）
+                float d = Mathf.Max(CardSkin.FrameCostDiameter * w * 1.3f, 24 * k);
+                crt.sizeDelta = new Vector2(d, d);
+                crt.anchoredPosition = new Vector2(CardSkin.FrameCostCenterX * w, -CardSkin.FrameCostCenterY * h);
+            }
             UIFactory.AddOutline(cost, Color.white, 1.5f);
             costText = UIFactory.Text(cost.transform, "CostText", Def.Cost.ToString(), Mathf.RoundToInt(20 * k), Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIFactory.Stretch(costText.rectTransform);
@@ -282,13 +316,21 @@ namespace MiraesChronicle.View
                 typeText = UIFactory.Text(Body, "Type", TypeLine(), Mathf.RoundToInt(11 * k), Palette.Light(col));
                 Frac(typeText.rectTransform, 0.06f, 0.52f, 0.94f, 0.60f);
                 float textTop = 0.60f;
-                if (keywords.Count > 0)
+                if (artFrame)
+                {
+                    // 枠素材：種別の行は下部の文字欄（クリーム色）の上端、キーワードチップは窓の下端に重ねる
+                    Frac(typeText.rectTransform, 0.07f, CardSkin.FrameTextTop - 0.005f, 0.93f, CardSkin.FrameTextTop + 0.045f);
+                    typeText.color = TypeOnArtColor;
+                    textTop = CardSkin.FrameTextTop + 0.045f;
+                    if (keywords.Count > 0) chipRow = BuildChips(keywords, k, CardSkin.FrameWindowBottom - 0.06f, CardSkin.FrameWindowBottom - 0.008f);
+                }
+                else if (keywords.Count > 0)
                 {
                     chipRow = BuildChips(keywords, k, 0.60f, 0.665f);
                     textTop = 0.67f;
                 }
-                var box = UIFactory.Image(Body, "TextBox", new Color(0.95f, 0.93f, 0.88f, 0.93f), SpriteFactory.Rounded);
-                Frac(box.rectTransform, 0.06f, textTop, 0.94f, Def.Type == CardType.Unit ? 0.86f : 0.95f);
+                var box = UIFactory.Image(Body, "TextBox", new Color(0.95f, 0.93f, 0.88f, artFrame ? 0f : 0.93f), SpriteFactory.Rounded);
+                Frac(box.rectTransform, artFrame ? 0.07f : 0.06f, textTop, artFrame ? 0.93f : 0.94f, Def.Type == CardType.Unit ? 0.86f : (artFrame ? 0.92f : 0.95f));
                 baseRulesText = CardText.DescribeBody(Def);
                 int fs = Mathf.RoundToInt(11 * k);
                 rulesText = UIFactory.Text(box.transform, "Rules", baseRulesText, fs, new Color(0.12f, 0.12f, 0.14f), TextAnchor.UpperLeft);
@@ -386,8 +428,26 @@ namespace MiraesChronicle.View
         }
 
         /// <summary>L1 枠。単属性は属性色の枠、複合属性は対角（左上＝表示順で先、右下＝後）で 2 色に分割する。</summary>
-        void BuildFrame(CardColor col, CardColor col2, bool split, float k)
+        void BuildFrame(CardColor col, CardColor col2, bool split, float k, FrameChoice fc)
         {
+            if (fc.UseArt)
+            {
+                // MC-20261215-10: 枠素材。下地（地の色）は枠の外形の内側だけに敷き、素材の透明な角から色がはみ出さないようにする
+                frame = UIFactory.Image(Body, "Frame", Palette.Dark(fc.TopLeft), SpriteFactory.Rounded);
+                Frac(frame.rectTransform, 0.035f, 0.045f, 0.965f, 0.96f);
+                frameArt = UIFactory.Raw(Body, "FrameArt", CardArtProvider.FrameTexture(fc.TopLeft), Color.white);
+                UIFactory.Stretch(frameArt.rectTransform);
+                if (fc.Split)
+                {
+                    // 複合属性：右下（左下→右上の対角線より下）に後の属性の枠素材を重ねる（左上＝表示順で先の属性）
+                    var mask = UIFactory.Image(Body, "FrameArtSplitMask", Color.white, SpriteFactory.DiagonalLowerRight);
+                    UIFactory.Stretch(mask.rectTransform);
+                    mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+                    frameArtSplit = UIFactory.Raw(mask.transform, "FrameArtSplit", CardArtProvider.FrameTexture(fc.BottomRight), Color.white);
+                    UIFactory.Stretch(frameArtSplit.rectTransform);
+                }
+                return;
+            }
             if (!split)
             {
                 frame = UIFactory.Image(Body, "Frame", Palette.Dark(col), SpriteFactory.Rounded);
@@ -408,12 +468,6 @@ namespace MiraesChronicle.View
                 frame.gameObject.AddComponent<Mask>().showMaskGraphic = true;
                 frameSplit = UIFactory.Image(frame.transform, "FrameSplit", Palette.Dark(col2), SpriteFactory.DiagonalLowerRight);
                 UIFactory.Stretch(frameSplit.rectTransform);
-            }
-            var frameTex = CardArtProvider.FrameTexture(col);
-            if (frameTex != null && !split)
-            {
-                frameArt = UIFactory.Raw(Body, "FrameArt", frameTex, Color.white);
-                UIFactory.Stretch(frameArt.rectTransform);
             }
         }
 
@@ -565,6 +619,23 @@ namespace MiraesChronicle.View
 
         // ------------------------------------------------------------------ L8 レアリティ表示
 
+        /// <summary>枠素材の名前帯・文字欄（クリーム色）の上の文字色。</summary>
+        static readonly Color NameOnArtColor = new Color(0.20f, 0.12f, 0.08f);
+        static readonly Color TypeOnArtColor = new Color(0.36f, 0.24f, 0.14f);
+
+        /// <summary>ジェムの色（選択ロジックの GemTint → 表示色）。</summary>
+        static Color GemColor(GemTint t)
+        {
+            switch (t)
+            {
+                case GemTint.Green: return new Color(0.30f, 0.80f, 0.40f);
+                case GemTint.Blue: return new Color(0.30f, 0.55f, 0.95f);
+                case GemTint.Purple: return new Color(0.70f, 0.40f, 0.95f);
+                case GemTint.Rainbow: return RarityBaseColor(Rarity.UR);
+                default: return RarityBaseColor(Rarity.N);
+            }
+        }
+
         static Color RarityBaseColor(Rarity r)
         {
             switch (r)
@@ -580,12 +651,12 @@ namespace MiraesChronicle.View
         /// <summary>枠装飾の段階。N は属性色の通常枠のまま（縁取りなし）。</summary>
         void BuildRarityTrim(float k)
         {
-            if (Def.Rarity == Rarity.N) return;
+            if (rarityStyle.Trim == RarityTrim.None) return;
             rarityTrim = UIFactory.Image(Body, "RarityTrim", RarityBaseColor(Def.Rarity), SpriteFactory.Rounded);
-            float inset = (Def.Rarity >= Rarity.SSR ? 4.5f : 3f) * k;
+            float inset = (rarityStyle.Trim >= RarityTrim.Rainbow ? 4.5f : 3f) * k;
             UIFactory.Stretch(rarityTrim.rectTransform, -inset, -inset, -inset, -inset);
             rarityTrim.raycastTarget = false;
-            if (Def.Rarity == Rarity.UR)
+            if (rarityStyle.Motif)
             {
                 // 装飾モチーフ：四隅の菱形
                 rarityMotifs = new Image[4];
@@ -610,46 +681,59 @@ namespace MiraesChronicle.View
             var grt = gemRoot;
             grt.anchorMin = grt.anchorMax = new Vector2(1, 1); grt.pivot = new Vector2(0.5f, 0.5f);
             grt.anchoredPosition = new Vector2(-36 * k, -13 * k);
-            grt.sizeDelta = new Vector2(16 * k, 16 * k);
-            var col = RarityBaseColor(Def.Rarity);
-            switch (Def.Rarity)
+            if (artFrame)
             {
-                case Rarity.N:
+                // 枠素材では名前帯が右端まであるので、ジェムとレアリティ文字は下辺の中央（攻撃力と体力の間）に置く
+                grt.anchorMin = grt.anchorMax = new Vector2(0.5f, 0);
+                grt.anchoredPosition = new Vector2(-9 * k, 9 * k);
+            }
+            grt.sizeDelta = new Vector2(16 * k, 16 * k);
+            var col = GemColor(rarityStyle.Tint);
+            if (rarityStyle.UseGemArt)
+            {
+                // 素材のジェム（Resources/Graphics/rarity_*.png）。裁定待ちのため既定では使わない（GraphicsProvider.UseRarityGemArt）
+                var gt = GraphicsProvider.Get(rarityStyle.GemKey);
+                var g = UIFactory.Raw(gemRoot, "GemArt", gt, Color.white);
+                UIFactory.Center(g.rectTransform, 18 * k, 18 * k);
+            }
+            else switch (rarityStyle.Shape)
+            {
+                case GemShape.Circle:
                     {
                         var g = UIFactory.Image(gemRoot, "Gem", col, SpriteFactory.Circle);
                         UIFactory.Center(g.rectTransform, 9 * k, 9 * k);
                         g.raycastTarget = false;
                     }
                     break;
-                case Rarity.R:
+                case GemShape.Diamond:
                     {
-                        var g = UIFactory.Image(gemRoot, "Gem", new Color(0.30f, 0.80f, 0.40f), SpriteFactory.Rounded);
+                        var g = UIFactory.Image(gemRoot, "Gem", col, SpriteFactory.Rounded);
                         UIFactory.Center(g.rectTransform, 11 * k, 11 * k);
                         g.rectTransform.localRotation = Quaternion.Euler(0, 0, 45f); // 菱形
                         g.raycastTarget = false;
                     }
                     break;
-                case Rarity.SR:
+                case GemShape.Hexagon:
                     {
-                        var g = UIFactory.Image(gemRoot, "Gem", new Color(0.30f, 0.55f, 0.95f), SpriteFactory.Circle);
+                        var g = UIFactory.Image(gemRoot, "Gem", col, SpriteFactory.Circle);
                         UIFactory.Center(g.rectTransform, 13 * k, 13 * k);
                         UIFactory.AddOutline(g, Color.white, 1.2f); // 六角の近似（円＋縁取り）
                         g.raycastTarget = false;
                     }
                     break;
-                case Rarity.SSR:
+                case GemShape.Star:
                     {
                         // 星型の近似：45度ずらした2枚の四角
                         for (int i = 0; i < 2; i++)
                         {
-                            var g = UIFactory.Image(gemRoot, "Gem" + i, new Color(0.70f, 0.40f, 0.95f), SpriteFactory.Rounded);
+                            var g = UIFactory.Image(gemRoot, "Gem" + i, col, SpriteFactory.Rounded);
                             UIFactory.Center(g.rectTransform, 12 * k, 12 * k);
                             g.rectTransform.localRotation = Quaternion.Euler(0, 0, i * 45f);
                             g.raycastTarget = false;
                         }
                     }
                     break;
-                case Rarity.UR:
+                case GemShape.Crown:
                     {
                         // 王冠型の近似：中央の菱形＋左右の小菱形
                         var center = UIFactory.Image(gemRoot, "GemC", col, SpriteFactory.Rounded);
@@ -666,10 +750,16 @@ namespace MiraesChronicle.View
                     }
                     break;
             }
-            rarityText = UIFactory.Text(Body, "RarityText", Rules.RarityLabel(Def.Rarity), Mathf.RoundToInt(10 * k), col, TextAnchor.MiddleRight, FontStyle.Bold);
+            rarityText = UIFactory.Text(Body, "RarityText", rarityStyle.Label, Mathf.RoundToInt(10 * k), RarityBaseColor(Def.Rarity), TextAnchor.MiddleRight, FontStyle.Bold);
             var rrt = rarityText.rectTransform;
             rrt.anchorMin = rrt.anchorMax = new Vector2(1, 1); rrt.pivot = new Vector2(1f, 0.5f);
             rrt.anchoredPosition = new Vector2(-46 * k, -13 * k);
+            if (artFrame)
+            {
+                rrt.anchorMin = rrt.anchorMax = new Vector2(0.5f, 0); rrt.pivot = new Vector2(0f, 0.5f);
+                rrt.anchoredPosition = new Vector2(1 * k, 9 * k);
+                rarityText.alignment = TextAnchor.MiddleLeft;
+            }
             rrt.sizeDelta = new Vector2(30 * k, 14 * k);
             rarityText.horizontalOverflow = HorizontalWrapMode.Overflow;
             UIFactory.AddOutline(rarityText, Color.black, 1f);
@@ -678,7 +768,7 @@ namespace MiraesChronicle.View
         /// <summary>SR以上で名前文字にグラデーションを付ける（SR=金、SSR/UR=虹）。</summary>
         void ApplyNameRarityColor()
         {
-            if (Def.Rarity < Rarity.SR || nameText == null) return;
+            if (!rarityStyle.NameGradient || nameText == null) return;
             nameText.supportRichText = true;
             var sb = new System.Text.StringBuilder();
             string name = Def.Name;

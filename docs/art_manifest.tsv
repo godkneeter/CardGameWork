@@ -148,40 +148,40 @@ bgm_dark	未定	bgm_dark	属性別BGM・通常（未生成・未入稿・予約�
 bgm_dark_trump	未定	bgm_dark_trump	属性別BGM・切札（未生成・未入稿・予約）
 bgm_none	未定	bgm_none	属性別BGM・通常（未生成・未入稿・予約）
 bgm_none_trump	未定	bgm_none_trump	属性別BGM・切札（未生成・未入稿・予約）
-bg_battle_dark	GPT	bg_battle_dark	全属性グラフィック（MC-20261215-18）
-bg_battle_earth	GPT	bg_battle_earth	全属性グラフィック（MC-20261215-18）
-bg_battle_fire	GPT	bg_battle_fire	全属性グラフィック（MC-20261215-18）
-bg_battle_light	GPT	bg_battle_light	全属性グラフィック（MC-20261215-18）
-bg_battle_none	GPT	bg_battle_none	全属性グラフィック（MC-20261215-18）
-bg_battle_water	GPT	bg_battle_water	全属性グラフィック（MC-20261215-18）
-bg_battle_wind	GPT	bg_battle_wind	全属性グラフィック（MC-20261215-18）
-button_hover	GPT	button_hover	全属性グラフィック（MC-20261215-18）
-button_normal	GPT	button_normal	全属性グラフィック（MC-20261215-18）
-button_pressed	GPT	button_pressed	全属性グラフィック（MC-20261215-18）
-frame_dark	GPT	frame_dark	全属性グラフィック（MC-20261215-18）
-frame_earth	GPT	frame_earth	全属性グラフィック（MC-20261215-18）
-frame_fire	GPT	frame_fire	全属性グラフィック（MC-20261215-18）
-frame_light	GPT	frame_light	全属性グラフィック（MC-20261215-18）
-frame_none	GPT	frame_none	全属性グラフィック（MC-20261215-18）
-frame_water	GPT	frame_water	全属性グラフィック（MC-20261215-18）
-frame_wind	GPT	frame_wind	全属性グラフィック（MC-20261215-18）
-heart	GPT	heart	全属性グラフィック（MC-20261215-18）
-graphics_icon_dark	GPT	icon_dark	全属性グラフィック（MC-20261215-18）
-graphics_icon_earth	GPT	icon_earth	全属性グラフィック（MC-20261215-18）
-icon_echo_dark	GPT	icon_echo_dark	全属性グラフィック（MC-20261215-18）
-icon_echo_earth	GPT	icon_echo_earth	全属性グラフィック（MC-20261215-18）
-icon_echo_fire	GPT	icon_echo_fire	全属性グラフィック（MC-20261215-18）
-icon_echo_light	GPT	icon_echo_light	全属性グラフィック（MC-20261215-18）
-icon_echo_none	GPT	icon_echo_none	全属性グラフィック（MC-20261215-18）
-icon_echo_water	GPT	icon_echo_water	全属性グラフィック（MC-20261215-18）
-icon_echo_wind	GPT	icon_echo_wind	全属性グラフィック（MC-20261215-18）
-graphics_icon_fire	GPT	icon_fire	全属性グラフィック（MC-20261215-18）
-graphics_icon_light	GPT	icon_light	全属性グラフィック（MC-20261215-18）
-graphics_icon_none	GPT	icon_none	全属性グラフィック（MC-20261215-18）
-graphics_icon_water	GPT	icon_water	全属性グラフィック（MC-20261215-18）
-graphics_icon_wind	GPT	icon_wind	全属性グラフィック（MC-20261215-18）
-rarity_N	GPT	rarity_N	全属性グラフィック（MC-20261215-18）
-rarity_R	GPT	rarity_R	全属性グラフィック（MC-20261215-18）
-rarity_SR	GPT	rarity_SR	全属性グラフィック（MC-20261215-18）
-rarity_SSR	GPT	rarity_SSR	全属性グラフィック（MC-20261215-18）
-rarity_UR	GPT	rarity_UR	全属性グラフィック（MC-20261215-18）
+bg_battle_dark	GPT	bg_battle_dark	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+bg_battle_earth	GPT	bg_battle_earth	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+bg_battle_fire	GPT	bg_battle_fire	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+bg_battle_light	GPT	bg_battle_light	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+bg_battle_none	GPT	bg_battle_none	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+bg_battle_water	GPT	bg_battle_water	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+bg_battle_wind	GPT	bg_battle_wind	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+button_hover	GPT	button_hover	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+button_normal	GPT	button_normal	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+button_pressed	GPT	button_pressed	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+frame_dark	GPT	frame_dark	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+frame_earth	GPT	frame_earth	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+frame_fire	GPT	frame_fire	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+frame_light	GPT	frame_light	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+frame_none	GPT	frame_none	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+frame_water	GPT	frame_water	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+frame_wind	GPT	frame_wind	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+heart	GPT	heart	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+graphics_icon_dark	GPT	icon_dark	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+graphics_icon_earth	GPT	icon_earth	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+icon_echo_dark	GPT	icon_echo_dark	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+icon_echo_earth	GPT	icon_echo_earth	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+icon_echo_fire	GPT	icon_echo_fire	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+icon_echo_light	GPT	icon_echo_light	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+icon_echo_none	GPT	icon_echo_none	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+icon_echo_water	GPT	icon_echo_water	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+icon_echo_wind	GPT	icon_echo_wind	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+graphics_icon_fire	GPT	icon_fire	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+graphics_icon_light	GPT	icon_light	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+graphics_icon_none	GPT	icon_none	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+graphics_icon_water	GPT	icon_water	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+graphics_icon_wind	GPT	icon_wind	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+rarity_N	GPT	rarity_N	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+rarity_R	GPT	rarity_R	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+rarity_SR	GPT	rarity_SR	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+rarity_SSR	GPT	rarity_SSR	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+rarity_UR	GPT	rarity_UR	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
