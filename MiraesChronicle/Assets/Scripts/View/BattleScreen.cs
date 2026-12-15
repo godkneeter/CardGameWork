@@ -138,8 +138,9 @@ namespace MiraesChronicle.View
 
         void BuildLayout()
         {
-            // 戦闘BGMと同じ舞台属性を使い、再集計による食い違いを防ぐ。
-            BackgroundTheme = FieldColor ?? CardColor.Neutral;
+            // 対戦背景（盤面画像）：戦闘BGMと共有する舞台属性（FieldColor。MC-20261216-01 の裁定）の素材を全面に敷き、暗幕を重ねて盤面の視認性を保つ。
+            // 配置は BattleLayout の固定座標だけで決め、画像には依存しない。
+            BackgroundTheme = CardSkin.BattleBackgroundColor(FieldColor);
             var bgTex = GraphicsProvider.Get(CardSkin.BattleBackgroundKey(BackgroundTheme));
             UsesBackgroundArt = bgTex != null;
             if (bgTex != null)

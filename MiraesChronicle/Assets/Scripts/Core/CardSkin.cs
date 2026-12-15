@@ -188,11 +188,11 @@ namespace MiraesChronicle.Core.Presentation
             return s;
         }
 
-        /// <summary>戦闘BGMと共通の主属性。背景用に未設定は無にする。</summary>
-        public static CardColor BattleTheme(IEnumerable<CardDefinition> deck)
-        {
-            return deck == null ? CardColor.Neutral : BattleField.MainColorFromCards(deck) ?? CardColor.Neutral;
-        }
+        /// <summary>
+        /// 対戦背景の属性：戦闘BGMと同じ舞台属性（BattleField.MainColor。無も集計し、同数は表示順で先）をそのまま使う。
+        /// 未設定（null。空のデッキ）は無の背景。
+        /// </summary>
+        public static CardColor BattleBackgroundColor(CardColor? field) => field ?? CardColor.Neutral;
     }
 
     /// <summary>

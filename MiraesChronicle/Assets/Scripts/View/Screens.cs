@@ -248,7 +248,7 @@ namespace MiraesChronicle.View
             else
             {
                 // 素材の差し替え箇所：Resources/Graphics/logo.png（未納品のため文字のタイトル）
-                var title = UIFactory.Text(root, "Title", "エナジーチャージ・デュエル", 84, Palette.Accent, TextAnchor.MiddleCenter, FontStyle.Bold);
+                var title = UIFactory.Text(root, "Title", "ミラエス・クロニクル", 84, Palette.Accent, TextAnchor.MiddleCenter, FontStyle.Bold);
                 UIFactory.Place(title.rectTransform, 0, 70, 1920, 120);
                 UIFactory.AddOutline(title, new Color(0.3f, 0.1f, 0f), 3f);
                 var sub = UIFactory.Text(root, "Sub", "手札をエネルギーにチャージして戦う、1対1のカードバトル", 30, Palette.Text);
