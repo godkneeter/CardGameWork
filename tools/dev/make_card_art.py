@@ -40,6 +40,8 @@ def manifest(root):
             p = line.split("\t")
             if i == 0 or len(p) != 4:
                 continue
+            if p[1] == p[3] == "pending" and p[2] == p[0]:
+                continue  # 未入稿の予約行は SVG の取得・生成対象外
             rows[p[0]] = dict(key=p[0], author=p[1], icon=p[2], source=p[3])
     return rows
 

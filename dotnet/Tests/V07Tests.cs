@@ -175,6 +175,19 @@ namespace EnergyCharge.Tests
                 Eq(0, l.Count, Dump(l)); Check(!ProjectValidator.HasErrors(l), "no errors");
                 Check(System.Text.RegularExpressions.Regex.IsMatch(GameVersion.Number, @"^\d+\.\d+\.\d+$"), "GameVersion.Number は x.y.z"); Check(GameVersion.Label.StartsWith("v"), "GameVersion.Label は v で始まる");
             });
+            T("VAL-PENDING 未入稿の絵は出典確定までクレジットから除く", () =>
+            {
+                var i = GoodInput();
+                i.ArtManifest = TestManifest(k => k != "ember_priestess");
+                i.CreditsTxt = i.CreditsMd = i.CreditsResources = CreditsGenerator.Generate(TestHeader, i.ArtManifest);
+                i.ArtManifest += "ember_priestess\tpending\tember_priestess\tpending\n";
+                i.CardArtFiles.Remove("ember_priestess.png");
+                Only(ProjectValidator.Run(i), ProjectValidator.ArtMissing);
+                i.CardArtFiles.Add("ember_priestess.png");
+                var issues = ProjectValidator.Run(i);
+                Only(issues);
+                Check(issues.Any(x => !x.IsError && x.Code == ProjectValidator.ManifestMissing), Dump(issues));
+            });
             T("VAL-02 missing art", () =>
             {
                 var i = GoodInput(); i.CardArtFiles.Remove("fire_imp.png"); i.CardArtFiles.Remove("card_back.png");

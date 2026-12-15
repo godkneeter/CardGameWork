@@ -38,6 +38,9 @@ def parse_manifest(tsv):
         if len(f) != 4 or not all(f):
             errors.append("%d 行目: 列が 4 つでないか、空の列がある" % (i + 1))
             continue
+        # 未入稿の予約行は CreditsGenerator と同じ条件で除外する。
+        if f[1] == f[3] == "pending" and f[2] == f[0]:
+            continue
         rows.append(dict(key=f[0], author=f[1], icon=f[2], source=f[3]))
     return rows, errors
 
