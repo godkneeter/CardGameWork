@@ -556,7 +556,11 @@ namespace EnergyCharge.Tests
                             if (g.State.IsOver) break;
                         }
                         if (g.State.IsOver) break;
-                        var a2 = ai[g.State.Active].Decide(g);
+                        var s = g.State;
+                        int actor = s.Active;
+                        if (s.InMulligan) actor = s.Players[0].MulliganDone ? 1 : 0;
+                        else if (s.Pending.Kind != PendingChoiceKind.None) actor = s.Pending.Player;
+                        var a2 = ai[actor].Decide(g);
                         Check(g.Apply(a2).Ok, "ai action ok");
                     }
                 }
