@@ -172,6 +172,29 @@
    - 未定 / bgm_dark_trump  属性別BGM・切札（未生成・未入稿・予約）
    - 未定 / bgm_none  属性別BGM・通常（未生成・未入稿・予約）
    - 未定 / bgm_none_trump  属性別BGM・切札（未生成・未入稿・予約）
+   - GPT / fire_revised1_card  グラフィック候補（火）
+   - GPT / fire_revised1_frame  グラフィック候補（火）
+   - GPT / fire_revised1_match  グラフィック候補（火）
+   - GPT / fire_revised2_card  グラフィック候補（火）
+   - GPT / fire_revised2_frame  グラフィック候補（火）
+   - GPT / fire_revised2_match  グラフィック候補（火）
+   - GPT / fire_revised_N  グラフィック候補（火）
+   - GPT / fire_revised_R  グラフィック候補（火）
+   - GPT / fire_revised_SR  グラフィック候補（火）
+   - GPT / fire_revised_SSR  グラフィック候補（火）
+   - GPT / fire_revised_UR  グラフィック候補（火）
+   - GPT / fire_revised_board  グラフィック候補（火）
+   - GPT / fire_revised_button_hover  グラフィック候補（火）
+   - GPT / fire_revised_button_normal  グラフィック候補（火）
+   - GPT / fire_revised_button_pressed  グラフィック候補（火）
+   - GPT / fire_revised_echo  グラフィック候補（火）
+   - GPT / fire_revised_heart  グラフィック候補（火）
+   - GPT / fire_revised_symbol  グラフィック候補（火）
+   - GPT / fire_revised_trim_N  グラフィック候補（火）
+   - GPT / fire_revised_trim_R  グラフィック候補（火）
+   - GPT / fire_revised_trim_SR  グラフィック候補（火）
+   - GPT / fire_revised_trim_SSR  グラフィック候補（火）
+   - GPT / fire_revised_trim_UR  グラフィック候補（火）
 
 ■ 効果音
   すべてプログラムで生成（外部素材なし）。
