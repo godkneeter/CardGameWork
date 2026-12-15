@@ -334,9 +334,11 @@ namespace MiraesChronicle.Tests
                 Func<string, string> P = rel => Path.Combine(root, rel.Replace('/', Path.DirectorySeparatorChar));
                 Func<string, string> R = path => File.Exists(path) ? File.ReadAllText(path) : null;
                 string artDir = P("MiraesChronicle/Assets/Resources/CardArt"), licDir = P("docs/licenses");
+                string boardDir = P("MiraesChronicle/Assets/Resources/Graphics");
                 var input = new ValidationInput
                 {
                     CardArtFiles = Directory.Exists(artDir) ? Directory.GetFiles(artDir).Select(Path.GetFileName).ToList() : new List<string>(),
+                    BoardFiles = Directory.Exists(boardDir) ? Directory.GetFiles(boardDir, "bg_battle*.png").Select(Path.GetFileName).ToList() : new List<string>(),
                     ArtManifest = R(P("docs/art_manifest.tsv")),
                     CreditsHeader = R(P("docs/credits_header.txt")),
                     CreditsTxt = R(P("docs/CREDITS.txt")),

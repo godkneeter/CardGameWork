@@ -28,6 +28,8 @@ namespace MiraesChronicle.Core
     {
         /// <summary>Assets/Resources/CardArt のファイル名（例 "fire_imp.png"）。</summary>
         public List<string> CardArtFiles = new List<string>();
+        /// <summary>Resources/Graphics の盤面画像。台帳との照合だけに使用する。</summary>
+        public List<string> BoardFiles = new List<string>();
         /// <summary>docs/art_manifest.tsv の本文。</summary>
         public string ArtManifest;
         /// <summary>docs/credits_header.txt の本文。渡すと、生成した CREDITS と正本（CreditsTxt）を比べる。</summary>
@@ -307,6 +309,7 @@ namespace MiraesChronicle.Core
             foreach (var e in formatErrors) err(ManifestFormat, "art_manifest.tsv " + e);
             var keys = new HashSet<string>();
             foreach (var r in rows) if (!keys.Add(r.Key)) err(ManifestDuplicate, "art_manifest.tsv に同じキーが 2 行あります: " + r.Key);
+            foreach (var board in input.BoardFiles) files.Add(System.IO.Path.GetFileNameWithoutExtension(board));
             foreach (var f in files) if (!keys.Contains(f)) at(true, ManifestMissing, "art_manifest.tsv に行がありません: " + f + "（絵 " + f + ".png の作者と出典）", cardOf(f));
             foreach (var r in rows)
             {

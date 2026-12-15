@@ -134,3 +134,11 @@ fusion_twilight_watcher	Muse	fusion_twilight_watcher	仮絵（AI生成）
 fusion_ember_shadow_beast	Muse	fusion_ember_shadow_beast	仮絵（AI生成）
 fusion_tide_rock_giant	Muse	fusion_tide_rock_giant	仮絵（AI生成）
 fusion_sun_wing	Muse	fusion_sun_wing	仮絵（AI生成）
+bg_battle	GPT	bg_battle	対戦盤面（属性別）（AI生成）
+bg_battle_dark	GPT	bg_battle_dark	対戦盤面（属性別）（AI生成）
+bg_battle_earth	GPT	bg_battle_earth	対戦盤面（属性別）（AI生成）
+bg_battle_fire	GPT	bg_battle_fire	対戦盤面（属性別）（AI生成）
+bg_battle_light	GPT	bg_battle_light	対戦盤面（属性別）（AI生成）
+bg_battle_none	GPT	bg_battle_none	対戦盤面（属性別）（AI生成）
+bg_battle_water	GPT	bg_battle_water	対戦盤面（属性別）（AI生成）
+bg_battle_wind	GPT	bg_battle_wind	対戦盤面（属性別）（AI生成）

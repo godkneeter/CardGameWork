@@ -23,10 +23,12 @@ namespace EnergyCharge.EditorTools
         public static ValidationInput CollectInput()
         {
             string artDir = Path.Combine(Application.dataPath, "Resources", "CardArt");
+            string boardDir = Path.Combine(Application.dataPath, "Resources", "Graphics");
             string licDir = P("docs/licenses");
             return new ValidationInput
             {
                 CardArtFiles = Directory.Exists(artDir) ? Directory.GetFiles(artDir).Where(f => !f.EndsWith(".meta", StringComparison.OrdinalIgnoreCase)).Select(Path.GetFileName).ToList() : new List<string>(),
+                BoardFiles = Directory.Exists(boardDir) ? Directory.GetFiles(boardDir, "bg_battle*.png").Select(Path.GetFileName).ToList() : new List<string>(),
                 ArtManifest = R(P("docs/art_manifest.tsv")),
                 CreditsHeader = R(P("docs/credits_header.txt")),
                 CreditsTxt = R(P("docs/CREDITS.txt")),

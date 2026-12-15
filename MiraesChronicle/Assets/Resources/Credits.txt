@@ -158,6 +158,14 @@
    - Muse / fusion_ember_shadow_beast  仮絵（AI生成）
    - Muse / fusion_tide_rock_giant  仮絵（AI生成）
    - Muse / fusion_sun_wing  仮絵（AI生成）
+   - GPT / bg_battle  対戦盤面（属性別）（AI生成）
+   - GPT / bg_battle_dark  対戦盤面（属性別）（AI生成）
+   - GPT / bg_battle_earth  対戦盤面（属性別）（AI生成）
+   - GPT / bg_battle_fire  対戦盤面（属性別）（AI生成）
+   - GPT / bg_battle_light  対戦盤面（属性別）（AI生成）
+   - GPT / bg_battle_none  対戦盤面（属性別）（AI生成）
+   - GPT / bg_battle_water  対戦盤面（属性別）（AI生成）
+   - GPT / bg_battle_wind  対戦盤面（属性別）（AI生成）
 
 ■ 効果音
   すべてプログラムで生成（外部素材なし）。
