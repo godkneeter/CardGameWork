@@ -13,6 +13,29 @@ namespace MiraesChronicle.Tests
     {
         static void RunUiFollowupTests()
         {
+            T("舞台属性 同数なら表示順を優先", () =>
+            {
+                var ids = new[] { "fire_imp", "wave_sprite", "squirrel", "clay_gnome",
+                    "blessing", "shadow_familiar", "watchdog" };
+                for (int i = 1; i < ids.Length; i++)
+                    Eq((CardColor?)CardDatabase.Get(ids[i - 1]).Color,
+                        BattleField.MainColor(new[] { ids[i], ids[i - 1] }), ids[i - 1]);
+            });
+            T("舞台属性 複合カードを両方に1枚ずつ加算", () =>
+            {
+                Eq((CardColor?)CardColor.Fire, BattleField.MainColor(new[] { "gale_rider", "wave_sprite" }), "火も加算");
+                var field = BattleField.MainColor(new[] { "gale_rider", "squirrel", "wave_sprite" });
+                Eq((CardColor?)CardColor.Nature, field, "風も加算");
+                Eq("bgm_wind_normal", BattleMusic.Track(field, false), "通常");
+                Eq("bgm_wind_trump", BattleMusic.Track(field, true), "切札");
+            });
+            T("舞台属性 無のみと無が最多のデッキ", () =>
+            {
+                Eq((CardColor?)CardColor.Neutral, BattleField.MainColor(new[] { "watchdog" }), "無のみ");
+                Eq((CardColor?)CardColor.Neutral,
+                    BattleField.MainColor(new[] { "watchdog", "fire_imp", "watchdog" }), "同名も枚数で集計");
+            });
+
             T("BGM 終盤判定と未設定", () =>
             {
                 var state = new BoardMirror(40, 40);

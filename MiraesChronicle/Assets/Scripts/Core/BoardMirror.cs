@@ -3,6 +3,31 @@ using System.Collections.Generic;
 
 namespace MiraesChronicle.Core.Presentation
 {
+    public static class BattleField
+    {
+        // 表示用の舞台属性。無も集計し、同数なら表示順で先の属性を残す。
+        public static CardColor? MainColor(IEnumerable<string> cardIds)
+        {
+            var counts = new int[Rules.ColorCount];
+            foreach (string id in cardIds)
+            {
+                var card = CardDatabase.Get(id);
+                foreach (var color in Rules.ColorOrder)
+                    if (card.HasColor(color)) counts[(int)color]++;
+            }
+
+            CardColor? best = null;
+            int most = 0;
+            foreach (var color in Rules.ColorOrder)
+            {
+                if (counts[(int)color] <= most) continue;
+                best = color;
+                most = counts[(int)color];
+            }
+            return best;
+        }
+    }
+
     // 対戦画面の音楽選択。未設定と無属性を区別する。
     public static class BattleMusic
     {
