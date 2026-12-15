@@ -239,7 +239,7 @@ namespace EnergyCharge.View
 
         void BuildPoolCard(CardDefinition def, int serial)
         {
-            var cv = CardView.Create(poolContent, def, serial, 0, CardViewMode.Full, CardW, CardH);
+            var cv = CardView.Create(poolContent, def, serial, 0, CardViewMode.Small, CardW, CardH); // MC-20261215-02: 一覧は小表示
             cv.Clicked = (v, e) =>
             {
                 ShowDetail(v.Def.Id);
@@ -528,7 +528,7 @@ namespace EnergyCharge.View
             detailId = id;
             UIFactory.Clear(detailHolder);
             var def = CardDatabase.Get(id);
-            var cv = CardView.Create(detailHolder, def, 9000, 0, CardViewMode.Full, 270, 378);
+            var cv = CardView.Create(detailHolder, def, 9000, 0, CardViewMode.Detail, 270, 378);
             UIFactory.Stretch(cv.Root);
             cv.GetComponent<Image>().raycastTarget = false;
             detailHint.gameObject.SetActive(false);
