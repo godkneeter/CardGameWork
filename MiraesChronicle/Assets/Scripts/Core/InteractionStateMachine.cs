@@ -21,6 +21,7 @@ namespace MiraesChronicle.Core.Interaction
         LinkMenu,      // カード連動反応の候補一覧
         // MC-20261215-05
         OwnDiscard,    // 自分が選ぶ「手札を捨てる／山札の下に置く」効果（反応・カード）の対象カードの選択（確定前は戻れる）
+        Contact,
     }
 
     /// <summary>選択肢 1 件（ボタン 1 つ分）。Action はエンジンの合法手列挙（GetLegalActions）から取ったもの。</summary>
@@ -183,6 +184,7 @@ namespace MiraesChronicle.Core.Interaction
                     case UiState.Mulligan:
                     case UiState.PendingErase:
                     case UiState.Draft:
+                    case UiState.Contact:
                     case UiState.TriggerOrder:
                     case UiState.DiscardChoice:
                         return true;
@@ -234,6 +236,7 @@ namespace MiraesChronicle.Core.Interaction
                         return SelectedOption >= 0 && SelectedOption < Options.Count && Options[SelectedOption].Enabled;
                     case UiState.ChargeErase:
                     case UiState.Draft:
+                    case UiState.Contact:
                     case UiState.TriggerOrder:
                     case UiState.DiscardChoice:
                     case UiState.OwnDiscard:
@@ -329,6 +332,7 @@ namespace MiraesChronicle.Core.Interaction
             {
                 case PendingChoiceKind.ResonanceErase: target = UiState.PendingErase; break;
                 case PendingChoiceKind.Draft: target = UiState.Draft; break;
+                case PendingChoiceKind.Contact: target = UiState.Contact; break;
                 case PendingChoiceKind.TriggerOrder: target = UiState.TriggerOrder; break;
                 case PendingChoiceKind.DiscardChoice: target = UiState.DiscardChoice; break;
                 default: target = UiState.Busy; break;
@@ -352,6 +356,9 @@ namespace MiraesChronicle.Core.Interaction
                     case ActionType.ChooseDraft:
                         o.DefId = a.DraftDefId;
                         o.Label = CardDatabase.Exists(a.DraftDefId) ? CardDatabase.Get(a.DraftDefId).Name : a.DraftDefId;
+                        break;
+                    case ActionType.ChooseContact:
+                        o.Label = a.ContactFaction == Faction.None ? "使わない" : Rules.FactionName(a.ContactFaction) + "に代用";
                         break;
                     case ActionType.ChooseTrigger:
                         {
@@ -491,6 +498,7 @@ namespace MiraesChronicle.Core.Interaction
                     return "相手のカードの効果で手札を捨てます。捨てるカードを選んでください（残り" + p.DiscardCount + "枚）";
                 case UiState.Draft:
                     return "交錯：融合カードを1枚選んで手札に加えます（選ばなかったカードはプールに戻ります）";
+                case UiState.Contact: return "接触：代用する勢力を選択（各ターン1回）";
                 case UiState.TriggerOrder:
                     return "同時に誘発した効果があります。先に処理する効果を選んでください";
                 default:
@@ -523,6 +531,7 @@ namespace MiraesChronicle.Core.Interaction
                     return null;
                 case UiState.ChargeErase:
                 case UiState.Draft:
+                case UiState.Contact:
                 case UiState.TriggerOrder:
                 case UiState.DiscardChoice:
                 case UiState.OwnDiscard:
@@ -548,6 +557,7 @@ namespace MiraesChronicle.Core.Interaction
                     return Submit(Options[SelectedOption].Action);
                 case UiState.ChargeErase:
                 case UiState.Draft:
+                case UiState.Contact:
                 case UiState.TriggerOrder:
                 case UiState.DiscardChoice:
                     if (!CanConfirm) return null;
@@ -1192,6 +1202,7 @@ namespace MiraesChronicle.Core.Interaction
                 case UiState.ChargeErase: return "残響が上限" + Rules.ResonanceCap + "個です。消す残響を選んで「確定」";
                 case UiState.PendingErase:
                 case UiState.Draft:
+                case UiState.Contact:
                 case UiState.TriggerOrder:
                 case UiState.DiscardChoice:
                     return PendingInfo();

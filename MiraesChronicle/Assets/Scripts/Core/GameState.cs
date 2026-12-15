@@ -170,6 +170,10 @@ namespace MiraesChronicle.Core
         public bool FusionRoseThisTurn;
         /// <summary>このターン「接触」の軽減枠を使ったか。</summary>
         public bool ContactDiscountUsed;
+        public bool ContactSubstituteUsed;
+        public Dictionary<Faction, int> Plays = new Dictionary<Faction, int>();
+        public HashSet<Faction> Synergies = new HashSet<Faction>();
+        internal List<Faction> ResolvingFactions = new List<Faction>();
         /// <summary>マリガンを終えたか。</summary>
         public bool MulliganDone;
         /// <summary>山札切れで引けなかった（敗北判定待ち）。</summary>
@@ -200,6 +204,9 @@ namespace MiraesChronicle.Core
         public PlayerState Clone(Dictionary<int, CardInstance> map)
         {
             var p = (PlayerState)MemberwiseClone();
+            p.Plays = new Dictionary<Faction, int>(Plays);
+            p.Synergies = new HashSet<Faction>(Synergies);
+            p.ResolvingFactions = new List<Faction>(ResolvingFactions);
             p.Deck = CloneList(Deck, map);
             p.Hand = CloneList(Hand, map);
             p.Energy = CloneList(Energy, map);
@@ -438,6 +445,7 @@ namespace MiraesChronicle.Core
     public struct GameAction
     {
         public ActionType Type;
+        public Faction ContactFaction;
         public int Player;
         public int CardId;
         public Target Target;

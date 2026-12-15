@@ -40,6 +40,7 @@ namespace MiraesChronicle.View
         {
             if (current != null) UnityEngine.Object.Destroy(current);
             current = null;
+            SfxPlayer.Menu();
         }
 
         public static void ShowTitle()
@@ -233,12 +234,40 @@ namespace MiraesChronicle.View
             UIFactory.Place((RectTransform)how.transform, bx, by + 2 * (bh + gap), bw, bh);
             var credits = UIFactory.Button(root, "Credits", "クレジット", 30, Palette.PanelLight, () => CreditsPanel.Show(root));
             UIFactory.Place((RectTransform)credits.transform, bx, by + 3 * (bh + gap), bw, bh);
+            var audio = UIFactory.Button(root, "Audio", "音量設定", 30, Palette.PanelLight, () => AudioSettings(root));
+            UIFactory.Place((RectTransform)audio.transform, bx, by + 4 * (bh + gap), bw, bh);
             var quit = UIFactory.Button(root, "Quit", "終了", 24, Palette.Danger, () => Application.Quit());
             UIFactory.Place((RectTransform)quit.transform, 1660, 980, 200, 64);
 
             var ver = UIFactory.Text(root, "Ver", GameVersion.Label + "  ／  Unity 6.3", 18, Palette.TextDim, TextAnchor.LowerLeft);
             UIFactory.Place(ver.rectTransform, 24, 1020, 600, 40);
             return root;
+        }
+
+        static void AudioSettings(RectTransform root)
+        {
+            var panel = UIFactory.Panel(root, "AudioSettings", new Color(0.06f, 0.07f, 0.11f, 0.98f));
+            UIFactory.Stretch(panel.rectTransform);
+            panel.raycastTarget = true;
+            void Row(string key, string label, float y)
+            {
+                int Read() => key == SettingsCodec.KeyBgm ? SettingsStore.Bgm : SettingsStore.Se;
+                var text = UIFactory.Text(panel.transform, key, label + " " + Read() + "%", 30, Palette.Text);
+                UIFactory.Place(text.rectTransform, 790, y, 340, 76);
+                void Change(int delta)
+                {
+                    bool saved = SettingsStore.SaveVolume(key, Read() + delta);
+                    text.text = label + " " + Read() + (saved ? "%" : "%（保存不可）");
+                }
+                var minus = UIFactory.Button(panel.transform, "Minus", "−", 36, Palette.Button, () => Change(-10));
+                var plus = UIFactory.Button(panel.transform, "Plus", "＋", 36, Palette.Button, () => Change(10));
+                UIFactory.Place((RectTransform)minus.transform, 670, y, 100, 76);
+                UIFactory.Place((RectTransform)plus.transform, 1150, y, 100, 76);
+            }
+            Row(SettingsCodec.KeyBgm, "BGM", 380);
+            Row(SettingsCodec.KeySe, "効果音", 490);
+            var back = UIFactory.Button(panel.transform, "Back", "戻る", 28, Palette.Button, () => UnityEngine.Object.Destroy(panel.gameObject));
+            UIFactory.Place((RectTransform)back.transform, 810, 640, 300, 76);
         }
     }
 

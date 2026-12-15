@@ -19,6 +19,28 @@ namespace MiraesChronicle.View
         public const string FileName = "settings.txt";
         public const string TmpSuffix = ".tmp";
 
+        public static int Bgm => SettingsCodec.Volume(doc, SettingsCodec.KeyBgm);
+        public static int Se => SettingsCodec.Volume(doc, SettingsCodec.KeySe);
+
+        public static bool SaveVolume(string key, int value)
+        {
+            LoadSetupOnce();
+            if (doc != null && !doc.CanSave) return false;
+            try
+            {
+                var next = doc == null ? new SettingsDoc() : SettingsCodec.Parse(SettingsCodec.Encode(doc));
+                next.Set(key, Mathf.Clamp(value, 0, 100).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                DeckStore.WriteAtomic(FilePath, SettingsCodec.Encode(next), null, false);
+                doc = next;
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[EnergyCharge] 音量を保存できません " + OneLine(e));
+                return false;
+            }
+        }
+
         static bool loaded, warnedSave, warnedLoad;
         static SettingsDoc doc;
         static bool haveLast;

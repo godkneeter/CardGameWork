@@ -45,6 +45,19 @@ namespace MiraesChronicle.AI
                 if (s.Pending.Player != Me) return GameAction.EndTurn(Me);
                 var choices = engine.GetLegalActions(Me);
                 if (choices.Count == 0) return GameAction.EndTurn(Me);
+                if (s.Pending.Kind == PendingChoiceKind.Contact)
+                {
+                    var pick = choices[choices.Count - 1]; // 見送り
+                    double value = Simulate(engine, pick);
+                    foreach (var option in choices)
+                    {
+                        if (option.ContactFaction == Faction.None) continue;
+                        double score = Simulate(engine, option);
+                        if (score > value || (score == value && pick.ContactFaction == Faction.None))
+                        { pick = option; value = score; }
+                    }
+                    return pick;
+                }
                 if (s.Pending.Kind == PendingChoiceKind.DiscardChoice)
                 {
                     GameAction best = choices[0]; int bestCost = int.MaxValue;
@@ -64,6 +77,10 @@ namespace MiraesChronicle.AI
 
             var legal = Canonical(engine.GetLegalActions(Me));
 
+            int remaining = 128; // 盤面枚数に上限がないため、誘引の組合せ探索に上限を設ける
+            var lethal = Lethal(engine, ref remaining);
+            if (lethal.HasValue) return lethal.Value;
+
             // 1. チャージ
             var charge = DecideCharge(engine, legal);
             if (charge.HasValue) return charge.Value;
@@ -75,8 +92,11 @@ namespace MiraesChronicle.AI
             foreach (var a in legal)
             {
                 if (a.Type != ActionType.React) continue;
-                double gain = Simulate(engine, a) - baseline;
-                if (gain > bestReactGain) { bestReactGain = gain; bestReact = a; }
+                foreach (var candidate in ReactionTargets(engine, a))
+                {
+                    double gain = Simulate(engine, candidate) - baseline;
+                    if (gain > bestReactGain) { bestReactGain = gain; bestReact = candidate; }
+                }
             }
             if (bestReact.HasValue) return bestReact.Value;
 
@@ -102,7 +122,11 @@ namespace MiraesChronicle.AI
             foreach (var a in legal)
             {
                 if (a.Type != ActionType.Attack) continue;
-                double gain = Simulate(engine, a) - baseline;
+                var after = engine.CloneEngine();
+                if (!after.Apply(a).Ok) continue;
+                double gain = Evaluate(after.State, Me) - baseline;
+                if (engine.OpponentHasGuard(Me) && after.State.FindOnBattle(a.CardId) == null
+                    && after.State.FindOnBattle(a.Target.UnitId) == null) gain -= UnitValue(s.Find(a.CardId));
                 if (gain > bestAtkGain) { bestAtkGain = gain; bestAtk = a; }
             }
             if (bestAtk.HasValue) return bestAtk.Value;
@@ -119,6 +143,56 @@ namespace MiraesChronicle.AI
             var list = new List<GameAction>(legal.Count);
             foreach (var a in legal) if (!a.DiscardChosen) list.Add(a);
             return list;
+        }
+
+        // 直接攻撃が通るときは順序を固定。誘引中は突破できる攻撃順を複製で確認する。
+        GameAction? Lethal(GameEngine engine, ref int remaining)
+        {
+            var s = engine.State;
+            int potential = 0;
+            foreach (var u in s.Players[Me].Battle)
+                if (engine.CheckAttacker(Me, u.Id) == FailReason.None)
+                    potential += (u.Atk + u.AttackPlayerBonus) * ((u.ExtraActionUsed ? 2 : 1) - u.ActionsUsed);
+            if (potential < s.Opponent(Me).Life) return null;
+            bool guard = engine.OpponentHasGuard(Me);
+            if (guard)
+            {
+                int shields = 0, pierce = 0;
+                foreach (var d in s.Opponent(Me).Battle) if (d.IsAttackLure) shields += d.Health;
+                foreach (var u in s.Players[Me].Battle)
+                    if (u.Has(Keyword.Pierce) && engine.CheckAttacker(Me, u.Id) == FailReason.None)
+                        pierce += u.Atk * ((u.ExtraActionUsed ? 2 : 1) - u.ActionsUsed);
+                if (potential - shields < s.Opponent(Me).Life && pierce < s.Opponent(Me).Life) return null;
+            }
+            foreach (var u in s.Players[Me].Battle)
+            {
+                foreach (var target in engine.GetAttackTargets(Me, u.Id))
+                {
+                    if (!guard && target.Kind != TargetKind.Player) continue;
+                    if (--remaining < 0) return null;
+                    var attack = GameAction.Attack(Me, u.Id, target);
+                    var next = engine.CloneEngine();
+                    if (!next.Apply(attack).Ok) continue;
+                    if (next.State.Winner == Me || (!next.State.IsOver && Lethal(next, ref remaining).HasValue)) return attack;
+                    if (!guard) return null;
+                }
+            }
+            return null;
+        }
+
+        // 自動選択の先頭が無傷・軽減持ちでも、他の有効な対象を評価する。
+        IEnumerable<GameAction> ReactionTargets(GameEngine engine, GameAction action)
+        {
+            yield return action;
+            var r = Reactions.Get((CardColor)action.ReactionA, (CardColor)action.ReactionB);
+            if (r.Slots.Count != 1 || r.Slots[0].Max != 1) yield break;
+            foreach (var t in engine.GetValidReactionTargets(Me, r, 0, null))
+            {
+                if (action.Targets != null && action.Targets.Exists(x => x.SameAs(t))) continue;
+                var candidate = action;
+                candidate.Targets = new List<Target> { t };
+                yield return candidate;
+            }
         }
 
         static bool HasKind(CardDefinition d, EffectKind k)
