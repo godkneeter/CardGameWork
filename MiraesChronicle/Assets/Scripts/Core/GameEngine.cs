@@ -1458,6 +1458,7 @@ namespace MiraesChronicle.Core
                     if (targetUnit != null) GrantExtraAction(targetUnit, EffectOrigin.Card);
                     break;
                 case EffectKind.GrantKeyword:
+                    if (e.Target == TargetRule.None) targetUnit = State.FindOnBattle(w.SourceId);
                     if (targetUnit != null) GrantKeyword(targetUnit, e.GrantedKeyword);
                     break;
                 case EffectKind.DelayUnit:

@@ -262,6 +262,39 @@ namespace MiraesChronicle.Tests
                     }
                 }
             });
+            T("MC08 巡り風の精の回避は自身のみ、次の自ターンまでに1回", () =>
+            {
+                foreach (bool use in new[] { false, true })
+                {
+                    var b = new B();
+                    b.Energies(0, "breeze_spirit", 4);
+                    b.Energies(1, "fire_imp", 4);
+                    var spirit = b.Hand(0, "breeze_spirit");
+                    var ally = b.Unit(0, "squirrel");
+                    var first = b.Hand(1, "flame_bolt");
+                    var second = b.Hand(1, "flame_bolt");
+                    var g = b.E();
+                    Check(g.Apply(GameAction.Play(0, spirit.Id, Target.None)).Ok, "登場");
+                    var u = g.State.FindOnBattle(spirit.Id);
+                    Eq(1, u.EvasionCharges, "自身に付与");
+                    Eq(0, g.State.FindOnBattle(ally.Id).EvasionCharges, "味方には付かない");
+                    Check(g.Apply(GameAction.EndTurn(0)).Ok, "相手ターンへ");
+                    Eq(1, u.EvasionCharges, "相手ターンにも残る");
+                    if (use)
+                    {
+                        var target = Target.ToUnit(u.Id, 0);
+                        int hp = u.Health;
+                        Check(g.Apply(GameAction.Play(1, first.Id, target)).Ok, "1発目");
+                        Eq(hp, u.Health, "無効化");
+                        Eq(0, u.EvasionCharges, "消費");
+                        Check(g.Apply(GameAction.Play(1, second.Id, target)).Ok, "2発目");
+                        Eq(hp - 3, u.Health, "再度は防げない");
+                    }
+                    Check(g.Apply(GameAction.EndTurn(1)).Ok, "自ターンへ");
+                    Eq(0, g.State.FindOnBattle(spirit.Id).EvasionCharges, "未使用でも失効");
+                }
+            });
+
             T("TX-03 masked colossus: the +2/+2 really applies to itself, permanently, only when resonance is consumed", () =>
             {
                 // 消費する：自身が 9/10 になり、ターンをまたいでも残る（永続）
