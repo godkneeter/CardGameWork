@@ -222,7 +222,7 @@ namespace MiraesChronicle.View
                 foreach (var u in DeckStore.Decks) { BuildUserTile(u, i, w); i++; }
             }
             int rows = (i + 1) / 2;
-            listContent.sizeDelta = new Vector2(0, PTileGap + rows * PTilePitch);
+            listContent.sizeDelta = new Vector2(0, ListContentHeight(rows));
             emptyText.gameObject.SetActive(tab == TabMyDeck && i == 0);
             SetTabLook(tabPreset, tab == TabPreset);
             SetTabLook(tabMyDeck, tab == TabMyDeck);
@@ -451,12 +451,35 @@ namespace MiraesChronicle.View
             for (int i = 0; i < playerTiles.Count; i++) if (playerTiles[i].Key == playerKey) { idx = i; break; }
             if (idx < 0) return;
             float contentH = listContent.sizeDelta.y;
-            float viewH = ListH;
-            if (contentH <= viewH) return;
-            float y = PTileGap + (idx / 2) * PTilePitch;
-            float target = Mathf.Clamp(y - PTilePitch, 0, contentH - viewH);
-            listContent.anchoredPosition = new Vector2(listContent.anchoredPosition.x, target);
+            if (contentH <= ListH) return;
+            listContent.anchoredPosition = new Vector2(listContent.anchoredPosition.x, ListScrollFor(idx / 2, contentH));
         }
+
+        /// <summary>
+        /// 左の一覧の高さ（MC-20261216-07：一番下までスクロールしたときも行の途中で止まらないよう、
+        /// スクロール量が行の間隔の倍数になるまで下に余白を足す）。
+        /// </summary>
+        public static float ListContentHeight(int rows)
+        {
+            float h = PTileGap + rows * PTilePitch;
+            if (h <= ListH) return h;
+            float over = Mathf.Ceil((h - ListH) / PTilePitch) * PTilePitch;
+            return ListH + over;
+        }
+
+        /// <summary>
+        /// 選んでいる行を見せるスクロール位置（MC-20261216-07：選んだ行の 1 行上を先頭にし、行の区切りに揃える。
+        /// 以前は下端で切り詰めた位置が行の途中になり、先頭の行が半分隠れていた）。
+        /// </summary>
+        public static float ListScrollFor(int row, float contentH)
+        {
+            float max = Mathf.Max(0, contentH - ListH);
+            float target = Mathf.Clamp((row - 1) * PTilePitch, 0, max);
+            return Mathf.Floor(target / PTilePitch) * PTilePitch;
+        }
+
+        /// <summary>左の一覧の今のスクロール位置（AutoTest 用。0 = 先頭）。</summary>
+        public float PlayerListOffset { get { return listContent != null ? listContent.anchoredPosition.y : 0f; } }
 
         /// <summary>左の一覧をスクロールする（0 = 下端、1 = 上端。AutoTest 用）。</summary>
         public void ScrollPlayerList(float normalized) { listScroll.verticalNormalizedPosition = Mathf.Clamp01(normalized); }

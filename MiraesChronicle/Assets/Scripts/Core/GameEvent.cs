@@ -68,6 +68,11 @@ namespace MiraesChronicle.Core
         /// <summary>最大体力など補助値。手札に入るイベント（CardDrawn・CardReturnedToHand・UnitBounced（手札へ）・DraftChosen）では、
         /// そのカードのこのターンのコスト軽減（MC-20261215-05。BoardMirror の実効コスト表示用）。</summary>
         public int Extra;
+        /// <summary>
+        /// UnitBuffed のみ（MC-20261216-07：修正の持続表示用。状態は変えない）：発行時点の一時修正の内訳。
+        /// TurnEnd* は「ターン終了まで」、NextTurn* は「次の自ターン開始まで」の修正の合計（段階効果の修正は含めない）。
+        /// </summary>
+        public int TurnEndAtk, TurnEndHp, NextTurnAtk, NextTurnHp;
         public string Message;
 
         public override string ToString()

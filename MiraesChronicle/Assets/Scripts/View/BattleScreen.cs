@@ -1776,8 +1776,14 @@ namespace MiraesChronicle.View
             bool mull = st == UiState.Mulligan;
             int rows = mull ? 0 : (draft ? 0 : ism.Options.Count);
             float rowH = rows > 5 ? 36 : 46, w = 760;
+            // MC-20261216-07: 反応の候補一覧は各行に効果文を 2 行目として出す（行を高くし、多いときは画面に収まるよう詰める）
+            bool reactRows = st == UiState.ReactMenu || st == UiState.LinkMenu;
+            if (reactRows && rows > 0) rowH = Mathf.Clamp(820f / rows - 6f, 40f, 60f);
+            // 反応の対象選択中は、選んでいる反応の効果文をタイトルの下に出す
+            string reactText = st == UiState.ReactTarget && ism.ActiveReaction != null ? Rules.ReactionEffectText(ism.ActiveReaction) : "";
+            float effectH = reactText.Length > 0 ? 44 : 0;
             float listH = draft ? 280 : rows * (rowH + 6);
-            float h = 70 + listH + 70 + (mull ? 40 : 0);
+            float h = 70 + effectH + listH + 70 + (mull ? 40 : 0);
             choicePanel.anchorMin = choicePanel.anchorMax = choicePanel.pivot = new Vector2(0.5f, 0.5f);
             choicePanel.sizeDelta = new Vector2(w, h);
             // 盤面の中央（手札にかからない高さ）。マリガン・手札選択は手札を見せるため上寄せ
@@ -1793,6 +1799,13 @@ namespace MiraesChronicle.View
             title.resizeTextForBestFit = true; title.resizeTextMinSize = 14; title.resizeTextMaxSize = 22;
 
             float y = 70;
+            if (effectH > 0)
+            {
+                var eff = UIFactory.Text(choicePanel, "ReactionEffect", "効果：" + UIFactory.SafeText(reactText) + "（特に記載がなければそのターン中）", 17, Palette.Text, TextAnchor.UpperLeft);
+                UIFactory.Place(eff.rectTransform, 18, y - 6, w - 36, effectH);
+                eff.resizeTextForBestFit = true; eff.resizeTextMinSize = 11; eff.resizeTextMaxSize = 17;
+                y += effectH;
+            }
             if (mull)
             {
                 var info = UIFactory.Text(choicePanel, "Info", "手札をクリックして引き直すカードを選びます（" + ism.MulliganPicks.Count + "枚選択中）", 20, Palette.Text, TextAnchor.MiddleLeft);
@@ -1888,10 +1901,20 @@ namespace MiraesChronicle.View
                 lx += 36;
             }
             var label = UIFactory.Text(rt, "Label", UIFactory.SafeText(o.Label), 19, o.Enabled ? Color.white : Palette.TextDim, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UIFactory.Stretch(label.rectTransform, lx + 6, 0, 260, 0);
+            // MC-20261216-07: 反応の候補は効果文を 2 行目に出す（名前・属性は 1 行目）
+            string effect = o.Reaction != null && (ism.State == UiState.ReactMenu || ism.State == UiState.LinkMenu) ? Rules.ReactionEffectText(o.Reaction) : "";
+            if (effect.Length > 0)
+            {
+                UIFactory.Stretch(label.rectTransform, lx + 6, 0, 260, h * 0.48f);
+                var eff = UIFactory.Text(rt, "Effect", UIFactory.SafeText(effect), 14, o.Enabled ? new Color(0.82f, 0.86f, 0.95f) : Palette.TextDim, TextAnchor.UpperLeft);
+                UIFactory.Stretch(eff.rectTransform, lx + 6, h * 0.50f, 10, 2);
+                eff.resizeTextForBestFit = true; eff.resizeTextMinSize = 9; eff.resizeTextMaxSize = 14;
+                eff.raycastTarget = false;
+            }
+            else UIFactory.Stretch(label.rectTransform, lx + 6, 0, 260, 0);
             label.resizeTextForBestFit = true; label.resizeTextMinSize = 12; label.resizeTextMaxSize = 19;
             var detail = UIFactory.Text(rt, "Detail", UIFactory.SafeText(o.Detail), 15, o.Enabled ? new Color(0.85f, 0.88f, 0.95f) : new Color(1f, 0.65f, 0.55f), TextAnchor.MiddleRight);
-            UIFactory.Stretch(detail.rectTransform, w - 260, 0, 10, 0);
+            UIFactory.Stretch(detail.rectTransform, w - 260, 0, 10, effect.Length > 0 ? h * 0.48f : 0);
             detail.resizeTextForBestFit = true; detail.resizeTextMinSize = 10; detail.resizeTextMaxSize = 15;
             b.interactable = !playing;
         }

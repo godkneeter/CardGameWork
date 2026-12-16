@@ -1004,6 +1004,10 @@ namespace MiraesChronicle.View
             setup = ScreenRouter.ShowBattleSetup();
             yield return new WaitForSecondsRealtime(0.3f);
             Expect(setup.PlayerKey == pk && setup.CpuKey == ck, "previous selection restored (" + pk + " / " + (ck ?? "random") + ")");
+            // MC-20261216-07: 前回の選択へ自動スクロールしても、先頭の行が途中で切れない（スクロール位置が行の間隔の倍数）
+            float listOff = setup.PlayerListOffset;
+            Expect(Mathf.Abs(listOff - Mathf.Round(listOff / BattleSetupScreen.PTilePitch) * BattleSetupScreen.PTilePitch) < 0.5f,
+                "player list scroll is aligned to a row (offset " + listOff.ToString("0") + ")");
             string dirAfter = DirSnapshot();
             Expect(dirAfter == dirBefore, "selecting alone does not write a file (DeckStore.Dir listing unchanged before/after the setup screen)");
             if (dirAfter != dirBefore) { report.WriteLine("    before " + dirBefore); report.WriteLine("    after  " + dirAfter); }

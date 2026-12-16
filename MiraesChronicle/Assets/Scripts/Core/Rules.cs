@@ -300,6 +300,68 @@ namespace MiraesChronicle.Core
             return ReactionCategoryIcon(r.Category);
         }
 
+        /// <summary>
+        /// 反応 21 種の効果文（MC-20261216-07：反応の宣言・対象選択の画面に表示する。表示専用で、判定には使わない）。
+        /// 文は確定仕様一覧 6.2 の表（ゲーム仕様書 4.3 と同じ）による。キーは反応 ID。
+        /// </summary>
+        static readonly Dictionary<string, string> reactionTexts = new Dictionary<string, string>
+        {
+            { "fire_fire", "味方1体に+4/+0。そのターン中、そのユニットの攻撃は相手本体にも1ダメージ" },
+            { "water_water", "手札1枚を捨て、2枚引く" },
+            { "wind_wind", "味方1体に+2/+0。そのユニットを追加行動させる" },
+            { "earth_earth", "味方1体に+1/+3とダメージ軽減1" },
+            { "light_light", "味方最大2体に+1/+1、味方1体に+0/+1（対象は重複してよい）" },
+            { "dark_dark", "相手1体に-2/-2。自分は1ダメージ。そのユニットがこのターン中に死亡したら1枚引く" },
+            { "fire_water", "相手全体に1ダメージ。その後、味方1体をこの効果で与えたダメージの合計まで回復（最大2）" },
+            { "fire_wind", "味方1体に+1/+0。そのユニットがこのターン追加行動していない場合、追加行動させる" },
+            { "fire_earth", "味方1体に+2/+1とダメージ軽減1" },
+            { "fire_light", "相手1体に2ダメージ。味方1体に+1/+1" },
+            { "fire_dark", "相手1体に3ダメージ。自分は2ダメージ。そのユニットがこのターン中に死亡したら1枚引く" },
+            { "water_wind", "味方1体を追加行動させる。手札1枚を山札の下に置き、1枚引く" },
+            { "water_earth", "味方1体に+0/+3。手札1枚を捨て、1枚引く" },
+            { "water_light", "味方最大2体を2回復。対象にした味方のうち1体に保護" },
+            { "water_dark", "相手1体に遅延。相手の手札1枚を公開。味方1体に+0/+1" },
+            { "wind_earth", "味方1体に回避と+0/+2。味方最大2体に+0/+1" },
+            { "wind_light", "味方最大2体に+1/+0。対象にした味方のうち1体を追加行動させる" },
+            { "wind_dark", "味方1体に隠匿。相手1体に-1/-1" },
+            { "earth_light", "味方最大4体に+0/+1。対象にした味方のうち1体に保護" },
+            { "earth_dark", "墓地のユニット1体を手札に戻す。自分は1ダメージ。そのユニットはこのターンコストが1少なくなる" },
+            { "light_dark", "相手の手札1枚を公開。相手1体に-1/-1、味方1体に+1/+1" },
+        };
+
+        /// <summary>反応の効果文（強化・弱体化は特に記載がなければそのターン中）。未登録の反応は空文字。</summary>
+        public static string ReactionEffectText(ReactionDefinition r)
+        {
+            string t;
+            if (r == null || r.Id == null || !reactionTexts.TryGetValue(r.Id, out t)) return "";
+            return t;
+        }
+
+        /// <summary>修正量の表記（+2/+0、-1/-1 など）。</summary>
+        public static string StatDelta(int atk, int hp)
+        {
+            return (atk >= 0 ? "+" : "") + atk + "/" + (hp >= 0 ? "+" : "") + hp;
+        }
+
+        /// <summary>
+        /// ユニットの一時修正・付与の持続区分の説明（MC-20261216-07。詳細表示用。持続時間モデルは仕様書どおり：
+        /// 「ターン終了まで」は終了フェーズで、「次の自ターン開始まで」は持ち主の次のターンの開始フェーズで消える）。
+        /// 何もなければ空文字。
+        /// </summary>
+        public static string DurationBreakdown(int turnEndAtk, int turnEndHp, int nextAtk, int nextHp, bool protection, bool stealth, int evasion, int grantedReduction)
+        {
+            var parts = new List<string>();
+            if (turnEndAtk != 0 || turnEndHp != 0) parts.Add(StatDelta(turnEndAtk, turnEndHp) + "はターン終了まで");
+            var next = new List<string>();
+            if (nextAtk != 0 || nextHp != 0) next.Add(StatDelta(nextAtk, nextHp));
+            if (protection) next.Add("保護");
+            if (stealth) next.Add("隠匿");
+            if (evasion > 0) next.Add("回避");
+            if (grantedReduction > 0) next.Add("軽減" + grantedReduction);
+            if (next.Count > 0) parts.Add(string.Join("・", next.ToArray()) + "は次の自ターン開始まで");
+            return string.Join("／", parts.ToArray());
+        }
+
         /// <summary>分類の表示文字（攻・守・強・妨・補）。</summary>
         public static string ReactionCategoryIcon(ReactionCategoryKind k)
         {
@@ -395,7 +457,7 @@ namespace MiraesChronicle.Core
                 if (e.IsTargeted2) sb.Append("。" + Effect2(e));
                 last = e.Trigger;
             }
-            if (d.IsFusionCard) sb.Append("（交錯専用）");
+            if (d.IsFusionCard) sb.Append("（交錯専用・属性を問わず使用できる）");
             if (d.IsToken) { if (sb.Length > 0) sb.Append("\n"); sb.Append("（トークン）"); }
             return sb.ToString();
         }
