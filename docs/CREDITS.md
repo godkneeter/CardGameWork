@@ -137,7 +137,7 @@
    - Lorc / evil-moon  https://game-icons.net/1x1/lorc/evil-moon.html
 
 ■ その他の素材
-  AI生成の仮絵（作者 / 素材名 / 出典）
+  画像・音源（作者 / 素材名 / 出典）
    - Muse / blood_contractor  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
    - Muse / breeze_spirit  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
    - Muse / dawn_priestess  仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
@@ -209,9 +209,38 @@
    - Vacuous BGM / bgm_dark_trump  Throne of Eternal Night（https://vacuous2409.itch.io/gothic-boss-prelude-bgm-collection-vol03）・BGM: "Gothic Boss Prelude BGM Collection Vol.03" — Vacuous BGM・個人インディー商用可・表記必須・ループ編集・音量統一
    - QuantenBeatz / bgm_none_normal  Modularer Filterzug（https://github.com/MacStenk/quantenbeatz/releases/tag/track-modularer-filterzug）・Steven／QuantenBeatz CC BY 4.0 https://creativecommons.org/licenses/by/4.0/・ループ編集・音量統一
    - MFP / bgm_none_trump  Binary Drift（https://opentracks.com/bgm/detail/24027）・商用・加工可、容易な抽出の防止はUnityビルド同梱で対応・ループ編集・音量統一
+   - Wildfire Games / SE/se_draw.wav  ドロー・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/select/building/sel_library.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
+   - Wildfire Games / SE/se_play.wav  カード使用・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/attack/impact/shield_wood_01.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
+   - Wildfire Games / SE/se_charge.wav  チャージ・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/select/resource/sel_metal_01.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
+   - Wildfire Games / SE/se_resonance.wav  残響生成・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/select/building/sel_temple.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
+   - Wildfire Games / SE/se_reaction.wav  反応共通・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmresearchtech_1.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
+   - Wildfire Games / SE/se_attack.wav  攻撃・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/attack/weapon/arrowfly_01.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
+   - Wildfire Games / SE/se_damage.wav  ダメージ・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/attack/impact/arrow_wood_01.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
+   - Wildfire Games / SE/se_destroy.wav  破壊・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/attack/destruction/building_collapse_large_01.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
+   - Wildfire Games / SE/se_heal.wav  回復・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmcreatepriest_1.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
+   - Wildfire Games / SE/se_button.wav  ボタン・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/select/resource/sel_tree_01.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
+   - Wildfire Games / SE/se_win.wav  勝利・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/complete/building/complete_wonder.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
+   - Wildfire Games / SE/se_lose.wav  敗北・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmherodead_1.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
+   - Wildfire Games / jingle_win.wav  勝利ジングル（尺調整あり）・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmvictory_1.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
+   - Wildfire Games / jingle_lose.wav  敗北ジングル（尺調整あり）・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmdefeat_1.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
+   - Wildfire Games / SE/se_turn.wav  自ターン・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/ui/chat_alert.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
+   - Wildfire Games / SE/se_error.wav  操作不可・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarm_invalid_building_placement_01.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
+   - Wildfire Games / SE/se_buff.wav  強化・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmobjectives_1.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
+   - Wildfire Games / SE/se_fusion.wav  境界融合・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmresearchphase_1.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
+   - Wildfire Games / SE/se_trump.wav  切札・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmherojoin_1.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
+   - Wildfire Games / SE/se_reaction_fire.wav  火反応・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/attack/fire/sp_11.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
+   - Wildfire Games / SE/se_reaction_water.wav  水反応・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/ambient/water/wavecrash_21.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
+   - Wildfire Games / SE/se_reaction_wind.wav  風反応・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/ambient/weather/windgust_11.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
+   - Wildfire Games / SE/se_reaction_earth.wav  土反応・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/select/resource/sel_stone_02.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
+   - Wildfire Games / SE/se_reaction_light.wav  光反応・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/complete/building/complete_temple.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
+   - Wildfire Games / SE/se_reaction_dark.wav  闇反応・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/attack/destruction/explode_debris_20.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
+   - Wildfire Games / SE/se_reaction_none.wav  無反応・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/select/building/sel_temple_10.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
 
 ■ 効果音
-  すべてプログラムで生成（外部素材なし）。
+  効果音・ジングル原作 © 2009 Wildfire Games http://www.wildfiregames.com/
+  0 A.D. の音源を編集。変更後の各音源も CC BY-SA 3.0 で提供します。
+  http://creativecommons.org/licenses/by-sa/3.0/
+  https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/LICENSE.txt
 
 ■ ルールの参考
   デュエル・マスターズ（マナチャージ）、Magic: The Gathering（土地）、Hearthstone（盤面戦闘）を参考にしたオリジナルルールです。

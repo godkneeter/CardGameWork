@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace MiraesChronicle.View
 {
-    public enum Sfx { Click, Draw, Charge, Play, Attack, Damage, Destroy, Heal, Turn, Win, Lose, Error, Buff, Resonance, Reaction }
+    public enum Sfx { Click, Draw, Charge, Play, Attack, Damage, Destroy, Heal, Win, Lose, Error, Resonance }
 
     public sealed class SfxPlayer : MonoBehaviour
     {
@@ -38,11 +38,13 @@ namespace MiraesChronicle.View
 
         public static void Play(Sfx sound)
         {
+            PlayEffect(sound == Sfx.Click ? "button" : sound.ToString().ToLowerInvariant());
+        }
+
+        internal static void PlayEffect(string key)
+        {
             if (instance == null || SettingsStore.Se == 0) return;
-            // 納品対象外の旧通知音は鳴らさない。
-            if (sound == Sfx.Turn || sound == Sfx.Error || sound == Sfx.Buff) return;
-            string key = sound == Sfx.Click ? "button" : sound.ToString().ToLowerInvariant();
-            var clip = instance.Clip("se_" + key);
+            var clip = instance.Clip("SE/se_" + key);
             instance.effects.volume = SettingsStore.Se / 100f;
             if (clip != null) instance.effects.PlayOneShot(clip);
         }

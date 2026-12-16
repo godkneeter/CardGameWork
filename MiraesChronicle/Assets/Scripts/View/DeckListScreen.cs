@@ -427,7 +427,7 @@ namespace MiraesChronicle.View
             var c = d.Clone();
             c.Id = DeckStore.NewId();
             c.Name = UserDeckCodec.CopyName(d.Name, DeckStore.Names());
-            try { DeckStore.Upsert(c); selectedId = c.Id; Rebuild(); SfxPlayer.Play(Sfx.Buff); }
+            try { DeckStore.Upsert(c); selectedId = c.Id; Rebuild(); }
             catch (Exception e) { ShowNotice("複製できませんでした", DeckStore.Describe(e) + "\n保存先：" + DeckStore.FilePath); }
         }
 

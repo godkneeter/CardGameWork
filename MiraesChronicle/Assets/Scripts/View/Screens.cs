@@ -370,7 +370,8 @@ namespace MiraesChronicle.View
         {
             /// <summary>モーダル全体（影。Destroy すると閉じる）。</summary>
             public GameObject Root;
-            public Text Body;
+            public List<Text> Parts;
+            public Text Body => Parts[0];
             public ScrollRect Scroll;
             public RectTransform Viewport;
             public RectTransform Content;
@@ -389,7 +390,7 @@ namespace MiraesChronicle.View
             var title = UIFactory.Text(root, "Title", "クレジット", 40, Palette.Accent, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIFactory.Place(title.rectTransform, 0, 20, 1300, 60);
             var asset = Resources.Load<TextAsset>("Credits");
-            string text = asset != null ? asset.text : "Credits.txt が見つかりません";
+            string text = asset != null && !string.IsNullOrEmpty(asset.text) ? asset.text : "Credits.txt が見つかりません";
 
             var viewport = UIFactory.Rect(root, "Viewport");
             UIFactory.Place(viewport, 40, 90, 1220, 660);
@@ -398,9 +399,22 @@ namespace MiraesChronicle.View
             var content = UIFactory.Rect(viewport, "Content");
             content.anchorMin = new Vector2(0, 1); content.anchorMax = new Vector2(1, 1); content.pivot = new Vector2(0.5f, 1);
             content.offsetMin = new Vector2(16, 0); content.offsetMax = new Vector2(-16, 0);
-            var t = UIFactory.Text(content, "Text", text, 22, Palette.Text, TextAnchor.UpperLeft);
-            t.supportRichText = false;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
+            // uGUI の 1 メッシュあたりの頂点数制限を超えないよう、行の境目で分ける。
+            const int maxChars = 8000;
+            var parts = new List<Text>();
+            for (int start = 0; start < text.Length;)
+            {
+                int end = Math.Min(start + maxChars, text.Length);
+                if (end < text.Length)
+                {
+                    int newline = text.LastIndexOf('\n', end - 1, end - start);
+                    if (newline >= start) end = newline + 1;
+                }
+                var part = UIFactory.Text(content, "Text", text.Substring(start, end - start), 22, Palette.Text, TextAnchor.UpperLeft);
+                part.supportRichText = false;
+                parts.Add(part);
+                start = end;
+            }
             var vl = content.gameObject.AddComponent<VerticalLayoutGroup>();
             vl.childControlHeight = true; vl.childControlWidth = true; vl.childForceExpandHeight = false;
             vl.padding = new RectOffset(0, 0, 12, 12);
@@ -411,7 +425,7 @@ namespace MiraesChronicle.View
             var close = UIFactory.Button(root, "Close", "閉じる", 26, Palette.Danger, () => UnityEngine.Object.Destroy(root.parent.gameObject));
             UIFactory.Place((RectTransform)close.transform, 550, 770, 200, 64);
 
-            var h = new Handle { Root = root.parent.gameObject, Body = t, Scroll = sr, Viewport = viewport, Content = content, Close = close, Source = text };
+            var h = new Handle { Root = root.parent.gameObject, Parts = parts, Scroll = sr, Viewport = viewport, Content = content, Close = close, Source = text };
             Last = h;
             return h;
         }

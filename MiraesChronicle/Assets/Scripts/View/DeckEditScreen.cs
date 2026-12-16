@@ -155,7 +155,7 @@ namespace MiraesChronicle.View
             nameBox.onEndEdit.AddListener(_ => { nameBox.text = UserDeckCodec.SanitizeName(nameBox.text); RefreshDirty(); });
             dirtyText = UIFactory.Text(root, "Dirty", "", 22, new Color(1f, 0.75f, 0.35f), TextAnchor.MiddleLeft, FontStyle.Bold);
             UIFactory.Place(dirtyText.rectTransform, 876, 22, 300, 56);
-            saveBtn = UIFactory.Button(root, "Save", "保存", 28, new Color(0.20f, 0.55f, 0.32f), () => { if (TrySave()) { toast.Show("保存しました"); SfxPlayer.Play(Sfx.Buff); } });
+            saveBtn = UIFactory.Button(root, "Save", "保存", 28, new Color(0.20f, 0.55f, 0.32f), () => { if (TrySave()) { toast.Show("保存しました"); } });
             UIFactory.Place((RectTransform)saveBtn.transform, 1440, 18, 210, 68);
             UIFactory.ApplyButtonArt(saveBtn); // MC-20261215-10: ボタン素材（無ければ現行の色）
             var back = UIFactory.Button(root, "Back", "一覧へ戻る", 26, Palette.PanelLight, () => RequestLeave(GoList));
