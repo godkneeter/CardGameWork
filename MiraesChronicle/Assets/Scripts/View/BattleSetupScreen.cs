@@ -324,14 +324,14 @@ namespace MiraesChronicle.View
             tile.Name.supportRichText = false;
             UIFactory.Place(tile.Name.rectTransform, 28, 6, w - 40, 40);
             tile.ColorText = BuildColorRow(tile.Bg.transform, shown, Mathf.Max(0, top.Count - 2), 28, 48, 30, 18, !chk.IsValid);
-            var info = UIFactory.Text(tile.Bg.transform, "Info", chk.IsValid ? chk.Count + " / " + Rules.DeckSize + " 枚　対戦可" : "対戦できません：" + reason, 18,
+            var info = UIFactory.Text(tile.Bg.transform, "Info", chk.IsValid ? DeckStatsPanel.CountLabel(chk.Count) + "　対戦可" : "対戦できません：" + reason, 18,
                 chk.IsValid ? Palette.TextDim : new Color(1f, 0.6f, 0.45f), TextAnchor.MiddleLeft);
             info.verticalOverflow = VerticalWrapMode.Truncate; // 長い文は隣に重ねず切る
             UIFactory.Place(info.rectTransform, 28, 82, w - 40, 30);
             playerTiles.Add(tile);
         }
 
-        /// <summary>無効なデッキの理由を 1 行で（例「38 / 40 枚」）。全文は ScreenRouter.BattleBlockReason。</summary>
+        /// <summary>無効なデッキの理由を 1 行で（例「38 / 40〜60 枚」）。全文は ScreenRouter.BattleBlockReason。</summary>
         public static string ShortReason(DeckCheck chk)
         {
             if (chk.IsValid) return "";
@@ -340,7 +340,7 @@ namespace MiraesChronicle.View
                 if (!i.IsError) continue;
                 switch (i.Code)
                 {
-                    case DeckIssueCode.WrongSize: return chk.Count + " / " + Rules.DeckSize + " 枚";
+                    case DeckIssueCode.WrongSize: return DeckStatsPanel.CountLabel(chk.Count);
                     case DeckIssueCode.TooManyCopies: return "同じカードが" + (Rules.MaxCopies + 1) + "枚以上";
                     case DeckIssueCode.Token: return "トークンが入っている";
                     case DeckIssueCode.UnknownCard: return "存在しないカード";

@@ -234,7 +234,7 @@ namespace MiraesChronicle.View
             if (r.NeedsBackup)
             {
                 backupBeforeSave = isPrimary;
-                if (r.ClampedCounts > 0) Notices.Add("枚数の多すぎる行を " + Rules.DeckSize + " 枚に切り詰めました。");
+                if (r.ClampedCounts > 0) Notices.Add("枚数の多すぎる行を " + Rules.DeckSizeMax + " 枚に切り詰めました。");
                 if (r.DroppedDecks > 0) Notices.Add("マイデッキの上限（" + Rules.MaxUserDecks + " 個）を超えた " + r.DroppedDecks + " 個は読み込みませんでした（元のファイルは保存前に退避します）。");
                 if (r.DroppedUnknown > 0) Notices.Add("カードの更新により " + r.DroppedUnknown + " 枚を除外しました。保存するとこのお知らせは消えます。");
                 if (r.SkippedLines > 0) Notices.Add("読めない行が " + r.SkippedLines + " 行あったため読み飛ばしました。");
