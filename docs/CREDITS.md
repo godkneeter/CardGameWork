@@ -158,43 +158,43 @@
    - Muse / fusion_ember_shadow_beast  仮絵（AI生成）
    - Muse / fusion_tide_rock_giant  仮絵（AI生成）
    - Muse / fusion_sun_wing  仮絵（AI生成）
-   - GPT / bg_battle_dark  全属性グラフィック（MC-20261215-18）
-   - GPT / bg_battle_earth  全属性グラフィック（MC-20261215-18）
-   - GPT / bg_battle_fire  全属性グラフィック（MC-20261215-18）
-   - GPT / bg_battle_light  全属性グラフィック（MC-20261215-18）
-   - GPT / bg_battle_none  全属性グラフィック（MC-20261215-18）
-   - GPT / bg_battle_water  全属性グラフィック（MC-20261215-18）
-   - GPT / bg_battle_wind  全属性グラフィック（MC-20261215-18）
-   - GPT / button_hover  全属性グラフィック（MC-20261215-18）
-   - GPT / button_normal  全属性グラフィック（MC-20261215-18）
-   - GPT / button_pressed  全属性グラフィック（MC-20261215-18）
-   - GPT / frame_dark  全属性グラフィック（MC-20261215-18）
-   - GPT / frame_earth  全属性グラフィック（MC-20261215-18）
-   - GPT / frame_fire  全属性グラフィック（MC-20261215-18）
-   - GPT / frame_light  全属性グラフィック（MC-20261215-18）
-   - GPT / frame_none  全属性グラフィック（MC-20261215-18）
-   - GPT / frame_water  全属性グラフィック（MC-20261215-18）
-   - GPT / frame_wind  全属性グラフィック（MC-20261215-18）
-   - GPT / heart  全属性グラフィック（MC-20261215-18）
-   - GPT / icon_dark  全属性グラフィック（MC-20261215-18）
-   - GPT / icon_earth  全属性グラフィック（MC-20261215-18）
-   - GPT / icon_echo_dark  全属性グラフィック（MC-20261215-18）
-   - GPT / icon_echo_earth  全属性グラフィック（MC-20261215-18）
-   - GPT / icon_echo_fire  全属性グラフィック（MC-20261215-18）
-   - GPT / icon_echo_light  全属性グラフィック（MC-20261215-18）
-   - GPT / icon_echo_none  全属性グラフィック（MC-20261215-18）
-   - GPT / icon_echo_water  全属性グラフィック（MC-20261215-18）
-   - GPT / icon_echo_wind  全属性グラフィック（MC-20261215-18）
-   - GPT / icon_fire  全属性グラフィック（MC-20261215-18）
-   - GPT / icon_light  全属性グラフィック（MC-20261215-18）
-   - GPT / icon_none  全属性グラフィック（MC-20261215-18）
-   - GPT / icon_water  全属性グラフィック（MC-20261215-18）
-   - GPT / icon_wind  全属性グラフィック（MC-20261215-18）
-   - GPT / rarity_N  全属性グラフィック（MC-20261215-18）
-   - GPT / rarity_R  全属性グラフィック（MC-20261215-18）
-   - GPT / rarity_SR  全属性グラフィック（MC-20261215-18）
-   - GPT / rarity_SSR  全属性グラフィック（MC-20261215-18）
-   - GPT / rarity_UR  全属性グラフィック（MC-20261215-18）
+   - GPT / bg_battle_dark  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / bg_battle_earth  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / bg_battle_fire  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / bg_battle_light  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / bg_battle_none  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / bg_battle_water  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / bg_battle_wind  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / button_hover  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / button_normal  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / button_pressed  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / frame_dark  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / frame_earth  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / frame_fire  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / frame_light  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / frame_none  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / frame_water  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / frame_wind  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / heart  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / icon_dark  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / icon_earth  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / icon_echo_dark  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / icon_echo_earth  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / icon_echo_fire  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / icon_echo_light  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / icon_echo_none  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / icon_echo_water  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / icon_echo_wind  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / icon_fire  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / icon_light  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / icon_none  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / icon_water  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / icon_wind  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / rarity_N  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / rarity_R  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / rarity_SR  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / rarity_SSR  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / rarity_UR  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
    - Vacuous BGM / bgm_fire_normal  Blood Forge（https://vacuous2409.itch.io/death-metal-battle-bgm-collection-vol01）・BGM: "Death Metal Battle BGM Collection Vol.01" — Vacuous BGM・個人インディー商用可・表記必須・ループ編集・音量統一
    - PeriTune / bgm_fire_trump  BattleField5（https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection）・Music by PeriTune、CC BY 4.0 https://creativecommons.org/licenses/by/4.0/、有償販売時の直接抽出防止はUnityビルド同梱で対応・ループ編集・音量統一
    - Shane Ivers / bgm_water_normal  Hummingbird（https://www.silvermansound.com/free-music/hummingbird）・CC BY 4.0 https://creativecommons.org/licenses/by/4.0/・ループ編集・音量統一
