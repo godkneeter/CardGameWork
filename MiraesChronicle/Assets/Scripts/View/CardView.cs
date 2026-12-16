@@ -125,11 +125,13 @@ namespace MiraesChronicle.View
             return list;
         }
 
-        /// <summary>色要求ピップ（支払いに必要な属性）。複合は各色 1 個、単属性は 1 個、無は銀色 1 個、3 属性以上は任意 2 属性（灰 2 個）。</summary>
+        /// <summary>色要求ピップ（支払いに必要な属性）。複合は各色 1 個、単属性は 1 個、無は銀色 1 個、3 属性以上は任意 2 属性（灰 2 個）。
+        /// 融合カードは属性要求なし（MC-20261216-07）なので無と同じ銀色 1 個。</summary>
         public static System.Collections.Generic.List<CardColor> RequirementPips(CardDefinition def, out bool anyTwo)
         {
             anyTwo = false;
             var list = new System.Collections.Generic.List<CardColor>();
+            if (def.IsFusionCard) { list.Add(CardColor.Neutral); return list; }
             foreach (var c in Rules.NonNeutralColors) if (def.HasColor(c)) list.Add(c);
             if (list.Count > 2) { anyTwo = true; return new System.Collections.Generic.List<CardColor> { CardColor.Neutral, CardColor.Neutral }; }
             if (list.Count == 0) list.Add(CardColor.Neutral);
@@ -406,6 +408,7 @@ namespace MiraesChronicle.View
             if (full) Frac(stateText.rectTransform, 0.06f, 0.44f, 0.94f, 0.52f);
             else Frac(stateText.rectTransform, 0.04f, 0.58f, 0.96f, 0.68f);
             UIFactory.AddOutline(stateText, Color.black, 1.2f);
+            stateText.resizeTextForBestFit = true; stateText.resizeTextMinSize = Mathf.Max(7, Mathf.RoundToInt(8 * k)); stateText.resizeTextMaxSize = Mathf.RoundToInt(11 * k);
             stateText.gameObject.SetActive(false);
 
             // マーカー層（残響生成済み等を重ねて表示。SetMarker で更新）
@@ -838,12 +841,18 @@ namespace MiraesChronicle.View
         string ModifierBreakdown(MirrorCard m)
         {
             int da = m.Atk - Def.Atk, dh = m.MaxHp - Def.Hp, damage = Mathf.Max(0, m.MaxHp - m.Health);
-            if (da == 0 && dh == 0 && damage == 0) return "";
+            string dur = Rules.DurationBreakdown(m.TurnEndAtk, m.TurnEndHp, m.NextTurnAtk, m.NextTurnHp, m.Protection, m.Stealth, m.Evasion, m.GrantedReduction);
+            if (da == 0 && dh == 0 && damage == 0 && dur.Length == 0) return "";
             var sb = new System.Text.StringBuilder();
-            sb.Append(baseRulesText.Length > 0 ? "\n" : "").Append("【修正】元 ").Append(Def.Atk).Append('/').Append(Def.Hp);
-            if (da != 0 || dh != 0) sb.Append("　修正 ").Append(da >= 0 ? "+" : "").Append(da).Append('/').Append(dh >= 0 ? "+" : "").Append(dh);
-            if (damage > 0) sb.Append("　ダメージ ").Append(damage);
-            sb.Append("　→ 現在 ").Append(m.Atk).Append('/').Append(m.Health);
+            if (da != 0 || dh != 0 || damage != 0)
+            {
+                sb.Append(baseRulesText.Length > 0 ? "\n" : "").Append("【修正】元 ").Append(Def.Atk).Append('/').Append(Def.Hp);
+                if (da != 0 || dh != 0) sb.Append("　修正 ").Append(da >= 0 ? "+" : "").Append(da).Append('/').Append(dh >= 0 ? "+" : "").Append(dh);
+                if (damage > 0) sb.Append("　ダメージ ").Append(damage);
+                sb.Append("　→ 現在 ").Append(m.Atk).Append('/').Append(m.Health);
+            }
+            // MC-20261216-07: 持続区分（ターン終了まで／次の自ターン開始まで）
+            if (dur.Length > 0) sb.Append(sb.Length > 0 || baseRulesText.Length > 0 ? "\n" : "").Append("【持続】").Append(dur);
             return sb.ToString();
         }
 
@@ -879,6 +888,9 @@ namespace MiraesChronicle.View
             if (m.GrantedReduction > 0) parts.Add("軽減" + m.GrantedReduction);
             if (m.Delayed) parts.Add("遅延");
             if (m.ExtraAction) parts.Add("追加行動");
+            // MC-20261216-07: 一時修正の持続区分（ターン終了までに消える／次の自ターン開始まで残る）
+            if (m.HasTurnEndMod) parts.Add(Rules.StatDelta(m.TurnEndAtk, m.TurnEndHp) + "ターン中");
+            if (m.HasNextTurnMod) parts.Add(Rules.StatDelta(m.NextTurnAtk, m.NextTurnHp) + "次の自ターンまで");
             stateText.text = string.Join("・", parts.ToArray());
             stateText.gameObject.SetActive(parts.Count > 0);
         }

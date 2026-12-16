@@ -95,6 +95,11 @@ namespace MiraesChronicle.Core
         public int Health { get { return MaxHp - Damage; } }
         public bool Has(Keyword k) { return Def.Has(k); }
 
+        /// <summary>持続区分 d の一時修正（攻撃力）の合計（MC-20261216-07：持続表示用）。</summary>
+        public int TempAtk(DurationKind d) { int v = 0; foreach (var b in Buffs) if (b.Duration == d && !b.StageBuff) v += b.Atk; return v; }
+        /// <summary>持続区分 d の一時修正（体力）の合計（MC-20261216-07：持続表示用）。</summary>
+        public int TempHp(DurationKind d) { int v = 0; foreach (var b in Buffs) if (b.Duration == d && !b.StageBuff) v += b.Hp; return v; }
+
         /// <summary>現在の軽減量（恒常の軽減1と付与分は重複せず大きい方、上限 2）。</summary>
         public int Reduction { get { int r = Math.Max(Has(Keyword.Sturdy) ? 1 : 0, GrantedReduction); return r > 2 ? 2 : r; } }
         public bool HasProtection { get { return GrantedProtection || Has(Keyword.Protection); } }

@@ -6,6 +6,7 @@ namespace MiraesChronicle.Core
     /// コスト支払いの判定と、タップするエネルギーの決定（仕様書 2.2・第5章コスト計算パイプライン）。
     /// 属性要求はチャージカードの選択属性（EffectiveChargeColor）で満たす。複合属性カードは各属性 1 枚以上を要求する
     /// （3 属性以上は任意 2 属性）。支払いの下限は max(1, 色要求枠数)。
+    /// 融合カード（交錯プール）は属性要求を持たない（MC-20261216-07・裁定B）。
     /// </summary>
     public static class EnergyPayment
     {
@@ -13,6 +14,7 @@ namespace MiraesChronicle.Core
         public static List<CardColor> RequiredColors(PlayerState p, CardDefinition def)
         {
             var colors = new List<CardColor>();
+            if (def.IsFusionCard) return colors;
             foreach (var c in def.AllColors)
                 if (c != CardColor.Neutral && !colors.Contains(c)) colors.Add(c);
             if (colors.Count <= 2) return colors;
@@ -87,7 +89,7 @@ namespace MiraesChronicle.Core
             // 支払い後の手札の属性需要
             var demand = new int[Rules.ColorCount];
             foreach (var h in p.Hand)
-                if (h.Id != excludeFromHandId)
+                if (h.Id != excludeFromHandId && !h.Def.IsFusionCard) // 融合カードは属性要求なし
                     foreach (var c in h.Def.AllColors) demand[(int)c]++;
 
             // (2) 残りを 1 枚ずつ選ぶ
@@ -114,7 +116,8 @@ namespace MiraesChronicle.Core
             foreach (var e in p.Energy) if (e.Tapped) tapped.Add(e);
             var demand = new int[Rules.ColorCount];
             foreach (var h in p.Hand)
-                foreach (var c in h.Def.AllColors) demand[(int)c]++;
+                if (!h.Def.IsFusionCard) // 融合カードは属性要求なし
+                    foreach (var c in h.Def.AllColors) demand[(int)c]++;
             var untapped = new int[Rules.ColorCount];
             foreach (var e in p.Energy) if (!e.Tapped) untapped[(int)e.EffectiveChargeColor]++;
             while (result.Count < count && tapped.Count > 0)

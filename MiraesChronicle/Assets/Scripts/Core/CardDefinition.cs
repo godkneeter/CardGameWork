@@ -106,11 +106,15 @@ namespace MiraesChronicle.Core
         public bool IsMultiColor { get { return ExtraColors.Count > 0; } }
         public bool IsMultiFaction { get { return Factions.Count >= 2; } }
 
-        /// <summary>属性要求の枠数（無以外の属性数。3 属性以上は任意 2 属性で 2 枠）。</summary>
+        /// <summary>
+        /// 属性要求の枠数（無以外の属性数。3 属性以上は任意 2 属性で 2 枠）。
+        /// 融合カード（交錯プール）は属性要求を持たない（MC-20261216-07・裁定B：属性を問わず必要コスト数のチャージで使用できる）。
+        /// </summary>
         public int ColorRequirementCount
         {
             get
             {
+                if (IsFusionCard) return 0;
                 int n = 0;
                 foreach (var c in AllColors) if (c != CardColor.Neutral) n++;
                 return n > 2 ? 2 : n;

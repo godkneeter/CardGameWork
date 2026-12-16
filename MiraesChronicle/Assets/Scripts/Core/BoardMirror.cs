@@ -117,6 +117,13 @@ namespace MiraesChronicle.Core.Presentation
         // MC-20261215-05
         /// <summary>手札のこのターンのコスト軽減（墓地から戻したカードなど。公開情報）。</summary>
         public int CostReduction;
+        // MC-20261216-07: 一時修正の持続区分ごとの内訳（UnitBuffed の値。段階効果の修正は含めない）
+        /// <summary>「ターン終了まで」の修正（攻撃力・体力）。</summary>
+        public int TurnEndAtk, TurnEndHp;
+        /// <summary>「次の自ターン開始まで」の修正（攻撃力・体力）。</summary>
+        public int NextTurnAtk, NextTurnHp;
+        public bool HasTurnEndMod { get { return TurnEndAtk != 0 || TurnEndHp != 0; } }
+        public bool HasNextTurnMod { get { return NextTurnAtk != 0 || NextTurnHp != 0; } }
         public CardDefinition Def { get { return CardDatabase.Get(DefId); } }
     }
 
@@ -255,7 +262,8 @@ namespace MiraesChronicle.Core.Presentation
                     { var u = FindBattle(e.CardId); if (u != null) { u.Health = e.Value; u.MaxHp = e.Extra; } }
                     break;
                 case EventType.UnitBuffed:
-                    { var u = FindBattle(e.CardId); if (u != null) { u.Atk = e.Value; u.Health = e.Value2; u.MaxHp = e.Extra; } }
+                    { var u = FindBattle(e.CardId); if (u != null) { u.Atk = e.Value; u.Health = e.Value2; u.MaxHp = e.Extra;
+                        u.TurnEndAtk = e.TurnEndAtk; u.TurnEndHp = e.TurnEndHp; u.NextTurnAtk = e.NextTurnAtk; u.NextTurnHp = e.NextTurnHp; } }
                     break;
                 case EventType.PlayerDamaged:
                 case EventType.PlayerHealed:
@@ -382,6 +390,8 @@ namespace MiraesChronicle.Core.Presentation
                 {
                     var a = m.Battle[k]; var b = r.Battle[k];
                     if (a.Id != b.Id || a.Atk != b.Atk || a.Health != b.Health || a.Tapped != b.Tapped) return "unit" + i + " " + b;
+                    if (a.TurnEndAtk != b.TempAtk(DurationKind.UntilTurnEnd) || a.TurnEndHp != b.TempHp(DurationKind.UntilTurnEnd)
+                        || a.NextTurnAtk != b.TempAtk(DurationKind.UntilNextTurnStart) || a.NextTurnHp != b.TempHp(DurationKind.UntilNextTurnStart)) return "unitMods" + i + " " + b;
                     bool sickR = b.Sick && !b.Has(Keyword.Haste);
                     if (a.Sick != sickR) return "sick" + i + " " + b;
                 }
@@ -408,7 +418,8 @@ namespace MiraesChronicle.Core.Presentation
                 p.EffectGenUsed = r.EffectGenUsedThisTurn; p.UsedGenKeys = new HashSet<string>(r.UsedGenKeys); p.ContactDiscountUsed = r.ContactDiscountUsed;
                 foreach (var c in r.Energy) p.Energy.Add(new MirrorCard { Id = c.Id, DefId = c.Def.Id, Owner = i, Tapped = c.Tapped, ChargeColor = c.ChargeColor });
                 foreach (var c in r.Resolving) p.Resolving.Add(new MirrorCard { Id = c.Id, DefId = c.Def.Id, Owner = i });
-                foreach (var c in r.Battle) p.Battle.Add(new MirrorCard { Id = c.Id, DefId = c.Def.Id, Owner = i, Atk = c.Atk, Health = c.Health, MaxHp = c.MaxHp, Tapped = c.Tapped, Sick = c.Sick && !c.Has(Keyword.Haste), Protection = c.GrantedProtection, Stealth = c.GrantedStealth, Evasion = c.EvasionCharges, GrantedReduction = c.GrantedReduction, Delayed = c.DelayedUntilTurn == s.TurnNumber, DelayedUntilTurn = c.DelayedUntilTurn, ExtraAction = c.ExtraActionUsed, ActionsUsed = c.ActionsUsed });
+                foreach (var c in r.Battle) p.Battle.Add(new MirrorCard { Id = c.Id, DefId = c.Def.Id, Owner = i, Atk = c.Atk, Health = c.Health, MaxHp = c.MaxHp, Tapped = c.Tapped, Sick = c.Sick && !c.Has(Keyword.Haste), Protection = c.GrantedProtection, Stealth = c.GrantedStealth, Evasion = c.EvasionCharges, GrantedReduction = c.GrantedReduction, Delayed = c.DelayedUntilTurn == s.TurnNumber, DelayedUntilTurn = c.DelayedUntilTurn, ExtraAction = c.ExtraActionUsed, ActionsUsed = c.ActionsUsed,
+                    TurnEndAtk = c.TempAtk(DurationKind.UntilTurnEnd), TurnEndHp = c.TempHp(DurationKind.UntilTurnEnd), NextTurnAtk = c.TempAtk(DurationKind.UntilNextTurnStart), NextTurnHp = c.TempHp(DurationKind.UntilNextTurnStart) });
             }
             m.Active = s.Active; m.TurnNumber = s.TurnNumber; m.FusionGauge = s.FusionGauge; m.IsOver = s.IsOver; m.Winner = s.Winner; m.Reason = s.OverReason;
             return m;

@@ -2196,7 +2196,7 @@ namespace MiraesChronicle.Core
             {
                 u.Buffs.Add(new BuffEntry { Atk = atk, Hp = hp, Duration = duration, Origin = origin, ExpiresAtTurn = State.TurnNumber + 2 });
             }
-            Emit(new GameEvent { Type = EventType.UnitBuffed, Player = u.Owner, CardId = u.Id, DefId = u.Def.Id, Amount = atk, Value = u.Atk, Value2 = u.Health, Extra = u.MaxHp });
+            Emit(BuffEvent(u, atk));
         }
 
         void Bounce(CardInstance u)
@@ -2244,11 +2244,11 @@ namespace MiraesChronicle.Core
             {
                 foreach (var u in pl.Battle)
                 {
-                    int ba = u.Atk, bh = u.Health, bm = u.MaxHp;
+                    int ba = u.Atk, bh = u.Health, bm = u.MaxHp; long bk = TempKey(u);
                     u.Buffs.RemoveAll(b => b.Duration == DurationKind.UntilTurnEnd);
                     u.DeathWatchDraw = false;
                     u.AttackPlayerBonus = 0;
-                    EmitBuffIfChanged(u, ba, bh, bm);
+                    EmitBuffIfChanged(u, ba, bh, bm, bk);
                 }
                 foreach (var c in pl.Hand) c.CostReductionThisTurn = 0;
             }
@@ -2273,14 +2273,14 @@ namespace MiraesChronicle.Core
             // 持続効果の解除（次の自ターン開始まで）
             foreach (var u in p.Battle)
             {
-                int ba = u.Atk, bh = u.Health, bm = u.MaxHp;
+                int ba = u.Atk, bh = u.Health, bm = u.MaxHp; long bk = TempKey(u);
                 u.Buffs.RemoveAll(b => b.Duration == DurationKind.UntilNextTurnStart);
                 u.GrantedProtection = false;
                 u.GrantedStealth = false;
                 u.EvasionCharges = 0;
                 u.GrantedReduction = 0;
                 if (u.DelayedUntilTurn != s.TurnNumber) u.DelayStreak = 0;
-                EmitBuffIfChanged(u, ba, bh, bm);
+                EmitBuffIfChanged(u, ba, bh, bm, bk);
             }
             // カウンタのリセット
             p.ChargesUsed = 0;
@@ -2316,9 +2316,9 @@ namespace MiraesChronicle.Core
             {
                 foreach (var u in p.Battle)
                 {
-                    int ba = u.Atk, bh = u.Health, bm = u.MaxHp;
+                    int ba = u.Atk, bh = u.Health, bm = u.MaxHp; long bk = TempKey(u);
                     u.Buffs.Add(new BuffEntry { Atk = 1, Hp = 0, Duration = DurationKind.UntilTurnEnd, Origin = EffectOrigin.Stage, StageBuff = true });
-                    EmitBuffIfChanged(u, ba, bh, bm);
+                    EmitBuffIfChanged(u, ba, bh, bm, bk);
                 }
             }
 
@@ -2363,8 +2363,17 @@ namespace MiraesChronicle.Core
                 idxs.RemoveAt(j);
             }
             State.Pending = new PendingChoice { Kind = PendingChoiceKind.Draft, Player = player, OfferedDefIds = offered };
-            Emit(new GameEvent { Type = EventType.DraftOffered, Player = player, Message = PlayerNames[player] + "：交錯の融合カードを選んでください（" + string.Join(" / ", offered.ToArray()) + "）" });
+            Emit(new GameEvent { Type = EventType.DraftOffered, Player = player, Message = PlayerNames[player] + "：交錯の融合カードを選んでください（" + DraftOfferText(offered) + "）" });
             Emit(new GameEvent { Type = EventType.PendingChoiceRequired, Player = player, Value = (int)PendingChoiceKind.Draft });
+        }
+
+        /// <summary>交錯の提示カードをログ用のカード名（「名前」 / 「名前」）にする（MC-20261216-07：内部 ID を出さない）。</summary>
+        public static string DraftOfferText(IList<string> defIds)
+        {
+            var names = new List<string>();
+            foreach (var id in defIds)
+                names.Add("「" + (CardDatabase.Exists(id) ? CardDatabase.Get(id).Name : id) + "」");
+            return string.Join(" / ", names.ToArray());
         }
 
         FailReason DoChooseDraft(GameAction a)
@@ -2396,20 +2405,39 @@ namespace MiraesChronicle.Core
             {
                 foreach (var u in pl.Battle)
                 {
-                    int ba = u.Atk, bh = u.Health, bm = u.MaxHp;
+                    int ba = u.Atk, bh = u.Health, bm = u.MaxHp; long bk = TempKey(u);
                     u.Buffs.RemoveAll(b => b.StageBuff && b.Duration == DurationKind.Permanent);
                     if (active && (u.Def.IsMultiFaction || u.Def.IsFusionCard))
                         u.Buffs.Add(new BuffEntry { Atk = 1, Hp = 1, Duration = DurationKind.Permanent, Origin = EffectOrigin.Stage, StageBuff = true });
-                    EmitBuffIfChanged(u, ba, bh, bm);
+                    EmitBuffIfChanged(u, ba, bh, bm, bk);
                 }
             }
         }
 
         /// <summary>ステータスが変わった場合に UnitBuffed を発行する（持続効果の消滅・段階効果の貼り直し用）。</summary>
-        void EmitBuffIfChanged(CardInstance u, int beforeAtk, int beforeHealth, int beforeMaxHp)
+        void EmitBuffIfChanged(CardInstance u, int beforeAtk, int beforeHealth, int beforeMaxHp, long beforeKey)
         {
-            if (u.Atk == beforeAtk && u.Health == beforeHealth && u.MaxHp == beforeMaxHp) return;
-            Emit(new GameEvent { Type = EventType.UnitBuffed, Player = u.Owner, CardId = u.Id, DefId = u.Def.Id, Amount = u.Atk - beforeAtk, Value = u.Atk, Value2 = u.Health, Extra = u.MaxHp });
+            if (u.Atk == beforeAtk && u.Health == beforeHealth && u.MaxHp == beforeMaxHp && TempKey(u) == beforeKey) return;
+            Emit(BuffEvent(u, u.Atk - beforeAtk));
+        }
+
+        /// <summary>持続区分ごとの一時修正の鍵（変化の検出用）。</summary>
+        static long TempKey(CardInstance u)
+        {
+            long k = 0;
+            k = k * 1024 + 512 + u.TempAtk(DurationKind.UntilTurnEnd);
+            k = k * 1024 + 512 + u.TempHp(DurationKind.UntilTurnEnd);
+            k = k * 1024 + 512 + u.TempAtk(DurationKind.UntilNextTurnStart);
+            k = k * 1024 + 512 + u.TempHp(DurationKind.UntilNextTurnStart);
+            return k;
+        }
+
+        /// <summary>UnitBuffed（事後の値と、持続区分ごとの一時修正の内訳を持つ）。</summary>
+        static GameEvent BuffEvent(CardInstance u, int amount)
+        {
+            return new GameEvent { Type = EventType.UnitBuffed, Player = u.Owner, CardId = u.Id, DefId = u.Def.Id, Amount = amount, Value = u.Atk, Value2 = u.Health, Extra = u.MaxHp,
+                TurnEndAtk = u.TempAtk(DurationKind.UntilTurnEnd), TurnEndHp = u.TempHp(DurationKind.UntilTurnEnd),
+                NextTurnAtk = u.TempAtk(DurationKind.UntilNextTurnStart), NextTurnHp = u.TempHp(DurationKind.UntilNextTurnStart) };
         }
 
         // ------------------------------------------------------------------ 状態チェック
