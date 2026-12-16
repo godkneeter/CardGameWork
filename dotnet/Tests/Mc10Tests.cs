@@ -170,6 +170,8 @@ namespace MiraesChronicle.Tests
                     Eq(field.Value, bg, "背景＝舞台属性 " + d.Id);
                     Check(BattleMusic.Track(field, false) == "bgm_" + CardSkin.ColorSuffix(bg) + "_normal", "背景と BGM の属性 " + d.Id);
                 }
+                var mixed = BattleField.MainColor(new[] { "watchdog", "fire_imp", "watchdog" });
+                Eq("Graphics/bg_battle_none", CardSkin.BattleBackgroundKey(CardSkin.BattleBackgroundColor(mixed)), "無が最多なら無の盤面");
                 Eq(CardColor.Neutral, CardSkin.BattleBackgroundColor(null), "未設定は無");
             });
 

@@ -158,13 +158,13 @@
    - Muse / fusion_ember_shadow_beast  仮絵（AI生成）
    - Muse / fusion_tide_rock_giant  仮絵（AI生成）
    - Muse / fusion_sun_wing  仮絵（AI生成）
-   - GPT / bg_battle_dark  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-   - GPT / bg_battle_earth  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-   - GPT / bg_battle_fire  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-   - GPT / bg_battle_light  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-   - GPT / bg_battle_none  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-   - GPT / bg_battle_water  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-   - GPT / bg_battle_wind  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / bg_battle_dark  属性別対戦フィールド（MC-20261215-21。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / bg_battle_earth  属性別対戦フィールド（MC-20261215-21。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / bg_battle_fire  属性別対戦フィールド（MC-20261215-21。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / bg_battle_light  属性別対戦フィールド（MC-20261215-21。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / bg_battle_none  属性別対戦フィールド（MC-20261215-21。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / bg_battle_water  属性別対戦フィールド（MC-20261215-21。MC-20261215-10 で画面へ接続）（AI生成）
+   - GPT / bg_battle_wind  属性別対戦フィールド（MC-20261215-21。MC-20261215-10 で画面へ接続）（AI生成）
    - GPT / button_hover  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
    - GPT / button_normal  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
    - GPT / button_pressed  全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）

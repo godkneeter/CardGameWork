@@ -1011,6 +1011,7 @@ namespace MiraesChronicle.View
             Expect(bs != null && ScreenRouter.Return == ReturnTo.BattleSetup && bs.PlayerDeck != null && bs.PlayerDeck.UserDeckId == FixtureId1
                 && bs.CpuDeck != null && (ck == null || bs.CpuDeck.PresetId == ck), "battle uses the chosen decks, returns to setup");
             Expect(bs != null && bs.PlayerDeck != null && bs.FieldColor.HasValue
+                && bs.UsesBackgroundArt && bs.BackgroundTheme == bs.FieldColor.Value
                 && bs.FieldColor == MiraesChronicle.Core.Presentation.BattleField.MainColor(bs.PlayerDeck.Cards),
                 "対戦準備から自分のデッキの主属性を舞台に反映");
             // 対戦開始の後: 増えたのは settings.txt だけ（decks.txt 不変、settings.bak・tmp 無し）、中身は文字列で確かめる（B M-5-3、C T-2）
