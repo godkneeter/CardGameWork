@@ -269,8 +269,14 @@ namespace MiraesChronicle.View
         IEnumerator CreditsTests()
         {
             report.WriteLine("[credits]");
-            var btn = FindInCurrent("Credits");
-            Expect(btn != null, "title has the クレジット button");
+            // MC-20261215-10: タイトルのメニューは「対戦開始」「デッキ編集」「設定」の 3 つ（裁定2）。クレジットは「設定」の中に移したので、
+            // 実際の導線（タイトル → 設定 → クレジット）をたどる。
+            Expect(FindInCurrent("Battle") != null && FindInCurrent("MyDecks") != null && FindInCurrent("Settings") != null, "title menu has 対戦開始・デッキ編集・設定");
+            var settingsBtn = FindInCurrent("Settings");
+            if (settingsBtn != null) settingsBtn.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            yield return null;
+            var btn = FindInCurrent(TitleScreen.SettingsPanelPath + "/Credits");
+            Expect(btn != null, "title > 設定 has the クレジット button");
             if (btn == null) yield break;
             var credBtn = btn.GetComponent<UnityEngine.UI.Button>();
             Expect(credBtn != null, "クレジット is a Button");
@@ -382,7 +388,13 @@ namespace MiraesChronicle.View
             Click(h.Close != null ? h.Close.gameObject : null);
             yield return null;
             yield return null;
-            Expect(!h.IsOpen && FindInCurrent("CreditsShade") == null && FindInCurrent("Credits") != null, "closing the credits returns to the title");
+            Expect(!h.IsOpen && FindInCurrent("CreditsShade") == null && FindInCurrent(TitleScreen.SettingsPanelPath + "/Credits") != null, "closing the credits returns to the settings on the title");
+            // 設定を閉じてタイトルに戻る
+            var closeSettings = FindInCurrent(TitleScreen.SettingsPanelPath + "/Close");
+            Click(closeSettings);
+            yield return null;
+            yield return null;
+            Expect(FindInCurrent("SettingsShade") == null && FindInCurrent("Settings") != null, "closing the settings returns to the title");
         }
 
         // ------------------------------------------------------------ ユーザーファイルの保護確認
@@ -713,7 +725,7 @@ namespace MiraesChronicle.View
             string how = all.ToString();
             bool colorsOk = true;
             foreach (var c in Rules.ColorOrder) if (how.IndexOf(Rules.ColorName(c) + "：", StringComparison.Ordinal) < 0) colorsOk = false;
-            Expect(colorsOk && how.Contains("堅牢") && how.Contains("吸命") && how.Contains("手札破壊") && how.Contains("「対戦する」"), "how-to has 7 colors, 堅牢・吸命・手札破壊 and the new flow (" + HowToPanel.PageCount + " pages)");
+            Expect(colorsOk && how.Contains("堅牢") && how.Contains("吸命") && how.Contains("手札破壊") && how.Contains("「対戦開始」"), "how-to has 7 colors, 堅牢・吸命・手札破壊 and the new flow (" + HowToPanel.PageCount + " pages)");
         }
 
         // ------------------------------------------------------------ v1.2.0 のマイデッキのファイル（T-5）
@@ -1391,6 +1403,9 @@ namespace MiraesChronicle.View
 
         IEnumerator Shot(string name)
         {
+            // MC-20261215-10: 画面遷移の暗転が明けてから撮る（最大 2 秒）
+            float fadeWait = 0;
+            while (ScreenFader.Busy && fadeWait < 2f) { fadeWait += Time.unscaledDeltaTime; yield return null; }
             yield return new WaitForEndOfFrame();
             try
             {

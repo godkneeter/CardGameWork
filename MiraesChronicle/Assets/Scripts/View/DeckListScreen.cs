@@ -216,6 +216,7 @@ namespace MiraesChronicle.View
 
             battleBtn = UIFactory.Button(summaryPanel, "Battle", "このデッキで対戦（相手を選ぶ）", 32, new Color(0.20f, 0.55f, 0.32f), BattleSelected);
             UIFactory.Place((RectTransform)battleBtn.transform, 30, 600, 840, 84);
+            UIFactory.ApplyButtonArt(battleBtn); // MC-20261215-10: ボタン素材（無ければ現行の色）
             battleReason = UIFactory.Text(summaryPanel, "BattleReason", "", 20, Palette.TextDim);
             UIFactory.Place(battleReason.rectTransform, 30, 690, 840, 30);
             editBtn = UIFactory.Button(summaryPanel, "Edit", "編集", 26, Palette.Button, EditSelected);

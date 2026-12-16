@@ -113,8 +113,8 @@ namespace MiraesChronicle.View
                     for (int y = 0; y < size; y++)
                         for (int x = 0; x < size; x++)
                         {
-                            // テクスチャの y は下が 0。x > y の側が右下
-                            float a = Mathf.Clamp01((x - y) * 0.75f + 0.5f);
+                            // テクスチャの y は下が 0。x > y の側が右下（MC-20261215-10: 判定は Core の CardSkin に置き、dotnet でテストする）
+                            float a = MiraesChronicle.Core.Presentation.CardSkin.SplitMaskAlpha(x, y, size);
                             t.SetPixel(x, y, new Color(1, 1, 1, a));
                         }
                     t.Apply();
@@ -244,6 +244,37 @@ namespace MiraesChronicle.View
             Stretch(t.rectTransform, 6, 2, 6, 2);
             AddOutline(t, new Color(0, 0, 0, 0.5f), 1f);
             return btn;
+        }
+
+        /// <summary>ボタン素材（Graphics/button_*.png、480×128）の 9 スライスの縁（左・下・右・上の画素）。</summary>
+        static readonly Vector4 ButtonArtBorder = new Vector4(72, 36, 72, 36);
+
+        /// <summary>
+        /// MC-20261215-10: 既存のボタンへボタン素材の 3 状態（通常・ホバー・押下）を付ける。配置（Place）の後に呼ぶ。
+        /// 素材が 1 つでも無ければ何もしないで false（現行の色のボタンのまま）。押したときの処理・名前・ラベルは変えない。
+        /// </summary>
+        public static bool ApplyButtonArt(Button b)
+        {
+            if (b == null) return false;
+            var img = b.targetGraphic as Image;
+            if (img == null) return false;
+            var n = GraphicsProvider.Sprite(MiraesChronicle.Core.Presentation.CardSkin.ButtonNormalKey, ButtonArtBorder);
+            var hv = GraphicsProvider.Sprite(MiraesChronicle.Core.Presentation.CardSkin.ButtonHoverKey, ButtonArtBorder);
+            var pr = GraphicsProvider.Sprite(MiraesChronicle.Core.Presentation.CardSkin.ButtonPressedKey, ButtonArtBorder);
+            if (n == null || hv == null || pr == null) return false;
+            img.sprite = n;
+            img.type = UnityEngine.UI.Image.Type.Sliced;
+            img.color = Color.white;
+            float h = ((RectTransform)b.transform).rect.height;
+            if (h <= 0) h = ((RectTransform)b.transform).sizeDelta.y;
+            img.pixelsPerUnitMultiplier = 128f / Mathf.Max(24f, h); // 縁の装飾をボタンの高さに合わせて縮める
+            foreach (var o in img.GetComponents<Outline>()) UnityEngine.Object.Destroy(o);
+            b.transition = Selectable.Transition.SpriteSwap;
+            b.spriteState = new SpriteState { highlightedSprite = hv, pressedSprite = pr, selectedSprite = n, disabledSprite = n };
+            var tint = b.gameObject.GetComponent<ArtButtonTint>();
+            if (tint == null) tint = b.gameObject.AddComponent<ArtButtonTint>();
+            tint.Target = b; tint.Graphic = img;
+            return true;
         }
 
         public static void SetButtonLabel(Button b, string label)
@@ -445,13 +476,71 @@ namespace MiraesChronicle.View
             return Get(Rules.ColorIconKey(c) ?? Rules.ColorIconKey(CardColor.Neutral));
         }
 
-        /// <summary>属性別カード枠の絵（MC-20261214-01）。キーは "frame_" + 属性アイコンキーの接尾辞（例 frame_fire）。
+        /// <summary>属性別カード枠の絵（MC-20261214-01）。MC-20261215-10 から Resources/Graphics/frame_&lt;属性&gt;（CardSkin.FrameKey）を読む。
         /// 枠素材が無い属性は null を返し、CardView は属性色の枠で代用する。素材を置けばそのまま差し替わる。</summary>
         public static Texture2D FrameTexture(CardColor c)
         {
-            var icon = Rules.ColorIconKey(c);
-            if (icon == null) return null;
-            return Get("frame_" + icon.Substring("icon_".Length));
+            return GraphicsProvider.Get(MiraesChronicle.Core.Presentation.CardSkin.FrameKey(c));
+        }
+    }
+
+    /// <summary>
+    /// MC-20261215-10: 画面素材（Resources/Graphics）の読み込み。キーは CardSkin のもの（例 Graphics/frame_fire）。
+    /// 無い素材は null を返し、呼び出し側は現行の色描画・仮表示で代用する（裁定3）。
+    /// </summary>
+    public static class GraphicsProvider
+    {
+        static readonly System.Collections.Generic.Dictionary<string, Texture2D> cache = new System.Collections.Generic.Dictionary<string, Texture2D>();
+        static readonly System.Collections.Generic.Dictionary<string, Sprite> sprites = new System.Collections.Generic.Dictionary<string, Sprite>();
+
+        /// <summary>
+        /// ジェムを素材の絵で描くか。納品された rarity_*.png の色と形がパケットの指定（N＝灰の丸、R＝緑の菱形、SR＝青の六角、
+        /// SSR＝紫の星型、UR＝虹の王冠型）と異なるため、裁定が出るまで false（手続き描画）。true にすれば素材へ差し替わる。
+        /// </summary>
+        public static readonly bool UseRarityGemArt = false;
+
+        public static Texture2D Get(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return null;
+            Texture2D t;
+            if (cache.TryGetValue(key, out t)) return t;
+            t = Resources.Load<Texture2D>(key);
+            cache[key] = t;
+            return t;
+        }
+
+        public static bool Has(string key) { return Get(key) != null; }
+
+        /// <summary>CardSkin の選択ロジックに渡す素材の有無。</summary>
+        public static readonly Func<string, bool> HasAsset = Has;
+
+        /// <summary>素材からスプライトを作る（border は左・下・右・上の画素。0 なら Simple）。</summary>
+        public static Sprite Sprite(string key, Vector4 border)
+        {
+            if (string.IsNullOrEmpty(key)) return null;
+            string sk = key + "|" + border;
+            Sprite sp;
+            if (sprites.TryGetValue(sk, out sp)) return sp;
+            var t = Get(key);
+            sp = t == null ? null : UnityEngine.Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect, border);
+            sprites[sk] = sp;
+            return sp;
+        }
+    }
+
+    /// <summary>素材ボタンの無効表示（SpriteSwap では色が変わらないので、操作できないときに暗くする）。</summary>
+    public sealed class ArtButtonTint : MonoBehaviour
+    {
+        public Selectable Target;
+        public Image Graphic;
+        bool last = true;
+        void LateUpdate()
+        {
+            if (Target == null || Graphic == null) return;
+            bool on = Target.IsInteractable();
+            if (on == last) return;
+            last = on;
+            Graphic.color = on ? Color.white : new Color(0.55f, 0.55f, 0.58f, 0.85f);
         }
     }
 }
