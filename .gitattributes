@@ -1,0 +1,31 @@
+# MC-20261216-03 B4: テキストの改行をリポジトリ内では LF にそろえる（既存ファイルの一括書き換えはしない）
+* text=auto
+
+# ソースと文書は作業フォルダでも LF
+*.cs   text eol=lf
+*.md   text eol=lf
+*.sh   text eol=lf
+*.py   text eol=lf
+# 単体テストの fixture はバイト単位で比較する（V8-53）ので LF に固定
+dotnet/fixtures/*.txt text eol=lf
+
+# .bat は CP932・CRLF のまま（AGENTS.md）。git に改行を変換させない
+*.bat  -text
+# 生成物 docs/cards.csv は CRLF のまま登録されている。変換しない
+docs/cards.csv -text
+
+# バイナリ素材
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.psd  binary
+*.ogg  binary
+*.wav  binary
+*.mp3  binary
+*.ttf  binary
+*.otf  binary
+*.dll  binary
+*.exe  binary
+*.pdf  binary
+*.zip  binary
+*.unitypackage binary

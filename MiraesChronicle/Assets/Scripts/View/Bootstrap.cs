@@ -192,6 +192,7 @@ namespace MiraesChronicle.View
             yield return CardShowcase();
             yield return SetupTests();
             yield return SevenColorBattleTests();
+            yield return CrossingDraftShot();
 
             // ---- CPU 同士の対戦。game0 は土×闇（ID を指定。-games 2 でも新しい属性が必ず出る: review_C T-2）
             var decks = DeckDefinitions.All;
@@ -611,7 +612,7 @@ namespace MiraesChronicle.View
         // UserDeckCodec.Encode の結果とも照合する）。正本を変えたら、ここも同じ内容に直すこと。
         // 出どころ: 手書き。v1.2.0 の UserDeckCodec.Encode の書式どおりに作ったもので、実際の v1.2.0 のビルドで保存したファイルではない
         // （ID が 0123…・fedc… のような手で決めた値、保存時刻が 1764560000000 からの切りのよい値であることから判断。v0.8 の G が確認）。
-        // 中身: 1 灼熱の猛進（コピー）＝炎森 40 枚（v0.7 の fire_nature と同じ）、2 聖海の守り（コピー）＝水光 40 枚、3 作りかけ（9 枚）、4 マイデッキ2（0 枚）。
+        // 中身: 1 灼熱の猛進（コピー）＝火風 40 枚（v0.7 の fire_nature と同じ）、2 聖海の守り（コピー）＝水光 40 枚、3 作りかけ（9 枚）、4 マイデッキ2（0 枚）。
         public const string FixtureId1 = "3f2a9c0d1e4b4a5f8c7d6e5f4a3b2c1d", FixtureId2 = "9a8b7c6d5e4f40312a1b2c3d4e5f6a7b",
             FixtureId3 = "0123456789abcdef0123456789abcdef", FixtureId4 = "fedcba9876543210fedcba9876543210";
         public const string FixtureV120 =
@@ -768,7 +769,7 @@ namespace MiraesChronicle.View
                     Expect(c1.ColorCounts.Length == Rules.ColorCount && sum == 40 && c1.ColorCount(CardColor.Earth) == 0 && c1.ColorCount(CardColor.Dark) == 0,
                         "fixture deck 1: ColorCounts length " + c1.ColorCounts.Length + ", sum " + sum + ", no Earth/Dark");
                     string label = DeckStatsPanel.ColorLabel(d1.Cards);
-                    Expect(label.Contains("炎") && label.Contains("森") && label.Contains("×"), "fixture deck 1 label: " + label);
+                    Expect(label == "火 × 風", "fixture deck 1 label: " + label + " (expected 火 × 風)");
                 }
                 if (d2 != null)
                 {
@@ -831,7 +832,11 @@ namespace MiraesChronicle.View
             return sb.ToString();
         }
 
-        /// <summary>全色のカードを入れた 40 枚のデッキ（色ごとに 2 種×3 枚まで。足りなければ無属性で埋める）。</summary>
+        /// <summary>
+        /// 全色のカードを入れた 40 枚のデッキ。ColorOrder の各色から 2 種×2 枚（計 28 枚）を先に入れ、
+        /// 残りを同名 4 枚まで（Rules.MaxCopies）で埋める。旧版は色ごとに 4 枚ずつ入れて 5 色目で 40 枚に達し、
+        /// 光・闇・無が入らなかった（MC-20261216-02 の失敗6 / MC-20261216-03 B3）。
+        /// </summary>
         static System.Collections.Generic.List<string> SevenColorCards()
         {
             var l = new System.Collections.Generic.List<string>();
@@ -841,7 +846,7 @@ namespace MiraesChronicle.View
                 foreach (var def in CardDatabase.All)
                 {
                     if (!def.IsDeckCard || def.Color != c) continue;
-                    for (int k = 0; k < Rules.MaxCopies && l.Count < Rules.DeckSize; k++) l.Add(def.Id);
+                    for (int k = 0; k < 2 && l.Count < Rules.DeckSize; k++) l.Add(def.Id);
                     if (++kinds >= 2) break;
                 }
             }
@@ -890,8 +895,9 @@ namespace MiraesChronicle.View
             }
             edit.SetColorFilter(null);
 
-            // 検索の別名（E-b）: カードの文に無い「吸命」「手札破壊」と、キーワードの「堅牢」で、その仕組みを持つカードが全部出る
-            foreach (var q in new[] { "吸命", "手札破壊", "堅牢" })
+            // 検索の別名（E-b）: カードの文に無い「吸命」「手札破壊」、キーワードの新用語「軽減1」（5 枚）と
+            // 旧キーワード名（守護・速攻・堅牢: MC-20261216-03 B2）で、その仕組みを持つカードが全部出る
+            foreach (var q in new[] { "吸命", "手札破壊", "軽減1", "堅牢", "守護", "速攻", "攻撃誘引", "疾風" })
             {
                 edit.SetSearchText(q);
                 var vis = edit.VisiblePool();
@@ -900,6 +906,8 @@ namespace MiraesChronicle.View
                 bool all = vis.Count > 0; foreach (var def in vis) if (!HasMechanic(def, q)) all = false;
                 Expect(all && vis.Count == expect, "search \"" + q + "\": " + vis.Count + " cards, all have it (expected " + expect + ")");
             }
+            edit.SetSearchText("軽減1");
+            Expect(edit.VisiblePool().Count == 5, "search \"軽減1\": " + edit.VisiblePool().Count + " cards (spec: 5)");
             edit.SetSearchText("");
 
             // 7 色のデッキの統計チップ（一覧）とプリセットのダイアログ
@@ -918,7 +926,9 @@ namespace MiraesChronicle.View
 
         static bool HasMechanic(CardDefinition d, string q)
         {
-            if (q == "堅牢") return d.Has(Keyword.Sturdy);
+            if (q == "堅牢" || q == "軽減1") return d.Has(Keyword.Sturdy);
+            if (q == "守護" || q == "攻撃誘引") return d.Has(Keyword.Guard);
+            if (q == "速攻" || q == "疾風") return d.Has(Keyword.Haste);
             var kind = q == "吸命" ? EffectKind.Drain : EffectKind.Discard;
             foreach (var ef in d.Effects) if (ef.Kind == kind) return true;
             return false;
@@ -1412,6 +1422,51 @@ namespace MiraesChronicle.View
             ScreenRouter.ShowTitle();
             yield return new WaitForSecondsRealtime(0.3f);
             Expect(!File.Exists(SettingsPath()), "seven-color auto battle does not write settings.txt");
+        }
+
+        // ------------------------------------------------------------ 交錯の選択画面（MC-20261216-03 B5）
+        // CPU 同士の対戦を CPU の手番の行動前で止め、融合度を交錯（6）にしてから自分側を人の操作に切り替える。
+        // 次の自分のターン開始で交錯の提示（融合カード 2 枚）が出るので、選択パネルを撮る。AutoTest だけの仕掛けで、本番の対戦は変えない。
+        IEnumerator CrossingDraftShot()
+        {
+            report.WriteLine("[crossing draft]");
+            var a = DeckSpec.FromPreset(DeckDefinitions.All[0]);
+            var b = DeckSpec.FromPreset(DeckDefinitions.All[1]);
+            var bs = ScreenRouter.StartAuto(a, b, 6060);
+            Expect(bs != null, "crossing battle starts");
+            if (bs == null) yield break;
+            bs.CpuDelay = 0.05f;
+            float t0 = Time.realtimeSinceStartup;
+            bool ready = false;
+            while (!ready && Time.realtimeSinceStartup - t0 < 60f)
+            {
+                bs.TestPaused = true;
+                float t1 = Time.realtimeSinceStartup;
+                while (!bs.PausedAtCheckpoint && bs.FinalState != null && !bs.FinalState.IsOver && Time.realtimeSinceStartup - t1 < 10f) yield return null;
+                var st = bs.FinalState;
+                if (st == null || st.IsOver) break;
+                ready = !st.InMulligan && st.Pending.Kind == PendingChoiceKind.None && st.Active == BattleScreen.Cpu
+                    && MiraesChronicle.Core.Interaction.InteractionStateMachine.NextActor(st) == BattleScreen.Cpu;
+                if (ready) break;
+                bs.TestPaused = false;
+                while (bs.PausedAtCheckpoint && Time.realtimeSinceStartup - t1 < 10f) yield return null;
+            }
+            var s = bs.FinalState;
+            Expect(ready && s != null, "crossing: paused before a CPU action (turn " + (s != null ? s.TurnNumber : 0) + ")");
+            if (!ready || s == null) { bs.TestPaused = false; ScreenRouter.ShowTitle(); yield break; }
+            bs.TestSetFusionGauge((int)FusionStage.Crossing);
+            bs.AutoPlay = false;
+            bs.TestPaused = false;
+            t0 = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - t0 < 60f && !s.IsOver && !(s.Pending.Kind == PendingChoiceKind.Draft && s.Pending.Player == BattleScreen.Human && bs.ChoicePanelCardCount > 0))
+                yield return null;
+            yield return new WaitForSecondsRealtime(1.0f);
+            int shown = bs.ChoicePanelCardCount;
+            report.WriteLine("  stage=" + s.Stage + " pending=" + s.Pending.Kind + " offered=" + (s.Pending.OfferedDefIds != null ? string.Join("/", s.Pending.OfferedDefIds.ToArray()) : "-") + " cards in panel=" + shown);
+            Expect(s.Pending.Kind == PendingChoiceKind.Draft && shown == 2 && bs.OverlayHas("ChoicePanel", "交錯"), "crossing draft panel shows 2 fusion cards (" + shown + ")");
+            yield return Shot("30_crossing_draft");
+            ScreenRouter.ShowTitle();
+            yield return new WaitForSecondsRealtime(0.3f);
         }
 
         IEnumerator Shot(string name)

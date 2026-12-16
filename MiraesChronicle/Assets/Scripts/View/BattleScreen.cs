@@ -1571,6 +1571,21 @@ namespace MiraesChronicle.View
             return false;
         }
 
+        /// <summary>
+        /// AutoTest 用（MC-20261216-03 B5）: 融合度を直接置く。状態と表示（BoardMirror）の両方を同じ値にして描き直す。
+        /// 段階到達の演出・効果は起こさない。TestPaused で止めている間だけ呼ぶ。
+        /// </summary>
+        public void TestSetFusionGauge(int gauge)
+        {
+            if (engine == null) return;
+            engine.State.FusionGauge = gauge;
+            if (mirror != null) mirror.FusionGauge = gauge;
+            SyncBoard();
+        }
+
+        /// <summary>AutoTest 用: 選択パネルに並んでいるカード（交錯の提示）の枚数。パネルが無ければ 0。</summary>
+        public int ChoicePanelCardCount { get { return choicePanel != null && choicePanel.gameObject.activeInHierarchy ? choicePanel.GetComponentsInChildren<CardView>().Length : 0; } }
+
         /// <summary>今見えているトーストの文（見えていなければ空）。</summary>
         public string VisibleToast { get { return toastGroup != null && toastGroup.alpha > 0.01f && toastText != null ? toastText.text : ""; } }
 
