@@ -524,7 +524,7 @@ namespace MiraesChronicle.View
             {
                 case EventType.TurnStarted:
                     SyncBoard();
-                    SpawnBanner(e.Player == Human ? "あなたのターン" : "CPUのターン", e.Player == Human ? Palette.Highlight : Palette.Target, PresentationTiming.TurnBannerShow);
+                    SpawnBanner(e.Player == Human ? "あなたのターン" : "CPUのターン", e.Player == Human ? Palette.Highlight : Palette.Target, PresentationTiming.TurnBannerShow, turn: true);
                     yield return Tweener.Wait(PresentationTiming.TurnBannerBlock);
                     break;
                 case EventType.CardDrawn:
@@ -757,18 +757,19 @@ namespace MiraesChronicle.View
         }
 
         /// <summary>全幅のバナー（ターン開始・反応・境界融合）。表示は並行、呼び出し側が入力を止める長さだけ待つ。</summary>
-        void SpawnBanner(string text, Color color, float duration, Color? band = null)
+        void SpawnBanner(string text, Color color, float duration, Color? band = null, bool turn = false)
         {
             RemoveOverlayChildren("TurnBanner");
             var bg = UIFactory.Panel(overlay, "TurnBanner", new Color(0, 0, 0, 0.75f), false);
-            UIFactory.Center(bg.rectTransform, 1920, 140, 0, 0);
+            if (turn) PlaceBox(bg.rectTransform, BattleLayout.Banner);
+            else UIFactory.Center(bg.rectTransform, 1920, 140, 0, 0);
             if (band.HasValue)
             {
                 var b = band.Value;
                 var stripe = UIFactory.Image(bg.transform, "Band", new Color(b.r, b.g, b.b, 0.35f), SpriteFactory.Gradient);
                 UIFactory.Stretch(stripe.rectTransform, 0, 0, 0, 0);
             }
-            var t = UIFactory.Text(bg.transform, "Text", text, 54, color, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var t = UIFactory.Text(bg.transform, "Text", text, turn ? 40 : 54, color, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIFactory.Stretch(t.rectTransform);
             UIFactory.AddOutline(t, Color.black, 2f);
             var g = bg.gameObject.AddComponent<CanvasGroup>();

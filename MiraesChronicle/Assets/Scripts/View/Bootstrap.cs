@@ -558,24 +558,32 @@ namespace MiraesChronicle.View
             yield return Shot("13_edit_39");
             Expect(edit.Count == 39 && edit.IsDirty, "right click removes one; dirty");
 
-            // 左クリックで戻す → 未保存ではなくなる。別カードを追加 → 40 枚で拒否
+            // 左クリックで戻す → 未保存ではなくなる。40 枚から追加を続けて両方の上限を確認
             ped = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current) { button = UnityEngine.EventSystems.PointerEventData.InputButton.Left };
             UnityEngine.EventSystems.ExecuteEvents.Execute(cv.gameObject, ped, UnityEngine.EventSystems.ExecuteEvents.pointerClickHandler);
             Expect(edit.Count == 40 && !edit.IsDirty, "left click adds back; not dirty (snapshot compare)");
             string other = null;
             foreach (var def in CardDatabase.All) if (def.IsDeckCard && !preset.Cards.Contains(def.Id)) { other = def.Id; break; }
-            bool added = edit.TryAdd(other);
+            Expect(edit.TryAdd(other) && edit.Count == 41, "41枚目を追加できる");
+            Expect(edit.TryAdd(other) && edit.TryAdd(other) && edit.TryAdd(other)
+                && DeckRules.CountOf(edit.Cards, other) == 4, "同名4枚目を追加できる");
+            Expect(!edit.TryAdd(other) && edit.Count == 44 && edit.ToastText == "同じカードは4枚までです",
+                "同名5枚目を拒否：" + edit.ToastText);
+
+            // 同名上限と競合しないよう、61枚目には追加可能な別のカードを使う。
+            foreach (var def in CardDatabase.All)
+            {
+                if (edit.Count >= Rules.DeckSizeMax) break;
+                if (def.IsDeckCard && DeckRules.CountOf(edit.Cards, def.Id) == 0) edit.TryAdd(def.Id);
+            }
+            string extra = null;
+            foreach (var def in CardDatabase.All)
+                if (def.IsDeckCard && DeckRules.CountOf(edit.Cards, def.Id) < Rules.MaxCopies) { extra = def.Id; break; }
+            Expect(edit.Count == 60 && DeckRules.Check(edit.Cards).IsValid, "60枚で対戦できる");
+            Expect(extra != null && !edit.TryAdd(extra) && edit.Count == 60 && edit.ToastText == "デッキは60枚までです",
+                "61枚目を拒否：" + edit.ToastText);
             yield return new WaitForSecondsRealtime(0.3f);
             yield return Shot("14_edit_full_reject");
-            Expect(!added && edit.Count == 40 && edit.ToastText.Length > 0, "add at 40 rejected with toast: " + edit.ToastText);
-
-            // 4 枚目の拒否
-            edit.TryRemove(target);
-            string three = null;
-            var cnt = new System.Collections.Generic.Dictionary<string, int>();
-            foreach (var c in edit.Cards) { int v; cnt.TryGetValue(c, out v); cnt[c] = v + 1; }
-            foreach (var kv in cnt) if (kv.Value >= 3) { three = kv.Key; break; }
-            if (three != null) Expect(!edit.TryAdd(three), "4th copy rejected: " + edit.ToastText);
 
             // マイデッキで CPU 同士 1 戦
             var spec = DeckSpec.FromUser(DeckStore.Find(deck.Id));
@@ -725,7 +733,11 @@ namespace MiraesChronicle.View
             string how = all.ToString();
             bool colorsOk = true;
             foreach (var c in Rules.ColorOrder) if (how.IndexOf(Rules.ColorName(c) + "：", StringComparison.Ordinal) < 0) colorsOk = false;
-            Expect(colorsOk && how.Contains("堅牢") && how.Contains("吸命") && how.Contains("手札破壊") && how.Contains("「対戦開始」"), "how-to has 7 colors, 堅牢・吸命・手札破壊 and the new flow (" + HowToPanel.PageCount + " pages)");
+            Expect(colorsOk, "遊び方に7属性を掲載");
+            foreach (var term in new[] { "残響", "反応", "チャージ", "境界融合", "交錯", "攻撃誘引", "疾風", "貫通", "吸収", "軽減1", "吸命", "手札破壊", "「対戦開始」" })
+                Expect(how.Contains(term), "遊び方に掲載：" + term);
+            foreach (var oldTerm in new[] { "守護", "速攻", "堅牢", "森", "炎" })
+                Expect(!how.Contains(oldTerm), "遊び方から旧用語を除外：" + oldTerm);
         }
 
         // ------------------------------------------------------------ v1.2.0 のマイデッキのファイル（T-5）
@@ -766,7 +778,7 @@ namespace MiraesChronicle.View
                 if (d3 != null)
                 {
                     var c3 = DeckRules.Check(d3.Cards);
-                    Expect(!c3.IsValid && c3.Count == 9 && BattleSetupScreen.ShortReason(c3) == "9 / 40 枚", "fixture deck 3: 9 cards, invalid (" + BattleSetupScreen.ShortReason(c3) + ")");
+                    Expect(!c3.IsValid && c3.Count == 9 && BattleSetupScreen.ShortReason(c3) == "9 / 40〜60 枚", "fixture deck 3: 9 cards, invalid (" + BattleSetupScreen.ShortReason(c3) + ")");
                 }
                 if (d4 != null) Expect(d4.Cards.Count == 0 && !DeckRules.Check(d4.Cards).IsValid, "fixture deck 4: empty, invalid");
             }

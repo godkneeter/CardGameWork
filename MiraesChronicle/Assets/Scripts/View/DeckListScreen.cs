@@ -10,6 +10,8 @@ namespace MiraesChronicle.View
     /// <summary>属性内訳とコストカーブ（文字と数字つき。色だけに頼らない）。一覧と編集画面で共用。</summary>
     public sealed class DeckStatsPanel
     {
+        public static string CountLabel(int count) => $"{count} / {Rules.DeckSizeMin}〜{Rules.DeckSizeMax} 枚";
+
         // 属性チップは Rules.ColorOrder の順に Rules.ColorCount 個（v0.8 で 7 個）
         readonly Text[] chips = new Text[Rules.ColorCount];
         readonly Image[] chipBg = new Image[Rules.ColorCount];
@@ -286,7 +288,7 @@ namespace MiraesChronicle.View
             var badge = UIFactory.Text(img.transform, "Badge", chk.IsValid ? "対戦可" : "未完成", 22, chk.IsValid ? Palette.Highlight : new Color(1f, 0.6f, 0.45f), TextAnchor.MiddleRight, FontStyle.Bold);
             UIFactory.Place(badge.rectTransform, 640, 6, 210, 46);
             int warns = 0; foreach (var i in chk.Issues) if (!i.IsError) warns++;
-            string info = chk.Count + " / " + Rules.DeckSize + " 枚　・　" + DeckStatsPanel.ColorLabel(d.Cards) + (warns > 0 ? "　・　注意 " + warns : "") +
+            string info = DeckStatsPanel.CountLabel(chk.Count) + "　・　" + DeckStatsPanel.ColorLabel(d.Cards) + (warns > 0 ? "　・　注意 " + warns : "") +
                 "　・　更新 " + FormatTime(d.UpdatedMs);
             var sub = UIFactory.Text(img.transform, "Info", info, 20, Palette.TextDim, TextAnchor.MiddleLeft);
             sub.supportRichText = false;
@@ -323,7 +325,7 @@ namespace MiraesChronicle.View
             ScreenRouter.SelectedUserDeckId = d.Id;
             var chk = DeckRules.Check(d.Cards);
             headName.text = d.Name;
-            headStatus.text = chk.Count + " / " + Rules.DeckSize + " 枚　" + (chk.IsValid ? "対戦可" : "未完成") + "　・　" + DeckStatsPanel.ColorLabel(d.Cards);
+            headStatus.text = DeckStatsPanel.CountLabel(chk.Count) + "　" + (chk.IsValid ? "対戦可" : "未完成") + "　・　" + DeckStatsPanel.ColorLabel(d.Cards);
             headStatus.color = chk.IsValid ? Palette.Highlight : new Color(1f, 0.6f, 0.45f);
             stats.Refresh(chk);
             string issues = DeckStatsPanel.IssueText(chk);
@@ -331,7 +333,7 @@ namespace MiraesChronicle.View
             issueText.text = issues.Length > 0 ? issues : "問題はありません。";
             bool ro = DeckStore.ReadOnly;
             UIFactory.SetInteractable(battleBtn, chk.IsValid);
-            battleReason.text = chk.IsValid ? "" : "40枚ちょうどにすると対戦できます（いま " + chk.Count + " 枚）";
+            battleReason.text = chk.IsValid ? "" : "対戦できません：" + BattleSetupScreen.ShortReason(chk);
             UIFactory.SetInteractable(editBtn, !ro);
             UIFactory.SetInteractable(copyBtn, !ro && DeckStore.CanCreate);
             UIFactory.SetInteractable(deleteBtn, !ro);

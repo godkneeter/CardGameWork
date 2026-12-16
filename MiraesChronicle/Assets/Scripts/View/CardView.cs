@@ -313,15 +313,20 @@ namespace MiraesChronicle.View
             var keywords = Rules.KeywordList(Def.Keywords);
             if (full)
             {
-                typeText = UIFactory.Text(Body, "Type", TypeLine(), Mathf.RoundToInt(11 * k), Palette.Light(col));
-                Frac(typeText.rectTransform, 0.06f, 0.52f, 0.94f, 0.60f);
+                // 長い勢力名・種族名でも、折り返した行が絵にかからないようにする。
+                string typeLine = TypeLine();
+                float typeWidth = w * (artFrame ? 0.86f : 0.88f);
+                int typeSize = Mathf.Min(Mathf.RoundToInt(11 * k), Mathf.FloorToInt(typeWidth / typeLine.Length));
+                typeText = UIFactory.Text(Body, "Type", typeLine, Mathf.Max(1, typeSize), Palette.Light(col));
+                typeText.horizontalOverflow = HorizontalWrapMode.Overflow;
+                Frac(typeText.rectTransform, 0.06f, 0.535f, 0.94f, 0.60f);
                 float textTop = 0.60f;
                 if (artFrame)
                 {
                     // 枠素材：種別の行は下部の文字欄（クリーム色）の上端、キーワードチップは窓の下端に重ねる
-                    Frac(typeText.rectTransform, 0.07f, CardSkin.FrameTextTop - 0.005f, 0.93f, CardSkin.FrameTextTop + 0.045f);
+                    Frac(typeText.rectTransform, 0.07f, CardSkin.FrameTextTop + 0.01f, 0.93f, CardSkin.FrameTextTop + 0.06f);
                     typeText.color = TypeOnArtColor;
-                    textTop = CardSkin.FrameTextTop + 0.045f;
+                    textTop = CardSkin.FrameTextTop + 0.06f;
                     if (keywords.Count > 0) chipRow = BuildChips(keywords, k, CardSkin.FrameWindowBottom - 0.06f, CardSkin.FrameWindowBottom - 0.008f);
                 }
                 else if (keywords.Count > 0)

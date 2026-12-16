@@ -279,7 +279,7 @@ namespace MiraesChronicle.View
             detailRemove = UIFactory.Button(panel.transform, "Remove", "1枚減らす", 24, Palette.PanelLight, () => { if (detailId != null) TryRemove(detailId); });
             UIFactory.Place((RectTransform)detailRemove.transform, 13, 552, 270, 64);
             var kw = UIFactory.Text(panel.transform, "Keywords",
-                "速攻：出たターンから攻撃\n守護：先にこのユニットを攻撃させる\n吸収：攻撃力ぶん回復\n貫通：余ったダメージを相手へ\n堅牢：受けるダメージ−1\n登場時／破壊時：出た時／破壊時の効果\nデッキは40枚ちょうど、\n同じカードは3枚まで。",
+                "疾風：出たターンから攻撃\n攻撃誘引：先にこのユニットを攻撃させる\n吸収：戦闘で与えたダメージぶん回復\n貫通：余ったダメージを相手へ\n軽減1：受けるダメージ−1\n登場時／破壊時：出た時／破壊時の効果\nデッキは40〜60枚、\n同じカードは4枚まで。",
                 18, Palette.TextDim, TextAnchor.UpperLeft);
             UIFactory.Place(kw.rectTransform, 16, 636, 270, 310);
             detailAdd.gameObject.SetActive(false); detailRemove.gameObject.SetActive(false);
@@ -334,10 +334,10 @@ namespace MiraesChronicle.View
             return n;
         }
 
-        /// <summary>プールのバッジと暗転を更新。changed = null なら全体。40 枚の境界を跨いだら全体。</summary>
+        /// <summary>プールのバッジと暗転を更新。changed = null なら全体。枚数上限を跨いだら全体。</summary>
         void RefreshPoolStates(string changed)
         {
-            bool full = cards.Count >= Rules.DeckSize;
+            bool full = cards.Count >= Rules.DeckSizeMax;
             foreach (var def in pool)
             {
                 if (changed != null && def.Id != changed) continue;
@@ -346,8 +346,8 @@ namespace MiraesChronicle.View
                 badge.SetActive(n > 0);
                 poolBadgeTexts[def.Id].text = "デッキ " + n + " / " + Rules.MaxCopies;
                 var cv = poolViews[def.Id];
-                if (n >= Rules.MaxCopies) cv.SetDim(true, "3枚まで");
-                else if (full) cv.SetDim(true, "40枚");
+                if (n >= Rules.MaxCopies) cv.SetDim(true, Rules.MaxCopies + "枚まで");
+                else if (full) cv.SetDim(true, Rules.DeckSizeMax + "枚");
                 else cv.SetDim(false, "");
             }
         }
@@ -458,10 +458,12 @@ namespace MiraesChronicle.View
         void RefreshRight()
         {
             var chk = DeckRules.Check(cards);
-            int n = chk.Count, size = Rules.DeckSize;
-            string state = n == size ? "完成・対戦可" : (n < size ? "あと " + (size - n) + " 枚" : (n - size) + " 枚多い");
-            countText.text = n + " / " + size + " 枚　" + state;
-            countText.color = n == size ? Palette.Highlight : Palette.Text;
+            int n = chk.Count;
+            string state = n < Rules.DeckSizeMin ? $"あと {Rules.DeckSizeMin - n} 枚"
+                : n > Rules.DeckSizeMax ? $"{n - Rules.DeckSizeMax} 枚多い"
+                : chk.IsValid ? "完成・対戦可" : "対戦不可";
+            countText.text = DeckStatsPanel.CountLabel(n) + "　" + state;
+            countText.color = chk.IsValid ? Palette.Highlight : Palette.Text;
             countSub.text = "ユニット " + chk.Units + "　スペル " + chk.Spells + "　・　" + DeckStatsPanel.ColorLabel(cards);
             stats.Refresh(chk);
             string issues = DeckStatsPanel.IssueText(chk);
@@ -558,11 +560,11 @@ namespace MiraesChronicle.View
                 CoroutineHost.Start(Tweener.Shake(countText.rectTransform, 6, 0.25f, countBasePos));
                 return false;
             }
-            bool wasFull = cards.Count >= Rules.DeckSize;
+            bool wasFull = cards.Count >= Rules.DeckSizeMax;
             cards.Add(id);
             cards.Sort(DeckRules.CanonicalOrder);
             SfxPlayer.Play(Sfx.Charge);
-            bool nowFull = cards.Count >= Rules.DeckSize;
+            bool nowFull = cards.Count >= Rules.DeckSizeMax;
             RefreshPoolStates(wasFull != nowFull ? null : id);
             RefreshRight();
             RefreshDirty();
@@ -573,10 +575,10 @@ namespace MiraesChronicle.View
         {
             int idx = cards.IndexOf(id);
             if (idx < 0) return false;
-            bool wasFull = cards.Count >= Rules.DeckSize;
+            bool wasFull = cards.Count >= Rules.DeckSizeMax;
             cards.RemoveAt(idx);
             SfxPlayer.Play(Sfx.Click);
-            bool nowFull = cards.Count >= Rules.DeckSize;
+            bool nowFull = cards.Count >= Rules.DeckSizeMax;
             RefreshPoolStates(wasFull != nowFull ? null : id);
             RefreshRight();
             RefreshDirty();
