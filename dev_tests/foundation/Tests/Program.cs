@@ -116,7 +116,7 @@ static class Program
         T.True(!eng.State.InMulligan, "mulligan done");
         T.Eq(5, eng.State.Players[0].Hand.Count, "first player no draw");
         eng.Apply(GameAction.EndTurn(0));
-        T.Eq(6, eng.State.Players[1].Hand.Count, "second player draws");
+        T.Eq(7, eng.State.Players[1].Hand.Count, "second player draws 2 on first turn (C1)");
 
         // ---------- チャージと残響 ----------
         var s1 = BaseState();

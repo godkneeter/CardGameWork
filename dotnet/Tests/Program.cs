@@ -119,6 +119,7 @@ namespace MiraesChronicle.Tests
             RunSoundTests();
             RunMc10Tests(); // MC-20261215-10
             RunMc1607Tests(); // MC-20261216-07
+            RunMc1704Tests(); // MC-20261217-04
             RunProjectValidationOnFiles(root);
             Console.WriteLine("Unit tests: passed " + passed + ", failed " + failed);
             foreach (var f in failures) Console.WriteLine("  FAIL " + f);
@@ -292,7 +293,7 @@ namespace MiraesChronicle.Tests
                 Eq(Rules.DeckSize - Rules.StartingHand, g.State.Players[0].Deck.Count, "deck"); Eq(Rules.DeckSize - Rules.StartingHand, g.State.Players[1].Deck.Count, "deck p1");
                 Eq(0, g.State.Active, "active");
                 g.Apply(GameAction.EndTurn(0));
-                Eq(6, g.State.Players[1].Hand.Count, "後攻は1枚引く");
+                Eq(7, g.State.Players[1].Hand.Count, "後攻は第1ターンに2枚引く（先攻補償C1）");
                 g.Apply(GameAction.EndTurn(1));
                 Eq(Rules.StartingHand + 1, g.State.Players[0].Hand.Count, "first player draws 1 on turn 2");
             });

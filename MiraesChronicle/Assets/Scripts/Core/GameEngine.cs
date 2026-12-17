@@ -2331,6 +2331,16 @@ namespace MiraesChronicle.Core
                     return;
                 }
             }
+            // 先攻補償 C1（2026-12-17 裁定）: 後攻は自分の第 1 ターン（通算 2 手番目）に、通常ドローの直後で
+            // 交錯の選択・開始時誘発より前に、追加で 1 枚引く。通常ドローと同じ経路（山札切れは敗北）。
+            if (p.Index != s.FirstPlayer && s.PlayerTurnOf(p.Index) == 1)
+            {
+                if (!DrawCard(p.Index, true))
+                {
+                    StateCheck();
+                    return;
+                }
+            }
             // 交錯の選択
             if (s.Stage >= FusionStage.Crossing && s.Config.FusionPoolIds.Count > 0)
             {
