@@ -233,7 +233,7 @@ namespace MiraesChronicle.View
             string[] cc = { "全て", "1", "2", "3", "4", "5", "6+" };
             for (int i = 0; i < cc.Length; i++) { int v = i == 0 ? -1 : i; Toggle(costBtns, cc[i], CostBtnX + i * CostBtnPitch, 160, CostBtnW, () => { filterCost = v; ApplyFilter(); }, 20); }
             // 3 段目（案内文の行）: 検索
-            searchBox = UIFactory.InputBox(root, "Search", "カード名・効果で検索（例：守護）", 22, 20);
+            searchBox = UIFactory.InputBox(root, "Search", "カード名・効果で検索（例：攻撃誘引）", 22, 20);
             UIFactory.Place(searchBox.GetComponent<RectTransform>(), 24, 218, 420, 40);
             searchBox.onValueChanged.AddListener(v => { filterText = v ?? ""; ApplyFilter(); });
         }
@@ -383,18 +383,21 @@ namespace MiraesChronicle.View
 
         /// <summary>
         /// 検索だけで使う別名（カードの文には出ない語。遊び方・詳細パネルの語で探せるように: review_C E-b）。
-        /// 吸命（Drain）・手札破壊（Discard）。堅牢などのキーワードは KeywordNames で一致する。
+        /// 吸命（Drain）・手札破壊（Discard）。キーワードは KeywordNames（新用語）で一致し、
+        /// 旧キーワード名（守護→攻撃誘引・速攻→疾風・堅牢→軽減1）もここで別名として一致させる（MC-20261216-03 B2）。
         /// </summary>
         public static string SearchAliases(CardDefinition d)
         {
-            if (d == null || d.Effects == null) return "";
+            if (d == null) return "";
+            string old = (d.Has(Keyword.Guard) ? "守護 " : "") + (d.Has(Keyword.Haste) ? "速攻 " : "") + (d.Has(Keyword.Sturdy) ? "堅牢 " : "");
+            if (d.Effects == null) return old;
             bool drain = false, discard = false;
             foreach (var ef in d.Effects)
             {
                 if (ef.Kind == EffectKind.Drain) drain = true;
                 else if (ef.Kind == EffectKind.Discard) discard = true;
             }
-            return (drain ? "吸命 " : "") + (discard ? "手札破壊 " : "");
+            return old + (drain ? "吸命 " : "") + (discard ? "手札破壊 " : "");
         }
 
         /// <summary>検索欄に文字を入れる（AutoTest 用。入力と同じ経路でフィルタを掛け直す）。</summary>
