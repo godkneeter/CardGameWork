@@ -41,12 +41,28 @@ namespace MiraesChronicle.View
             PlayEffect(sound == Sfx.Click ? "button" : sound.ToString().ToLowerInvariant());
         }
 
+        /// <summary>
+        /// MC-20261217-06: 同じ効果音を同じ瞬間に重ねない間隔（秒）。初期手札の配布などで同じ音が同じフレームに重なると
+        /// 音が割れて聞き分けにくくなるため。違う音（ドロー・エネルギー・残響）はそれぞれ鳴る。
+        /// </summary>
+        public const float SameSoundMinInterval = 0.04f;
+        readonly Dictionary<string, float> lastPlayed = new Dictionary<string, float>();
+        /// <summary>直近に鳴らした効果音のキー（AutoTest の記録用）。</summary>
+        internal static string LastEffect { get; private set; }
+
         internal static void PlayEffect(string key)
         {
             if (instance == null || SettingsStore.Se == 0) return;
+            float now = Time.unscaledTime, last;
+            if (instance.lastPlayed.TryGetValue(key, out last) && now - last < SameSoundMinInterval) return;
             var clip = instance.Clip("SE/se_" + key);
             instance.effects.volume = SettingsStore.Se / 100f;
-            if (clip != null) instance.effects.PlayOneShot(clip);
+            if (clip != null)
+            {
+                instance.effects.PlayOneShot(clip);
+                instance.lastPlayed[key] = now;
+                LastEffect = key;
+            }
         }
 
         public static void Menu()

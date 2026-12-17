@@ -59,6 +59,13 @@ namespace MiraesChronicle.Core.Presentation
     // 差分が必要なため、表示盤面へのイベント反映直前に呼ぶ。
     public static class BattleSounds
     {
+        /// <summary>手札をドローしたとき（ターン開始・効果・後攻の追加ドロー・初期手札・マリガンの引き直し）。</summary>
+        public const string DrawKey = "draw";
+        /// <summary>エネルギーが貯まったとき（チャージ・エネルギーブースト）。</summary>
+        public const string ChargeKey = "charge";
+        /// <summary>残響が貯まったとき（生成数 1 以上）。</summary>
+        public const string ResonanceKey = "resonance";
+
         public static void OnAction(ActionResult result, Action<string> play)
         {
             if (!result.Ok) play("error");
@@ -71,6 +78,18 @@ namespace MiraesChronicle.Core.Presentation
             {
                 case EventType.TurnStarted:
                     if (e.Player == human) play("turn");
+                    break;
+                // MC-20261217-06: 効果音3点（ドロー・エネルギー・残響）はここで決める。エンジンは実際に起きたときだけイベントを出す
+                // （山札切れで引けない・チャージ失敗ではイベントが出ない）。3 つは別の音（se_draw・se_charge・se_resonance）。
+                case EventType.CardDrawn:
+                    play(DrawKey);
+                    break;
+                case EventType.Charged:
+                case EventType.Boosted:
+                    play(ChargeKey);
+                    break;
+                case EventType.ResonanceGenerated:
+                    if (e.Amount > 0) play(ResonanceKey);
                     break;
                 case EventType.UnitBuffed:
                     var unit = before.FindBattle(e.CardId);
@@ -90,6 +109,34 @@ namespace MiraesChronicle.Core.Presentation
                     play(color == null ? "reaction" : "reaction_" + color);
                     break;
             }
+        }
+    }
+
+    /// <summary>
+    /// MC-20261217-06: 対戦ログの行とカードの結び付け（ログの行をクリックしてカードを大きく見るため）。
+    /// イベントの DefId・CardId・SourceId（写しで引く）の順に候補を見て、カード名がその行の文に含まれているものだけを返す。
+    /// 文に名前が出ていないカード（伏せられた手札など）は結び付けない＝新しい情報は出さない。見つからなければ null。
+    /// </summary>
+    public static class LogCardLink
+    {
+        public static string Find(GameEvent e, BoardMirror before)
+        {
+            if (e == null || string.IsNullOrEmpty(e.Message)) return null;
+            string hit = Match(e.DefId, e.Message);
+            if (hit != null) return hit;
+            if (before != null)
+            {
+                if (e.CardId != 0) { var c = before.FindAny(e.CardId); if (c != null && (hit = Match(c.DefId, e.Message)) != null) return hit; }
+                if (e.SourceId != 0) { var c = before.FindAny(e.SourceId); if (c != null && (hit = Match(c.DefId, e.Message)) != null) return hit; }
+            }
+            return null;
+        }
+
+        static string Match(string defId, string message)
+        {
+            if (string.IsNullOrEmpty(defId) || !CardDatabase.Exists(defId)) return null;
+            string name = CardDatabase.Get(defId).Name;
+            return !string.IsNullOrEmpty(name) && message.Contains(name) ? defId : null;
         }
     }
 
