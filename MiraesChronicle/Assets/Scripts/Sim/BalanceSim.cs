@@ -15,8 +15,8 @@ namespace MiraesChronicle.Sim
     {
         /// <summary>デッキ勝率の目標帯（SPEC §16）。</summary>
         public const double BandLo = 0.35, BandHi = 0.65;
-        /// <summary>先攻勝率の目標帯（SPEC §16）。</summary>
-        public const double FirstBandLo = 0.45, FirstBandHi = 0.55;
+        /// <summary>先攻勝率の判定帯（2026-12-17 裁定、仕様書13 第9章）。</summary>
+        public const double FirstBandLo = 0.40, FirstBandHi = 0.60;
 
         /// <summary>
         /// 全デッキの順序付きの組（i→j→k の順。同じデッキ同士を含む）を GamesPerPair 戦ずつ回す。
