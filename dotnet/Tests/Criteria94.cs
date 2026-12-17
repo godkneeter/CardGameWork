@@ -11,7 +11,7 @@ namespace MiraesChronicle.Tests
     /// FAIL（合否に入る）:
     ///   (a) CardDatabase の全通常カードが、どれかのプリセットに入っていて、総当たりで 1 回以上使われている（プレイ＋チャージ）。
     ///   (b) 各デッキの総合勝率（ミラーを除く）が §9.4 の帯 35〜65% に入る。
-    ///   (c) 先攻48〜52%、単色47〜53%、ペア45〜55%（MC-20261215-07B）。
+    ///   (c) 先攻40〜60%（2026-12-17 裁定）、単色47〜53%、ペア45〜55%（MC-20261215-07B）。
     ///   (d) 例外 0・上限到達 0（SimResult.Passed）。
     /// 注意（合否に入れない。§9.4 は 3 件以内が目安）:
     ///   - 1 組（先後を合わせた相性）で 80% を超える。
@@ -21,7 +21,7 @@ namespace MiraesChronicle.Tests
     static partial class Program
     {
         const double C94BandLo = BalanceSim.BandLo, C94BandHi = BalanceSim.BandHi;           // §9.4: 35〜65%
-        const double C94FirstLo = 0.48, C94FirstHi = 0.52;
+        const double C94FirstLo = BalanceSim.FirstBandLo, C94FirstHi = BalanceSim.FirstBandHi;
         const double C94TargetLo = 0.40, C94TargetHi = 0.60;                                  // 依頼の目標帯（参考）
         const double C94PairCaution = 0.80;
         const double C94EarthTurnsRatio = 1.25;
