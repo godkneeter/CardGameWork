@@ -22,6 +22,29 @@ namespace MiraesChronicle.View
         public static int Bgm => SettingsCodec.Volume(doc, SettingsCodec.KeyBgm);
         public static int Se => SettingsCodec.Volume(doc, SettingsCodec.KeySe);
 
+        /// <summary>MC-20261217-06: 相手（CPU）の所作を高速にするか（開発者用。既定は false = 通常・間あり）。</summary>
+        public static bool CpuFast => SettingsCodec.CpuPaceIsFast(doc);
+
+        /// <summary>MC-20261217-06: 相手（CPU）の速さを保存する（設定画面と対戦中の F8）。保存できたら true。</summary>
+        public static bool SaveCpuPace(bool fast)
+        {
+            LoadSetupOnce();
+            if (doc != null && !doc.CanSave) return false;
+            try
+            {
+                var next = doc == null ? new SettingsDoc() : SettingsCodec.Parse(SettingsCodec.Encode(doc));
+                next.Set(SettingsCodec.KeyCpuPace, fast ? SettingsCodec.CpuPaceFast : SettingsCodec.CpuPaceNormal);
+                DeckStore.WriteAtomic(FilePath, SettingsCodec.Encode(next), null, false);
+                doc = next;
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[EnergyCharge] 相手の速さを保存できません " + OneLine(e));
+                return false;
+            }
+        }
+
         public static bool SaveVolume(string key, int value)
         {
             LoadSetupOnce();

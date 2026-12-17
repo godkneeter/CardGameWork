@@ -206,6 +206,8 @@ namespace MiraesChronicle.View
     {
         /// <summary>設定パネルの名前（AutoTest が「設定 → クレジット」の導線をたどる）。</summary>
         public const string SettingsPanelPath = "SettingsShade/Settings";
+        /// <summary>設定パネルの「相手の速さ」ボタンの名前（MC-20261217-06。AutoTest 用）。</summary>
+        public const string CpuPaceButtonName = "CpuPace";
 
         public static RectTransform Create(RectTransform stage)
         {
@@ -309,8 +311,17 @@ namespace MiraesChronicle.View
             UIFactory.Place((RectTransform)how.transform, 160, 330, 280, 80);
             var credits = UIFactory.Button(panel, "Credits", "クレジット", 30, Palette.PanelLight, () => CreditsPanel.Show(root));
             UIFactory.Place((RectTransform)credits.transform, 460, 330, 280, 80);
+            // MC-20261217-06: 開発者用の加速。相手（CPU）の所作の間を入れない「高速」と、既定の「通常」を切り替える（対戦中は F8 でも切り替え）
+            Button pace = null;
+            string PaceLabel() => "相手の速さ：" + (SettingsStore.CpuFast ? "高速（開発者用）" : "通常");
+            pace = UIFactory.Button(panel, CpuPaceButtonName, PaceLabel(), 26, Palette.PanelLight, () =>
+            {
+                bool saved = SettingsStore.SaveCpuPace(!SettingsStore.CpuFast);
+                UIFactory.SetButtonLabel(pace, PaceLabel() + (saved ? "" : "（保存不可）"));
+            });
+            UIFactory.Place((RectTransform)pace.transform, 160, 426, 580, 70);
             var close = UIFactory.Button(panel, "Close", "閉じる", 28, Palette.Danger, () => UnityEngine.Object.Destroy(panel.parent.gameObject));
-            UIFactory.Place((RectTransform)close.transform, 300, 520, 300, 80);
+            UIFactory.Place((RectTransform)close.transform, 300, 530, 300, 80);
             return panel;
         }
     }

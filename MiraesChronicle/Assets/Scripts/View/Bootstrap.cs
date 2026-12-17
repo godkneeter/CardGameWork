@@ -159,6 +159,9 @@ namespace MiraesChronicle.View
         /// <summary>settings.txt についての警告（v0.8b の読み取り専用のテストで、1 行・接頭辞つきかを見る）。</summary>
         readonly System.Collections.Generic.List<string> settingsWarnings = new System.Collections.Generic.List<string>();
 
+        /// <summary>AutoTest 中のアプリ全体の音量（MC-20261217-06: 一喜さんの指定で 10%）。</summary>
+        public const float TestAudioVolume = 0.1f;
+
         IEnumerator Start()
         {
             shotDir = ResolveShotDir();
@@ -170,6 +173,9 @@ namespace MiraesChronicle.View
             report.WriteLine("AutoTest start " + DateTime.Now + " screen " + Screen.width + "x" + Screen.height);
             report.WriteLine("font: " + (FontProvider.Font != null ? FontProvider.Font.name : "null") + " fallback=" + FontProvider.UsedFallback);
             Tweener.Speed = 4f;
+            // MC-20261217-06: テストで音を出すときはアプリ自身の音量を 10% にする（OS の音量は変えない。設定ファイルにも書かない）
+            AudioListener.volume = TestAudioVolume;
+            report.WriteLine("app audio volume (AudioListener) = " + AudioListener.volume.ToString("0.00"));
 
             var userFiles = SnapshotUserFiles();
             report.WriteLine("deck store (test): " + DeckStore.OverrideRoot);
@@ -252,6 +258,7 @@ namespace MiraesChronicle.View
             report.Close(); report = null;
             File.WriteAllText(Path.Combine(shotDir, "autotest_exitcode.txt"), errors == 0 ? "0" : "1");
             yield return new WaitForSecondsRealtime(0.5f);
+            AudioListener.volume = 1f; // エディタで続けて遊ぶときに 10% のまま残さない
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else
@@ -986,7 +993,20 @@ namespace MiraesChronicle.View
             if (setup == null) yield break;
             var all = DeckDefinitions.All;
             Expect(setup.CpuTileCount == all.Count + 1, "CPU tiles = random + presets (" + setup.CpuTileCount + ")");
-            Expect(setup.CpuTileBottom <= BattleSetupScreen.AreaBottom, "CPU tiles fit without scrolling (bottom " + setup.CpuTileBottom.ToString("0") + ")");
+            // MC-20261217-06: CPU の一覧は左と同じ大きさのタイルの縦スクロール。「型」は属性の行の下・枠の中
+            Expect(setup.CpuInfoInsideTiles, "CPU tiles: archetype row sits below the color row inside the tile");
+            Expect(setup.CpuTileBottom <= setup.CpuListContentHeight, "CPU tiles are inside the scroll content (bottom " + setup.CpuTileBottom.ToString("0") + " <= " + setup.CpuListContentHeight.ToString("0") + ")");
+            if (setup.CpuListContentHeight > BattleSetupScreen.ListH)
+            {
+                setup.ScrollCpuList(0f);
+                yield return null;
+                float cpuOff = setup.CpuListOffset;
+                Expect(cpuOff > 0.5f, "CPU list scrolls to the bottom (offset " + cpuOff.ToString("0") + ")");
+                yield return Shot("15b_setup_cpu_scrolled");
+                setup.ScrollCpuList(1f);
+                yield return null;
+            }
+            else report.WriteLine("  note CPU list fits without scrolling (content " + setup.CpuListContentHeight.ToString("0") + ")");
             Expect(setup.CurrentTab == BattleSetupScreen.TabPreset && setup.PlayerTileCount == all.Count, "preset tab lists all presets (" + setup.PlayerTileCount + ")");
             Expect(setup.PlayerKey == ScreenRouter.PresetKey(all[0].Id) && setup.CpuKey == null && setup.StartEnabled && setup.SummaryText.Contains("ランダム"),
                 "defaults: first preset vs random, start enabled");
@@ -1014,6 +1034,10 @@ namespace MiraesChronicle.View
             setup = ScreenRouter.ShowBattleSetup();
             yield return new WaitForSecondsRealtime(0.3f);
             Expect(setup.PlayerKey == pk && setup.CpuKey == ck, "previous selection restored (" + pk + " / " + (ck ?? "random") + ")");
+            // MC-20261217-06: CPU の一覧も、前回の選択へ自動スクロールしたとき行の途中で止まらない
+            float cpuListOff = setup.CpuListOffset;
+            Expect(Mathf.Abs(cpuListOff - Mathf.Round(cpuListOff / BattleSetupScreen.PTilePitch) * BattleSetupScreen.PTilePitch) < 0.5f,
+                "CPU list scroll is aligned to a row (offset " + cpuListOff.ToString("0") + ")");
             // MC-20261216-07: 前回の選択へ自動スクロールしても、先頭の行が途中で切れない（スクロール位置が行の間隔の倍数）
             float listOff = setup.PlayerListOffset;
             Expect(Mathf.Abs(listOff - Mathf.Round(listOff / BattleSetupScreen.PTilePitch) * BattleSetupScreen.PTilePitch) < 0.5f,
@@ -1075,7 +1099,7 @@ namespace MiraesChronicle.View
                 Expect(clip != null && Mathf.Abs(clip.length - seconds) < 0.01f, key + " の長さ " + seconds + "秒");
             }
             CheckClip("bgm_title", 45); CheckClip("bgm_battle", 45); CheckClip("bgm_battle_climax", 45);
-            CheckClip("SE/se_draw", 0.350f);
+            CheckClip("SE/se_draw", 0.214f); // MC-20261217-06: カードを引く擦過音に作り直し
             CheckClip("SE/se_play", 0.094f);
             CheckClip("SE/se_charge", 0.680f);
             CheckClip("SE/se_resonance", 1.200f);
@@ -1112,6 +1136,16 @@ namespace MiraesChronicle.View
             SettingsStore.LoadSetupOnce();
             yield return null;
             Expect(SettingsStore.Se == 0 && SfxPlayer.EffectsMuted, "再起動相当の効果音消音");
+            // MC-20261217-06: 相手（CPU）の速さ。既定は通常（間あり）、保存して読み直すと高速、通常へ戻せる
+            if (!ResetSettingsFile("cpu pace")) yield break;
+            SettingsStore.ResetForTest();
+            SettingsStore.LoadSetupOnce();
+            Expect(!SettingsStore.CpuFast, "相手の速さの既定は通常");
+            Expect(SettingsStore.SaveCpuPace(true), "相手の速さ（高速）の保存");
+            SettingsStore.ResetForTest();
+            SettingsStore.LoadSetupOnce();
+            Expect(SettingsStore.CpuFast && ReadSettingsRaw().Contains(SettingsCodec.KeyCpuPace + "=" + SettingsCodec.CpuPaceFast), "再起動相当で相手の速さ（高速）が残る");
+            Expect(SettingsStore.SaveCpuPace(false) && !SettingsStore.CpuFast, "相手の速さを通常へ戻す");
             ResetSettingsFile("setup end");
         }
 
@@ -1421,6 +1455,30 @@ namespace MiraesChronicle.View
             string toast = bs.VisibleToast;
             yield return new WaitForSecondsRealtime(0.5f);
             Expect(bs.CountFizzled == f0 + 1 && toast == fizzleMsg, "EffectFizzled shows a toast (count " + (bs.CountFizzled - f0) + ", toast \"" + toast + "\")");
+
+            // MC-20261217-06: 右上の詳細のカードをクリックすると前面に大きく出る。閉じる。ログの行のクリックでも同じ前面表示
+            Expect(bs.LastCpuPause == 0f, "AutoTest では CPU の所作の後に間を入れない (" + bs.LastCpuPause + ")");
+            if (unitId != 0)
+            {
+                Expect(bs.TestHoverBattleUnit(unitId), "hovering a unit shows the detail (id " + unitId + ")");
+                Expect(bs.OpenDetailZoom() && bs.ZoomOpen && bs.ZoomDefId != null, "clicking the detail opens the zoomed card (" + bs.ZoomDefId + ")");
+                yield return new WaitForSecondsRealtime(0.3f);
+                yield return Shot("26_card_zoom");
+                bs.CloseZoom();
+                yield return null;
+                Expect(!bs.ZoomOpen, "zoomed card closes");
+            }
+            report.WriteLine("  log rows " + bs.LogRowCount + " linked " + bs.LinkedLogRowCount);
+            Expect(bs.LinkedLogRowCount > 0, "some log rows are linked to cards (" + bs.LinkedLogRowCount + "/" + bs.LogRowCount + ")");
+            if (bs.LinkedLogRowCount > 0)
+            {
+                Expect(bs.ClickLastLinkedLogRow() && bs.ZoomDefId != null, "clicking a linked log row opens the zoomed card (" + bs.ZoomDefId + ")");
+                yield return new WaitForSecondsRealtime(0.3f);
+                yield return Shot("27_log_zoom");
+                bs.CloseZoom();
+                yield return null;
+                Expect(!bs.ZoomOpen, "zoom from the log closes");
+            }
 
             bs.TestPaused = false;
             ScreenRouter.ShowTitle();

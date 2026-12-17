@@ -9,7 +9,7 @@ namespace MiraesChronicle.View
     /// <summary>
     /// 対戦の準備画面（PROPOSAL_v0.8 §9.5、review_C S-1〜S-6）。
     /// 左: 自分のデッキ（「プリセット／マイデッキ」のタブ、縦スクロール。無効なマイデッキは灰色で理由つき）。
-    /// 右: CPU のデッキ（ランダム＋プリセット。3 列、スクロールなし）。
+    /// 右: CPU のデッキ（ランダム＋プリセット。MC-20261217-06 から自分の側と同じ 2 列の縦スクロール。枠を大きくして「型」を枠の中に収めた）。
     /// 下: 選んでいる組み合わせと「対戦開始」。前回の選択は ScreenRouter.SetupPlayer / SetupCpu。
     /// 「対戦開始」で対戦が始まったら settings.txt に保存し、次の起動でも戻す（SettingsStore、PROPOSAL_v0.8b §5 §2）。
     /// </summary>
@@ -19,7 +19,8 @@ namespace MiraesChronicle.View
         public const float LeftX = 40, LeftW = 900, RightX = 980, RightW = 900, AreaTop = 110, AreaBottom = 876;
         public const float ListY = 180, ListH = 690;            // 左のスクロール（180〜870）
         public const float PTileH = 118, PTilePitch = 128, PTileGap = 10;
-        public const float CpuTop = 180, CpuAreaH = 690, CpuGap = 12, CpuCols = 3, CpuMaxPitch = 138;
+        // MC-20261217-06: CPU の一覧も左と同じ大きさのタイル（PTileH・PTilePitch）を 2 列で並べ、縦スクロールで選ぶ
+        public const float CpuListX = 990, CpuListW = 880;
         public const float BottomY = 890;
 
         public const int TabPreset = 0, TabMyDeck = 1;
@@ -38,8 +39,8 @@ namespace MiraesChronicle.View
 
         RectTransform root;
         ModalStack modals;
-        RectTransform listContent;
-        ScrollRect listScroll;
+        RectTransform listContent, cpuContent;
+        ScrollRect listScroll, cpuScroll;
         Text emptyText, summaryPlayer, summaryCpu, startReason, note;
         /// <summary>保存していた自分のデッキが使えず既定に戻した（注記で知らせる）。</summary>
         string restoreFallbackFrom;
@@ -59,8 +60,14 @@ namespace MiraesChronicle.View
         public bool StartEnabled { get { return startBtn != null && startBtn.interactable; } }
         public string SummaryText { get { return (summaryPlayer != null ? summaryPlayer.text : "") + "\n" + (summaryCpu != null ? summaryCpu.text : ""); } }
         public ModalStack Modals { get { return modals; } }
-        /// <summary>CPU のタイルの配置（AutoTest で画面に収まることを確かめる）。</summary>
+        /// <summary>CPU のタイルの一番下（一覧の中の座標。AutoTest 用）。</summary>
         public float CpuTileBottom { get; private set; }
+        /// <summary>CPU の一覧の中身の高さ（ListH を超えるとスクロールする。AutoTest 用）。</summary>
+        public float CpuListContentHeight { get { return cpuContent != null ? cpuContent.sizeDelta.y : 0f; } }
+        /// <summary>CPU の一覧の今のスクロール位置（AutoTest 用。0 = 先頭）。</summary>
+        public float CpuListOffset { get { return cpuContent != null ? cpuContent.anchoredPosition.y : 0f; } }
+        /// <summary>CPU のタイルの「型」の行が、どのタイルでも属性の行の下・枠の中に収まっているか（AutoTest 用）。</summary>
+        public bool CpuInfoInsideTiles { get; private set; }
         /// <summary>下の注記の文（AutoTest 用）。</summary>
         public string NoteText { get { return note != null ? note.text : ""; } }
         /// <summary>保存していたデッキが見つからず既定に戻したことを注記で知らせているか。</summary>
@@ -175,6 +182,7 @@ namespace MiraesChronicle.View
             UIFactory.Place(rp.rectTransform, RightX, AreaTop, RightW, AreaBottom - AreaTop);
             var rh = UIFactory.Text(root, "RightHead", "CPU のデッキ", 30, Palette.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIFactory.Place(rh.rectTransform, 1000, 118, 600, 52);
+            cpuContent = UIFactory.ScrollArea(root, "CpuList", CpuListX, ListY, CpuListW, ListH, out cpuScroll);
 
             // 下: 選んでいる組み合わせ（スクロールで選択中のタイルが見えなくても、何を選んだかわかるように: S-4）
             var sp = UIFactory.Panel(root, "Summary", new Color(0.05f, 0.06f, 0.10f, 0.95f), false);
@@ -372,45 +380,61 @@ namespace MiraesChronicle.View
         void BuildCpuTiles()
         {
             cpuTiles.Clear();
+            UIFactory.Clear(cpuContent);
             var all = DeckDefinitions.All;
             int count = all.Count + 1;
-            int cols = (int)CpuCols;
-            int rows = (count + cols - 1) / cols;
-            float pitch = Mathf.Min(CpuMaxPitch, Mathf.Floor(CpuAreaH / Mathf.Max(1, rows)));
-            float h = pitch - 10;
-            float areaW = RightW - 2 * 10;
-            float w = Mathf.Floor((areaW - (cols - 1) * CpuGap) / cols);
+            float cw = CpuListW - 14 - 3 * PTileGap; // Viewport はスクロールバー分の 14 を引いた幅
+            float w = Mathf.Floor(cw / 2), h = PTileH;
+            const float infoY = 82, infoH = 30, colorY = 48, colorH = 30;
             CpuTileBottom = 0;
+            CpuInfoInsideTiles = infoY >= colorY + colorH && infoY + infoH <= h;
             for (int i = 0; i < count; i++)
             {
-                float x = RightX + 10 + (i % cols) * (w + CpuGap), y = CpuTop + (i / cols) * pitch;
+                float x = PTileGap + (i % 2) * (w + PTileGap), y = PTileGap + (i / 2) * PTilePitch;
                 CpuTileBottom = Mathf.Max(CpuTileBottom, y + h);
                 if (i == 0)
                 {
-                    var t = MakeTile(root, "random", x, y, w, h, true, () => SelectCpu(null));
-                    t.Name = UIFactory.Text(t.Bg.transform, "Name", "ランダム", 24, Palette.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
-                    UIFactory.Place(t.Name.rectTransform, 16, 8, w - 28, 36);
+                    var t = MakeTile(cpuContent, "random", x, y, w, h, true, () => SelectCpu(null));
+                    t.Name = UIFactory.Text(t.Bg.transform, "Name", "ランダム", 26, Palette.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
+                    UIFactory.Place(t.Name.rectTransform, 28, 6, w - 40, 40);
                     var sub = UIFactory.Text(t.Bg.transform, "Info", "毎回プリセットから選ぶ\n（自分と同じデッキは除く）", 18, Palette.TextDim, TextAnchor.UpperLeft);
-                    UIFactory.Place(sub.rectTransform, 16, 48, w - 28, h - 52);
+                    UIFactory.Place(sub.rectTransform, 28, 50, w - 40, h - 56);
                     t.ColorText = "ランダム";
                     cpuTiles.Add(t);
                     continue;
                 }
                 var d = all[i - 1];
                 string id = d.Id;
-                var tile = MakeTile(root, id, x, y, w, h, true, () => SelectCpu(id));
+                var tile = MakeTile(cpuContent, id, x, y, w, h, true, () => SelectCpu(id));
                 var band = UIFactory.Image(tile.Bg.transform, "Band", Palette.Of(d.ColorA), SpriteFactory.Rounded);
-                UIFactory.Place(band.rectTransform, 4, 8, 6, h - 16);
-                tile.Name = UIFactory.Text(tile.Bg.transform, "Name", d.Name, 24, Palette.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
-                tile.Name.resizeTextForBestFit = true; tile.Name.resizeTextMinSize = 22; tile.Name.resizeTextMaxSize = 24;
-                UIFactory.Place(tile.Name.rectTransform, 16, 6, w - 28, 38);
-                tile.ColorText = BuildColorRow(tile.Bg.transform, d.Colors, 0, 16, 48, 30, 18, false);
+                UIFactory.Place(band.rectTransform, 8, 8, 10, h - 16);
+                tile.Name = UIFactory.Text(tile.Bg.transform, "Name", d.Name, 26, Palette.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
+                tile.Name.resizeTextForBestFit = true; tile.Name.resizeTextMinSize = 20; tile.Name.resizeTextMaxSize = 26;
+                UIFactory.Place(tile.Name.rectTransform, 28, 6, w - 28 - 96, 40);
+                tile.ColorText = BuildColorRow(tile.Bg.transform, d.Colors, 0, 28, colorY, colorH, 18, false);
+                // 「型」（速攻・制御など）は属性の行の下の段（枠の中）に置く。長い文は切る
                 var info = UIFactory.Text(tile.Bg.transform, "Info", d.Archetype ?? "", 18, Palette.TextDim, TextAnchor.MiddleLeft);
-                info.verticalOverflow = VerticalWrapMode.Truncate; // 長い文は隣に重ねず切る
-                UIFactory.Place(info.rectTransform, 16, h - 40, w - 28, 32);
+                info.verticalOverflow = VerticalWrapMode.Truncate;
+                UIFactory.Place(info.rectTransform, 28, infoY, w - 28 - 96, infoH);
+                AddKeyArt(tile.Bg.transform, d, w - 88, 18, 76);
                 cpuTiles.Add(tile);
             }
+            cpuContent.sizeDelta = new Vector2(0, ListContentHeight((count + 1) / 2));
+            cpuScroll.verticalNormalizedPosition = 1f;
+            EnsureCpuSelectedVisible();
         }
+
+        void EnsureCpuSelectedVisible()
+        {
+            int idx = 0; // 0 = ランダム
+            for (int i = 0; i < cpuTiles.Count; i++) if (cpuKey != null && cpuTiles[i].Key == cpuKey) { idx = i; break; }
+            float contentH = cpuContent.sizeDelta.y;
+            if (contentH <= ListH) return;
+            cpuContent.anchoredPosition = new Vector2(cpuContent.anchoredPosition.x, ListScrollFor(idx / 2, contentH));
+        }
+
+        /// <summary>CPU の一覧をスクロールする（0 = 下端、1 = 上端。AutoTest 用）。</summary>
+        public void ScrollCpuList(float normalized) { cpuScroll.verticalNormalizedPosition = Mathf.Clamp01(normalized); }
 
         // ================================================================== 表示の更新
 

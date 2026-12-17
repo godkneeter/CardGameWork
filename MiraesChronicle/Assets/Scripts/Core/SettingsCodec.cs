@@ -83,6 +83,16 @@ namespace MiraesChronicle.Core
         }
 
         public const string KeyVersion = "version", KeyPlayer = "setup.player", KeyCpu = "setup.cpu";
+        /// <summary>MC-20261217-06: 相手（CPU）の所作の速さ（開発者用）。"fast" で間を入れない。無い・ほかの値は通常（間あり）。</summary>
+        public const string KeyCpuPace = "battle.cpu_pace";
+        public const string CpuPaceNormal = "normal", CpuPaceFast = "fast";
+
+        /// <summary>CPU の所作を高速にするか（既定は false = 通常）。</summary>
+        public static bool CpuPaceIsFast(SettingsDoc doc)
+        {
+            string v = doc?.Get(KeyCpuPace);
+            return v != null && string.Equals(v.Trim(), CpuPaceFast, StringComparison.OrdinalIgnoreCase);
+        }
         public const string HeaderComment = "# EnergyChargeDuel settings";
 
         static readonly Encoding Utf8Strict = new UTF8Encoding(false, true);
