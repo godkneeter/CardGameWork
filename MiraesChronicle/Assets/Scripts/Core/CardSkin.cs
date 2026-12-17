@@ -200,6 +200,39 @@ namespace MiraesChronicle.Core.Presentation
     /// 名前が *Block の値は、その間プレイヤーの入力を止める（イベント再生の待ち）。すべて MaxInputBlock 以下にする（テストで検証）。
     /// それ以外は入力を止めずに並行して再生する。
     /// </summary>
+    /// <summary>
+    /// MC-20261217-06: 相手（CPU）の所作の間（秒）。人が前の所作の結果を読み取れてから次が始まるように、
+    /// CPU の行動の演出が終わった後に所作の種類ごとの間を入れる。演出速度（Tweener.Speed）で割られる。
+    /// 高速（開発者用。settings.txt の battle.cpu_pace=fast）は間を入れない。AutoTest でも間を入れない。
+    /// </summary>
+    public static class CpuPacing
+    {
+        /// <summary>CPU が行動を決める前の間（通常）。従来の BattleScreen.CpuDelay の既定値と同じ。</summary>
+        public const float ThinkNormal = 0.6f;
+        /// <summary>CPU が行動を決める前の間（高速）。</summary>
+        public const float ThinkFast = 0.15f;
+
+        /// <summary>行動の演出が終わった後の間（秒）。fast なら 0。</summary>
+        public static float After(ActionType type, bool fast)
+        {
+            if (fast) return 0f;
+            switch (type)
+            {
+                case ActionType.Charge: return 0.7f;        // 「+エネルギー」と残響の表示を見てから
+                case ActionType.Play: return 0.9f;          // 出したカードの大写し（1.1 秒）が消えるころまで
+                case ActionType.Attack: return 0.8f;        // ダメージの数字・破壊を見てから
+                case ActionType.React: return 0.9f;         // 反応の帯（1.0 秒）が消えるころまで
+                case ActionType.EndTurn: return 0.3f;       // 直後にターン開始の帯が出るので短く
+                case ActionType.Mulligan: return 0.4f;
+                case ActionType.Concede: return 0f;
+                default: return 0.6f;                       // 選択（消去・交錯・誘発順・手札破壊・接触）
+            }
+        }
+
+        /// <summary>CPU が行動を決める前の間（秒）。</summary>
+        public static float Think(bool fast) { return fast ? ThinkFast : ThinkNormal; }
+    }
+
     public static class PresentationTiming
     {
         /// <summary>入力を止める演出の上限（1 回あたり）。</summary>

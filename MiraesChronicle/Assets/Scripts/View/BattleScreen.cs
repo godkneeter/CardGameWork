@@ -20,6 +20,17 @@ namespace MiraesChronicle.View
         public void OnPointerClick(PointerEventData e) { if (Clicked != null) Clicked(Player, e); }
     }
 
+    /// <summary>MC-20261217-06: 対戦ログの 1 行（結び付いたカードの ID。null ならクリックしても何もしない）。</summary>
+    public sealed class LogRowLink : MonoBehaviour, IPointerClickHandler
+    {
+        public string DefId;
+        public Action<LogRowLink> Clicked;
+        public void OnPointerClick(PointerEventData e)
+        {
+            if (e.button == PointerEventData.InputButton.Left && !e.dragging && Clicked != null) Clicked(this);
+        }
+    }
+
     /// <summary>
     /// 対戦画面。GameController（進行・入力）と BoardView（描画）を兼ねる。
     /// 描画は BoardMirror（イベントから組み立てた盤面）だけを見る。
@@ -47,7 +58,11 @@ namespace MiraesChronicle.View
         public bool AutoPlay;
         public Action<BattleScreen> OnGameFinished;
         public GameState FinalState { get { return engine != null ? engine.State : null; } }
-        public float CpuDelay = 0.6f;
+        public float CpuDelay = CpuPacing.ThinkNormal;
+        /// <summary>MC-20261217-06: CPU の所作の後に間を入れるか（AutoTest と自動対戦では入れない）。</summary>
+        public bool CpuPacingEnabled { get { return !AutoPlay && !AutoTestRunner.Active; } }
+        /// <summary>MC-20261217-06: 直前に入れた CPU の所作の後の間（秒。AutoTest の記録用）。</summary>
+        public float LastCpuPause { get; private set; }
 
         // v0.8 新しい仕組みが画面で起きた回数（AutoTest の report 用: review_C T-2）
         public int CountDiscarded { get; private set; }
@@ -78,7 +93,7 @@ namespace MiraesChronicle.View
         RectTransform oppResPanel, myResPanel, fusionPanel, choicePanel;
         string resSig0, resSig1, fusionSig, choiceSig;
         Button reactButton;
-        Text oppLeaderText, myLeaderText, oppLifeText, myLifeText, turnText, bannerText, logText, toastText;
+        Text oppLeaderText, myLeaderText, oppLifeText, myLifeText, turnText, bannerText, toastText;
         RectTransform oppLeaderRT, myLeaderRT;
         Button endTurnButton, skipTargetButton, cancelButton, speedButton;
         RectTransform detailHolder;
@@ -87,7 +102,21 @@ namespace MiraesChronicle.View
         RectTransform popup;
         CanvasGroup toastGroup;
         Coroutine toastRoutine;
-        readonly List<string> logLines = new List<string>();
+        // MC-20261217-06: ログは 1 行ずつの Text（行をクリックすると、その行に名前が出ているカードを拡大表示する）
+        RectTransform logContent;
+        readonly List<Text> logRows = new List<Text>();
+        const int MaxLogRows = 120;
+        // MC-20261217-06: 右上の詳細表示のカードと、その拡大表示（前面）
+        CardDefinition detailDef;
+        int detailInstance, detailOwner;
+        RectTransform zoomRoot;
+        /// <summary>拡大表示が開いているか（AutoTest 用）。</summary>
+        public bool ZoomOpen { get { return zoomRoot != null; } }
+        /// <summary>拡大表示しているカードの ID（開いていなければ null。AutoTest 用）。</summary>
+        public string ZoomDefId { get; private set; }
+        /// <summary>ログの行数とカードに結び付いた行数（AutoTest 用）。</summary>
+        public int LogRowCount { get { return logRows.Count; } }
+        public int LinkedLogRowCount { get { int n = 0; foreach (var r in logRows) if (r != null && r.GetComponent<LogRowLink>() != null && r.GetComponent<LogRowLink>().DefId != null) n++; return n; } }
         readonly Dictionary<string, CardView> views = new Dictionary<string, CardView>();
         // 盤面の同名スタック表示（View だけの圧縮。エンジンの個体は別々のまま）：個体 ID → 代表 ID、代表 ID → 構成個体（並び順）
         readonly Dictionary<int, int> stackRep = new Dictionary<int, int>();
@@ -213,8 +242,12 @@ namespace MiraesChronicle.View
 
             detailHolder = UIFactory.Rect(stage, "Detail");
             PlaceBox(detailHolder, BattleLayout.Detail);
-            detailHint = UIFactory.Text(detailHolder, "Hint", "カードにマウスを乗せると\nここに詳細が表示されます", 20, Palette.TextDim);
+            detailHint = UIFactory.Text(detailHolder, "Hint", DetailHintText, 20, Palette.TextDim);
             UIFactory.Stretch(detailHint.rectTransform);
+            // MC-20261217-06: 詳細表示の上に透明の受け口を重ね、クリックで拡大表示を開く（詳細のカード自体はクリックを受けない）
+            var detailClick = UIFactory.Image(stage, "DetailClick", new Color(0, 0, 0, 0), null, true);
+            PlaceBox(detailClick.rectTransform, BattleLayout.Detail);
+            detailClick.gameObject.AddComponent<LeaderClick>().Clicked = (p, e) => { if (e.button == PointerEventData.InputButton.Left) OpenDetailZoom(); };
 
             var logBg = UIFactory.Panel(stage, "LogBg", Palette.Panel);
             PlaceBox(logBg.rectTransform, BattleLayout.Log);
@@ -334,8 +367,8 @@ namespace MiraesChronicle.View
 
         void BuildLog(RectTransform parent)
         {
-            var title = UIFactory.Text(parent, "Title", "ログ", 18, Palette.TextDim, TextAnchor.UpperLeft);
-            UIFactory.Place(title.rectTransform, 12, 6, 200, 26);
+            var title = UIFactory.Text(parent, "Title", "ログ（カード名の行をクリックで拡大）", 18, Palette.TextDim, TextAnchor.UpperLeft);
+            UIFactory.Place(title.rectTransform, 12, 6, 400, 26);
             var viewport = UIFactory.Rect(parent, "Viewport");
             UIFactory.Stretch(viewport, 10, 32, 10, 8);
             viewport.gameObject.AddComponent<RectMask2D>();
@@ -343,13 +376,11 @@ namespace MiraesChronicle.View
             var content = UIFactory.Rect(viewport, "Content");
             content.anchorMin = new Vector2(0, 1); content.anchorMax = new Vector2(1, 1); content.pivot = new Vector2(0.5f, 1);
             content.offsetMin = Vector2.zero; content.offsetMax = Vector2.zero;
-            logText = UIFactory.Text(content, "LogText", "", 16, Palette.Text, TextAnchor.UpperLeft);
-            UIFactory.Stretch(logText.rectTransform);
-            logText.verticalOverflow = VerticalWrapMode.Overflow;
+            logContent = content;
             var fitter = content.gameObject.AddComponent<ContentSizeFitter>();
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             var vl = content.gameObject.AddComponent<VerticalLayoutGroup>();
-            vl.childControlHeight = true; vl.childControlWidth = true; vl.childForceExpandHeight = false;
+            vl.childControlHeight = true; vl.childControlWidth = true; vl.childForceExpandHeight = false; vl.childForceExpandWidth = true;
             logScroll = parent.gameObject.AddComponent<ScrollRect>();
             logScroll.viewport = viewport; logScroll.content = content;
             logScroll.horizontal = false; logScroll.vertical = true;
@@ -385,7 +416,7 @@ namespace MiraesChronicle.View
                     // CPU が行動する間は入力を受け付けない（CPU の選択待ち中は「CPUが選択中…」を出す）
                     if (AutoPlay) ism.Lock(); else ism.Sync();
                     RefreshInteraction();
-                    yield return Tweener.Wait(CpuDelay);
+                    yield return Tweener.Wait(CpuPacingEnabled && SettingsStore.CpuFast ? Mathf.Min(CpuDelay, CpuPacing.ThinkFast) : CpuDelay);
                     while (escMenu != null && escMenu.IsOpen && !engine.State.IsOver) yield return null;
                     if (engine.State.IsOver) break;
                     var ai = actor == Cpu ? cpu : autoHuman;
@@ -401,6 +432,9 @@ namespace MiraesChronicle.View
                         if (!res.Ok && legal.Count > 0) res = engine.Apply(legal[0]);
                     }
                     yield return PlayEvents(res.Events);
+                    // MC-20261217-06: CPU の所作の結果を人が読み取れるよう、所作の種類ごとの間を入れる（開発者用の高速・AutoTest では入れない）
+                    LastCpuPause = actor == Cpu && CpuPacingEnabled ? CpuPacing.After(action.Type, SettingsStore.CpuFast) : 0f;
+                    if (LastCpuPause > 0 && !engine.State.IsOver) yield return Tweener.Wait(LastCpuPause);
                 }
                 else
                 {
@@ -459,8 +493,9 @@ namespace MiraesChronicle.View
                 var res = engine.Apply(GameAction.Concede(Human));
                 if (res.Ok) foreach (var e in res.Events)
                 {
+                    string link = LogCardLink.Find(e, mirror);
                     mirror.Apply(e);
-                    AddLog(e.Message);
+                    AddLog(e.Message, link);
                     if (e.Type == EventType.GameOver) SfxPlayer.Result(e.Player, Human);
                 }
                 return;
@@ -487,9 +522,10 @@ namespace MiraesChronicle.View
                 catch (Exception ex) { Debug.LogException(ex); }
                 try
                 {
+                    string link = LogCardLink.Find(e, mirror); // 破壊・手札へ戻るなどで写しから消える前に引く
                     mirror.Apply(e);
                     SfxPlayer.Battle(mirror, FieldColor);
-                    if (!string.IsNullOrEmpty(e.Message)) AddLog(e.Message);
+                    if (!string.IsNullOrEmpty(e.Message)) AddLog(e.Message, link);
                 }
                 catch (Exception ex) { Debug.LogException(ex); }
                 // 演出中の例外で進行が止まらないよう、MoveNext を保護して回す
@@ -528,15 +564,13 @@ namespace MiraesChronicle.View
                     yield return Tweener.Wait(PresentationTiming.TurnBannerBlock);
                     break;
                 case EventType.CardDrawn:
-                    SyncBoard();
-                    SfxPlayer.Play(Sfx.Draw);
+                    SyncBoard(); // 効果音は BattleSounds（MC-20261217-06）
                     if (e.Player == Human) { var v = Find(e.CardId, "hand"); if (v != null) yield return Tweener.Scale(v.Body, 0.6f, 1f, 0.18f); }
                     else yield return Tweener.Wait(0.06f);
                     break;
                 case EventType.Charged:
                 case EventType.Boosted:
-                    SyncBoard();
-                    SfxPlayer.Play(Sfx.Charge);
+                    SyncBoard(); // 効果音は BattleSounds（MC-20261217-06）
                     yield return PopupAt(e.Player == Human ? myEnergyRow : oppEnergyRow, "+エネルギー", Palette.Accent, 0.45f);
                     break;
                 case EventType.CardPlayed:
@@ -674,8 +708,7 @@ namespace MiraesChronicle.View
                 case EventType.ResonanceGenerated:
                     {
                         // MC-20261215-10: 生成した属性色の小さなマーカー（残響アイコン）を残響欄のその属性に出す。入力は止めない
-                        SfxPlayer.Play(Sfx.Resonance);
-                        SyncBoard();
+                        SyncBoard(); // 効果音は BattleSounds（MC-20261217-06）
                         SpawnEchoMarker(e.Player, (CardColor)e.Value, e.Amount);
                         float echoBlock = PresentationTiming.EchoMarkerBlock; // 既定 0（入力を止めない）
                         if (echoBlock > 0) yield return Tweener.Wait(echoBlock);
@@ -1082,21 +1115,48 @@ namespace MiraesChronicle.View
             toastGroup.alpha = 0;
         }
 
-        void AddLog(string line)
+        void AddLog(string line, string linkDefId = null)
         {
-            if (string.IsNullOrEmpty(line)) return;
-            logLines.Add(line);
-            if (logLines.Count > 120) logLines.RemoveAt(0);
+            if (string.IsNullOrEmpty(line) || logContent == null) return;
+            var t = UIFactory.Text(logContent, "LogRow", line, 16, Palette.Text, TextAnchor.UpperLeft);
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.raycastTarget = true; // ホイールのスクロールは親の ScrollRect に届く
+            var link = t.gameObject.AddComponent<LogRowLink>();
+            link.DefId = linkDefId;
+            link.Clicked = OnLogRowClicked;
+            logRows.Add(t);
+            while (logRows.Count > MaxLogRows)
+            {
+                if (logRows[0] != null) Destroy(logRows[0].gameObject);
+                logRows.RemoveAt(0);
+            }
             logDirty = true;
         }
 
         void LateUpdate()
         {
-            if (!logDirty || logText == null) return;
+            if (!logDirty || logContent == null) return;
             logDirty = false;
-            logText.text = string.Join("\n", logLines);
             Canvas.ForceUpdateCanvases();
             if (logScroll != null) logScroll.verticalNormalizedPosition = 0f;
+        }
+
+        void OnLogRowClicked(LogRowLink row)
+        {
+            if (row == null || row.DefId == null || !CardDatabase.Exists(row.DefId)) return;
+            OpenZoom(CardDatabase.Get(row.DefId), 0, Human, false);
+        }
+
+        /// <summary>AutoTest 用: カードに結び付いたログの行のうち最後のものをクリックしたことにする。開けたら true。</summary>
+        public bool ClickLastLinkedLogRow()
+        {
+            for (int i = logRows.Count - 1; i >= 0; i--)
+            {
+                var l = logRows[i] != null ? logRows[i].GetComponent<LogRowLink>() : null;
+                if (l != null && l.DefId != null) { OnLogRowClicked(l); return ZoomOpen; }
+            }
+            return false;
         }
 
         // ================================================================== 盤面の同期
@@ -1549,6 +1609,15 @@ namespace MiraesChronicle.View
         public IEnumerator TestAnimateOnly(GameEvent e) { return Animate(e); }
 
         /// <summary>盤面の写しにあるバトルゾーンのユニットの ID（無ければ 0）。</summary>
+        /// <summary>AutoTest 用（MC-20261217-06）: 盤面のユニットにマウスを乗せたことにして右上の詳細を出す。出せたら true。</summary>
+        public bool TestHoverBattleUnit(int instanceId)
+        {
+            var v = Find(instanceId, "battle");
+            if (v == null) return false;
+            OnCardHover(v);
+            return detailDef != null;
+        }
+
         public int AnyBattleUnitId(out int owner)
         {
             owner = -1;
@@ -2053,6 +2122,7 @@ namespace MiraesChronicle.View
         {
             if (v.Mode == CardViewMode.Back) return;
             hoveredId = v.InstanceId;
+            detailDef = v.Def; detailInstance = v.InstanceId; detailOwner = v.Owner;
             UIFactory.Clear(detailHolder);
             var cv = CardView.Create(detailHolder, v.Def, v.InstanceId, v.Owner, CardViewMode.Detail, 300, 420);
             UIFactory.Stretch(cv.Root);
@@ -2077,8 +2147,9 @@ namespace MiraesChronicle.View
         {
             hoveredId = 0;
             UIFactory.Clear(detailHolder);
-            detailHint = UIFactory.Text(detailHolder, "Hint", "カードにマウスを乗せると\nここに詳細が表示されます", 20, Palette.TextDim);
+            detailHint = UIFactory.Text(detailHolder, "Hint", DetailHintText, 20, Palette.TextDim);
             UIFactory.Stretch(detailHint.rectTransform);
+            detailDef = null; detailInstance = 0; detailOwner = 0;
         }
 
         void ToggleSpeed()
@@ -2087,12 +2158,74 @@ namespace MiraesChronicle.View
             UIFactory.SetButtonLabel(speedButton, "演出速度 x" + (Tweener.Speed > 1.5f ? "2" : "1"));
         }
 
+        // ================================================================== 拡大表示（MC-20261217-06）
+
+        const string DetailHintText = "カードにマウスを乗せると\nここに詳細が表示されます\n（クリックで拡大）";
+        public const float ZoomW = 600, ZoomH = 840;
+
+        /// <summary>右上の詳細表示のカードを前面に大きく出す（詳細が出ていなければ何もしない）。開けたら true。</summary>
+        public bool OpenDetailZoom()
+        {
+            if (detailDef == null) return false;
+            OpenZoom(detailDef, detailInstance, detailOwner, true);
+            return ZoomOpen;
+        }
+
+        void OpenZoom(CardDefinition def, int instanceId, int owner, bool withState)
+        {
+            if (def == null || modal == null) return;
+            CloseZoom();
+            SfxPlayer.Play(Sfx.Click);
+            zoomRoot = UIFactory.Rect(modal, "CardZoom");
+            UIFactory.Stretch(zoomRoot);
+            // 画面全体の暗幕。どこをクリックしても閉じる（カードも含む）
+            var shade = UIFactory.Image(zoomRoot, "Shade", new Color(0, 0, 0, 0.78f), null, true);
+            UIFactory.Stretch(shade.rectTransform);
+            shade.gameObject.AddComponent<LeaderClick>().Clicked = (p, e) => CloseZoom();
+            var cv = CardView.Create(zoomRoot, def, instanceId, owner, CardViewMode.Detail, ZoomW, ZoomH);
+            UIFactory.Center(cv.Root, ZoomW, ZoomH, 0, -30);
+            cv.GetComponent<Image>().raycastTarget = false;
+            if (withState && mirror != null && instanceId != 0)
+            {
+                var m = mirror.FindBattle(instanceId);
+                if (m != null) cv.SetUnitState(m);
+                else if (views.ContainsKey("hand" + instanceId))
+                {
+                    var hm = mirror.FindAny(instanceId);
+                    if (hm != null && hm.Owner == Human) cv.SetCostState(mirror.EffectiveCost(hm));
+                }
+            }
+            var close = UIFactory.Button(zoomRoot, "Close", "閉じる（Esc）", 24, Palette.Danger, CloseZoom);
+            UIFactory.Center((RectTransform)close.transform, 260, 64, 0, ZoomH / 2 + 20);
+            var hint = UIFactory.Text(zoomRoot, "Hint", "どこかをクリックすると閉じます", 20, Palette.TextDim);
+            UIFactory.Center(hint.rectTransform, 600, 30, 0, -ZoomH / 2 - 62);
+            ZoomDefId = def.Id;
+        }
+
+        /// <summary>拡大表示を閉じる（開いていなければ何もしない）。</summary>
+        public void CloseZoom()
+        {
+            if (zoomRoot != null) Destroy(zoomRoot.gameObject);
+            zoomRoot = null;
+            ZoomDefId = null;
+        }
+
+        void ToggleCpuPace()
+        {
+            bool fast = !SettingsStore.CpuFast;
+            SettingsStore.SaveCpuPace(fast);
+            ShowToast("相手の速さ：" + (SettingsStore.CpuFast ? "高速（開発者用・間なし）" : "通常（間あり）"));
+        }
+
         void Update()
         {
             if (AutoPlay) return;
+            // MC-20261217-06: 開発者用。F8 で相手（CPU）の速さを通常／高速に切り替える（設定画面と同じ値。保存される）
+            if (Input.GetKeyDown(KeyCode.F8)) ToggleCpuPace();
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                if (escMenu != null && escMenu.IsOpen) escMenu.Toggle();
+                if (zoomRoot != null) CloseZoom();
+                else if (escMenu != null && escMenu.IsOpen) escMenu.Toggle();
                 else if (ism != null && ism.CanCancel && !ism.IsChoiceState) CancelSelection();
                 else if (escMenu != null) escMenu.Toggle();
             }
