@@ -199,6 +199,7 @@ namespace MiraesChronicle.View
             yield return SetupTests();
             yield return SevenColorBattleTests();
             yield return CrossingDraftShot();
+            yield return TutorialTests();
 
             // ---- CPU 同士の対戦。game0 は土×闇（ID を指定。-games 2 でも新しい属性が必ず出る: review_C T-2）
             var decks = DeckDefinitions.All;
@@ -1586,6 +1587,175 @@ namespace MiraesChronicle.View
             yield return Shot("30_crossing_draft");
             ScreenRouter.ShowTitle();
             yield return new WaitForSecondsRealtime(0.3f);
+        }
+
+        // ------------------------------------------------------------ チュートリアル（MC-20261223-07）
+        // タイトルの入口 → 目次 → S1〜S5 を画面の操作だけで通す → 保存と再開 → 初戦（接触まで）→ 飛ばす。
+        // 音は AutoTest 全体の設定（AudioListener.volume = TestAudioVolume、アプリの音量 10%）のまま。写真は 31 番から。
+
+        IEnumerator TutorialTests()
+        {
+            report.WriteLine("[tutorial]");
+            if (!ResetSettingsFile("tutorial")) yield break;
+            SettingsStore.LoadSetupOnce();
+            for (int i = 0; i < ScreenRouter.TutorialMisses.Length; i++) ScreenRouter.TutorialMisses[i] = 0;
+
+            // 初回の「対戦開始」の案内（選んだら次からは出ない）
+            TitleScreen.PromptInAutoTest = true;
+            ScreenRouter.ShowTitle();
+            yield return new WaitForSecondsRealtime(0.4f);
+            Expect(FindInCurrent("Tutorial") != null, "title menu has チュートリアル");
+            Click(FindInCurrent("Battle"));
+            yield return new WaitForSecondsRealtime(0.3f);
+            Expect(FindInCurrent("ConfirmShade/Confirm/Choice0") != null && CurrentAs<BattleSetupScreen>() == null, "the first 対戦開始 recommends the tutorial");
+            yield return Shot("31_tutorial_first_prompt");
+            Click(FindInCurrent("ConfirmShade/Confirm/Choice1"));
+            yield return new WaitForSecondsRealtime(0.4f);
+            Expect(CurrentAs<BattleSetupScreen>() != null, "そのまま対戦する opens the setup screen");
+            SettingsStore.ResetForTest();
+            ScreenRouter.ShowTitle();
+            yield return null;
+            Click(FindInCurrent("Battle"));
+            yield return new WaitForSecondsRealtime(0.4f);
+            Expect(CurrentAs<BattleSetupScreen>() != null, "the recommendation is shown only once (saved)");
+            TitleScreen.PromptInAutoTest = false;
+
+            // タイトル → 目次
+            ScreenRouter.ShowTitle();
+            yield return null;
+            Click(FindInCurrent("Tutorial"));
+            yield return new WaitForSecondsRealtime(0.4f);
+            Expect(CurrentAs<TutorialScreen>() != null && FindInCurrent("Step6/Start") != null, "title > チュートリアル opens the list of 6 steps");
+            yield return Shot("32_tutorial_menu");
+
+            // S1〜S5: 光で示す所を画面の部品に対して押して進める
+            Click(FindInCurrent("Continue"));
+            for (int n = 1; n <= 5; n++)
+            {
+                yield return null;
+                yield return TutorialPlay(n);
+                var bs = CurrentAs<BattleScreen>();
+                Expect(bs != null && bs.TutorialStepNumber == n && bs.TutorialResultId != null && bs.TutorialResultId.StartsWith("s" + n + "_ok", StringComparison.Ordinal),
+                    "S" + n + " reaches its goal through the UI (" + (bs != null ? bs.TutorialResultId : "-") + ")");
+                Expect(SettingsStore.Tutorial.StatusOf(n) == MiraesChronicle.Core.Tutorial.TutorialStepStatus.Done && ReadSettingsRaw().Contains("tutorial.s" + n + "=done"), "S" + n + " is saved as done");
+                if (n == 3) yield return Shot("36_tutorial_result");
+                var next = FindInCurrent("Modal/TutorialResultShade/TutorialResult/Choice0");
+                Expect(next != null, "S" + n + " result has the next button");
+                if (next == null) yield break;
+                if (n == 3)
+                {
+                    // 途中でやめて起動し直しても、始めたステップから続けられる
+                    Click(next);
+                    yield return null;
+                    SettingsStore.ResetForTest();
+                    ScreenRouter.ShowTutorial();
+                    yield return new WaitForSecondsRealtime(0.4f);
+                    Expect(SettingsStore.Tutorial.Current == 4 && SettingsStore.Tutorial.Next == 4, "resume: S4 is in progress after a restart");
+                    yield return Shot("37_tutorial_resume");
+                    Click(FindInCurrent("Continue"));
+                }
+                else Click(next);
+            }
+
+            // 目標に届かないとき: S2 をそのままターン終了 → 解説 →（2 回続いたら）手順を光で示す
+            for (int i = 0; i < 2; i++)
+            {
+                var miss = ScreenRouter.StartTutorial(2);
+                yield return TutorialWait(miss);
+                Click(miss.transform.Find("EndTurn").gameObject);
+                float t1 = Time.realtimeSinceStartup;
+                while (miss != null && miss.TutorialResultId == null && Time.realtimeSinceStartup - t1 < 10f) yield return null;
+                yield return new WaitForSecondsRealtime(0.4f);
+                Expect(miss != null && miss.TutorialResultId == "s2_no_charge", "S2 without the goal shows the matching explanation (" + (miss != null ? miss.TutorialResultId : "-") + ")");
+            }
+            yield return Shot("38_tutorial_missed");
+            var guided = ScreenRouter.StartTutorial(2);
+            yield return TutorialWait(guided);
+            yield return null;
+            Expect(guided.transform.Find("HintLayer/Cue") != null && guided.transform.Find("GuideOff").gameObject.activeSelf, "after two misses the next step is shown by light");
+            Click(guided.transform.Find("GuideOff").gameObject);
+            yield return null; yield return null;
+            Expect(guided.transform.Find("HintLayer/Cue") == null, "the light can be turned off");
+            Expect(SettingsStore.Tutorial.StatusOf(2) == MiraesChronicle.Core.Tutorial.TutorialStepStatus.Done, "replaying a finished step keeps it done");
+
+            // S6: 説明 → 対戦（接触まで・CPU は弱い）→ 降参では完了にならない
+            ScreenRouter.ShowTutorial(true);
+            yield return new WaitForSecondsRealtime(0.4f);
+            Expect(FindInCurrent("MatchIntroShade/MatchIntro/Start") != null, "S6 shows the explanation before the match");
+            yield return Shot("39_tutorial_match_intro");
+            var levelBefore = ScreenRouter.SetupLevel;
+            Click(FindInCurrent("MatchIntroShade/MatchIntro/Start"));
+            yield return null;
+            var match = CurrentAs<BattleScreen>();
+            yield return TutorialWait(match);
+            Expect(match != null && match.FusionCap == (int)FusionStage.Contact && match.ActiveCpuLevel == CpuLevel.Weak, "S6 stops the fusion at 接触 and uses the weak CPU");
+            Expect(ScreenRouter.SetupLevel == levelBefore, "S6 does not change the CPU level of the setup screen");
+            yield return Shot("40_tutorial_match");
+            int guard = 0;
+            while (match.HintId != null && guard++ < 10) { Expect(match.TestHintLayoutOk(), "S6 hint " + match.HintId + " fits the screen and does not cover its target"); Click(match.TestHintCloser()); yield return null; yield return null; }
+            match.Concede();
+            yield return new WaitForSecondsRealtime(1.5f);
+            Expect(FindInCurrent("Modal/TutorialResultShade/TutorialResult") != null && SettingsStore.Tutorial.StatusOf(6) == MiraesChronicle.Core.Tutorial.TutorialStepStatus.None && SettingsStore.Tutorial.Next == 6,
+                "giving up S6 leaves it in progress");
+            yield return Shot("41_tutorial_match_result");
+
+            // 残りをすべて飛ばす（確認つき）
+            ScreenRouter.ShowTutorial();
+            yield return null;
+            Click(FindInCurrent("SkipAll"));
+            yield return null;
+            Click(FindInCurrent("ConfirmShade/Confirm/Choice1"));
+            yield return new WaitForSecondsRealtime(0.3f);
+            SettingsStore.ResetForTest();
+            Expect(SettingsStore.Tutorial.Complete && SettingsStore.Tutorial.StatusOf(6) == MiraesChronicle.Core.Tutorial.TutorialStepStatus.Skipped
+                && SettingsStore.Tutorial.StatusOf(1) == MiraesChronicle.Core.Tutorial.TutorialStepStatus.Done, "すべて飛ばす: finished steps stay done, the rest are skipped (saved)");
+
+            for (int i = 0; i < ScreenRouter.TutorialMisses.Length; i++) ScreenRouter.TutorialMisses[i] = 0;
+            ScreenRouter.ShowTitle();
+            yield return new WaitForSecondsRealtime(0.3f);
+            ScreenRouter.SetupPlayer = null; ScreenRouter.SetupCpu = null; ScreenRouter.SetupLevel = CpuLevels.Default;
+            ResetSettingsFile("tutorial end");
+        }
+
+        /// <summary>操作待ちになるまで待つ（最大 20 秒）。</summary>
+        IEnumerator TutorialWait(BattleScreen bs)
+        {
+            float t0 = Time.realtimeSinceStartup;
+            while (bs != null && !bs.TutorialWaiting && bs.TutorialResultId == null && Time.realtimeSinceStartup - t0 < 20f) yield return null;
+            Expect(bs != null && (bs.TutorialWaiting || bs.TutorialResultId != null), "tutorial battle waits for input");
+            yield return null;
+        }
+
+        /// <summary>固定局面を、解説を閉じながら正解の手順で最後まで進める。</summary>
+        IEnumerator TutorialPlay(int n)
+        {
+            var bs = CurrentAs<BattleScreen>();
+            Expect(bs != null && bs.TutorialStepNumber == n, "S" + n + " starts");
+            if (bs == null) yield break;
+            float t0 = Time.realtimeSinceStartup;
+            bool shot = false;
+            string lastHint = null;
+            while (bs != null && bs.TutorialResultId == null && Time.realtimeSinceStartup - t0 < 60f)
+            {
+                yield return null;
+                if (!bs.TutorialWaiting) continue;
+                yield return null; // 解説を出す・光らせる 1 フレーム
+                if (bs.HintId != null)
+                {
+                    if (bs.HintId != lastHint) { lastHint = bs.HintId; Expect(bs.TestHintLayoutOk(), "S" + n + " hint " + bs.HintId + " fits the screen and does not cover its target"); }
+                    // 写真: S1 の攻撃の案内、S3 の反応、S5 の候補の読み比べ
+                    if (!shot && ((n == 1 && bs.HintId == "H06") || (n == 3 && bs.HintId == "H22") || (n == 5 && (bs.HintId == "H40" || bs.HintId == "H51"))))
+                    { shot = true; yield return Shot((n == 1 ? "33" : n == 3 ? "34" : "35") + "_tutorial_s" + n + "_hint"); }
+                    Click(bs.TestHintCloser());
+                    yield return null;
+                    continue;
+                }
+                if (!bs.TutorialWaiting) continue;
+                var target = bs.TestCueTarget();
+                if (target == null) { Expect(false, "S" + n + ": no next step to click"); yield break; }
+                Click(target);
+            }
+            yield return new WaitForSecondsRealtime(0.5f);
         }
 
         IEnumerator Shot(string name)

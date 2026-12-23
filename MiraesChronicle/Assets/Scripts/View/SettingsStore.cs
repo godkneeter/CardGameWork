@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using MiraesChronicle.Core;
+using MiraesChronicle.Core.Tutorial;
 using UnityEngine;
 
 namespace MiraesChronicle.View
@@ -41,6 +42,42 @@ namespace MiraesChronicle.View
             catch (Exception e)
             {
                 Debug.LogWarning("[EnergyCharge] 相手の速さを保存できません " + OneLine(e));
+                return false;
+            }
+        }
+
+        // ---- MC-20261223-07: チュートリアルの進行状況（tutorial.* のキー。チュートリアルを使わなければ行を足さない）
+        static TutorialProgress tutorial;
+
+        /// <summary>進行状況。書けない環境でも、起動中はこの値で進められる。</summary>
+        public static TutorialProgress Tutorial
+        {
+            get
+            {
+                LoadSetupOnce();
+                return tutorial ?? (tutorial = TutorialProgress.Read(doc));
+            }
+        }
+
+        /// <summary>「対戦開始」で最初の 1 回だけチュートリアルを勧めるか。</summary>
+        public static bool ShouldPromptTutorial { get { return Tutorial.ShouldPromptFirst(doc); } }
+
+        /// <summary>進行状況を保存する（ほかの設定と同じ原子的な書き込み）。保存できたら true。</summary>
+        public static bool SaveTutorial()
+        {
+            var p = Tutorial;
+            if (doc != null && !doc.CanSave) return false;
+            try
+            {
+                var next = doc == null ? new SettingsDoc() : SettingsCodec.Parse(SettingsCodec.Encode(doc));
+                p.Write(next);
+                DeckStore.WriteAtomic(FilePath, SettingsCodec.Encode(next), null, false);
+                doc = next;
+                return true;
+            }
+            catch (Exception e)
+            {
+                if (!warnedSave) { warnedSave = true; Debug.LogWarning("[EnergyCharge] settings.txt にチュートリアルの進行を保存できません（" + OneLine(e) + "）"); }
                 return false;
             }
         }
@@ -173,7 +210,7 @@ namespace MiraesChronicle.View
         public static void ResetForTest()
         {
             loaded = false; warnedSave = false; warnedLoad = false;
-            doc = null; haveLast = false; lastPlayer = null; lastCpu = null; restoredPlayer = null;
+            doc = null; haveLast = false; lastPlayer = null; lastCpu = null; restoredPlayer = null; tutorial = null;
             LastLoadBroken = false; LastSaveWrote = false;
         }
 
