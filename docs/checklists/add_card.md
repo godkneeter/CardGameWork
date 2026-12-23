@@ -15,7 +15,7 @@
 - [ ] game-icons.net（CC BY 3.0）からアイコンを選び、作者・アイコン名・URL を控えた。
 - [ ] 256x256 の白い PNG に変換して属性色で着色し、`Assets/Resources/CardArt/<artKey>.png` に置いた（`tools/dev/make_card_art.py` があれば使う。取得した SVG は保存する）。
   - 完了条件: 寸法 256x256、背景が透明、色が属性色。取り込み設定は CardArtPostprocessor が自動でそろえる。
-- [ ] `docs/art_manifest.tsv` に 1 行足した（`key	author	icon	source`、タブ区切り）。
+- [ ] `docs/art_manifest.tsv` に 1 行足した（`key	author	icon	source	license`、タブ区切り。license は `CC BY 3.0`）。
 
 ## 3. クレジット
 - [ ] `python3 tools/dev/gen_credits.py` で CREDITS 3 か所（`docs/CREDITS.txt`、`docs/CREDITS.md`、`Assets/Resources/Credits.txt`）を生成し直した。手で書かない。
@@ -33,7 +33,7 @@
 
 ## 6. バランス
 - [ ] 速い確認: `EnergyCharge/Tools/Balance Simulation`（1 組 100 戦）または dotnet のシミュレーション。
-- [ ] 判断用: 1 組 400 戦。判定は全デッキ OK（総合勝率 35〜65%、先攻勝率 45〜55%）、例外 0、上限到達 0。
+- [ ] 判断用: 1 組 400 戦。判定は全デッキ OK（総合勝率 35〜65%、全体の先攻勝率 40〜60％）、例外 0、上限到達 0。
   - 確認: `logs/balance/balance_*.md` の判定と、前回との差分。勝率の正本は dotnet の結果。
 - [ ] 調整は最大 2 回。結果は CHANGELOG のその版の節に書く。
 

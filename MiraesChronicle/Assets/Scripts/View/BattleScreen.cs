@@ -2207,6 +2207,14 @@ namespace MiraesChronicle.View
             ZoomDefId = def.Id;
         }
 
+        /// <summary>指定したカードの拡大表示を開き、用語説明を出す（AutoTest 用）。開けなければ null。</summary>
+        public CardView TestZoomWithTooltip(string defId)
+        {
+            OpenZoom(CardDatabase.Get(defId), 0, Human, false);
+            var cv = zoomRoot != null ? zoomRoot.GetComponentInChildren<CardView>() : null;
+            return cv != null && cv.TestShowTooltip() ? cv : null;
+        }
+
         /// <summary>拡大表示を閉じる（開いていなければ何もしない）。</summary>
         public void CloseZoom()
         {

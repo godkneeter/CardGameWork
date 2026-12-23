@@ -543,6 +543,14 @@ namespace MiraesChronicle.View
             RefreshDetailCount();
         }
 
+        /// <summary>指定したカードの詳細を出し、用語説明を表示する（AutoTest 用）。出せなければ null。</summary>
+        public CardView TestDetailWithTooltip(string id)
+        {
+            ShowDetail(id);
+            var cv = detailHolder.GetComponentInChildren<CardView>();
+            return cv != null && cv.TestShowTooltip() ? cv : null;
+        }
+
         void RefreshDetailCount()
         {
             int n = CountOf(detailId);

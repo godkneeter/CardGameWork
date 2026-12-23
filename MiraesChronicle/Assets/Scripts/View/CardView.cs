@@ -71,6 +71,7 @@ namespace MiraesChronicle.View
         Text damageText;
         RectTransform tooltip;     // 詳細表示の用語説明
         Text tooltipText;
+        Canvas tooltipCanvas;
         string baseRulesText = "";
         Image dimOverlay;          // L7 選べない対象の減光（SetDim とは別。タップ表示と独立に重ねる）
 
@@ -426,11 +427,14 @@ namespace MiraesChronicle.View
             {
                 var tipBg = UIFactory.Image(Body, "Tooltip", new Color(0.05f, 0.06f, 0.09f, 0.96f), SpriteFactory.Rounded);
                 tooltip = tipBg.rectTransform;
-                Frac(tooltip, 0.03f, 0.30f, 0.97f, 0.59f);
+                // MC-20261223-01: 絵を隠さないようカードの外側に出す（位置と高さは表示のたびに PlaceTooltip で決める）
+                tooltip.anchorMin = tooltip.anchorMax = new Vector2(0, 1); tooltip.pivot = new Vector2(0, 1);
+                tooltipCanvas = tooltip.gameObject.AddComponent<Canvas>(); // カードの外の部品より手前に描く
                 UIFactory.AddOutline(tipBg, Palette.Accent, 1.5f);
-                tooltipText = UIFactory.Text(tooltip, "TooltipText", "", Mathf.RoundToInt(12 * k), Palette.Text, TextAnchor.MiddleLeft);
-                UIFactory.Stretch(tooltipText.rectTransform, 8 * k, 4 * k, 8 * k, 4 * k);
-                tooltipText.resizeTextForBestFit = true; tooltipText.resizeTextMinSize = 8; tooltipText.resizeTextMaxSize = Mathf.RoundToInt(12 * k);
+                int tipFs = Mathf.Clamp(Mathf.RoundToInt(12 * k), 18, 28);
+                tooltipText = UIFactory.Text(tooltip, "TooltipText", "", tipFs, Palette.Text, TextAnchor.MiddleLeft);
+                UIFactory.Stretch(tooltipText.rectTransform, TipPad, TipPad, TipPad, TipPad);
+                tooltipText.resizeTextForBestFit = true; tooltipText.resizeTextMinSize = 8; tooltipText.resizeTextMaxSize = tipFs;
                 tooltip.gameObject.SetActive(false);
             }
         }
@@ -568,7 +572,59 @@ namespace MiraesChronicle.View
         {
             if (tooltip == null) return;
             tooltip.gameObject.SetActive(on);
-            if (on) tooltipText.text = Rules.KeywordGlossary(chip.Keyword);
+            if (!on) return;
+            tooltipText.text = Rules.KeywordGlossary(chip.Keyword);
+            PlaceTooltip((RectTransform)chip.transform);
+        }
+
+        const float TipPad = 14f, TipGap = 16f, TipMargin = 8f;
+        const int TipSortingOrder = 100;
+
+        /// <summary>用語説明をカードの右隣（入らなければ左隣）に置く。</summary>
+        void PlaceTooltip(RectTransform chip)
+        {
+            // overrideSorting は表示中でないと効かないので、出すたびに設定する
+            tooltipCanvas.overrideSorting = true;
+            tooltipCanvas.sortingOrder = TipSortingOrder;
+            var screen = (RectTransform)Root.GetComponentInParent<Canvas>().rootCanvas.transform;
+            LayoutBox card = BoxIn(screen, Body), chipBox = BoxIn(screen, chip);
+            float w = Mathf.Clamp(card.W * 0.9f, 300f, 480f);
+            int fs = tooltipText.resizeTextMaxSize;
+            int perLine = Mathf.Max(1, Mathf.FloorToInt((w - 2 * TipPad) / fs));
+            int lines = Mathf.CeilToInt(UIFactory.EstimateWidth(tooltipText.text, fs) / (perLine * fs));
+            float h = lines * fs * 1.5f + 2 * TipPad;
+            TooltipBox = TooltipLayout.BesideCard(card, chipBox.CenterY, w, h, screen.rect.width, screen.rect.height, TipGap, TipMargin);
+            TooltipClear = !TooltipBox.Overlaps(card) && new LayoutBox(0, 0, screen.rect.width, screen.rect.height).Contains(TooltipBox);
+            tooltip.sizeDelta = new Vector2(TooltipBox.W, TooltipBox.H);
+            tooltip.anchoredPosition = new Vector2(TooltipBox.X - card.X, card.Y - TooltipBox.Y);
+        }
+
+        /// <summary>rt の矩形を screen の左上原点の座標で返す。</summary>
+        static LayoutBox BoxIn(RectTransform screen, RectTransform rt)
+        {
+            var c = new Vector3[4];
+            rt.GetWorldCorners(c); // 左下・左上・右上・右下
+            Vector3 tl = screen.InverseTransformPoint(c[1]), br = screen.InverseTransformPoint(c[3]);
+            var r = screen.rect;
+            return new LayoutBox(tl.x - r.xMin, r.yMax - tl.y, br.x - tl.x, tl.y - br.y);
+        }
+
+        /// <summary>最後に出した用語説明の位置（画面の左上原点。AutoTest 用）。</summary>
+        public LayoutBox TooltipBox { get; private set; }
+        /// <summary>最後に出した用語説明が、カードに重ならず画面内に収まっているか（AutoTest 用）。</summary>
+        public bool TooltipClear { get; private set; }
+
+        /// <summary>用語説明を消す（AutoTest 用）。</summary>
+        public void TestHideTooltip() { OnChipHover(null, false); }
+
+        /// <summary>先頭のキーワードの札にマウスを乗せたのと同じ表示にする（AutoTest 用。札が無ければ false）。</summary>
+        public bool TestShowTooltip()
+        {
+            var chip = GetComponentInChildren<KeywordChip>();
+            if (chip == null || tooltip == null) return false;
+            Canvas.ForceUpdateCanvases(); // 札の並びを確定させてから位置を測る
+            OnChipHover(chip, true);
+            return tooltip.gameObject.activeInHierarchy;
         }
 
         /// <summary>手札表示用：1 行の文字数 perLine で maxLines 行に収まるよう切り詰め、省略したら「…」を付ける。</summary>

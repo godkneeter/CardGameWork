@@ -38,7 +38,7 @@ def manifest(root):
     with open(os.path.join(root, "docs", "art_manifest.tsv"), encoding="utf-8-sig") as f:
         for i, line in enumerate(f.read().replace("\r\n", "\n").split("\n")):
             p = line.split("\t")
-            if i == 0 or len(p) != 4:
+            if i == 0 or len(p) < 4:
                 continue
             if p[1] == p[3] == "pending" and p[2] == p[0]:
                 continue  # 未入稿の予約行は SVG の取得・生成対象外
