@@ -178,7 +178,7 @@ namespace MiraesChronicle.Core
         public bool ContactSubstituteUsed;
         public Dictionary<Faction, int> Plays = new Dictionary<Faction, int>();
         public HashSet<Faction> Synergies = new HashSet<Faction>();
-        internal List<Faction> ResolvingFactions = new List<Faction>();
+        public List<Faction> ResolvingFactions = new List<Faction>();
         /// <summary>マリガンを終えたか。</summary>
         public bool MulliganDone;
         /// <summary>山札切れで引けなかった（敗北判定待ち）。</summary>
