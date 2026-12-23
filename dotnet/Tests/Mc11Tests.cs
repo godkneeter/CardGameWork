@@ -16,6 +16,7 @@ namespace MiraesChronicle.Tests
                 T("MC11 2枚目で1回 " + f, () =>
                 {
                     var b = new B();
+                    if (f == Faction.Abyss) b.Hand(0, "squire"); // MC-20261223-08: 戻す手札が無いと発動しない
                     var enemy = b.Unit(1, "old_golem");
                     var ally = b.Unit(0, "mercenary");
                     b.Energies(0, "old_golem", 9);
@@ -29,11 +30,14 @@ namespace MiraesChronicle.Tests
                         var r = g.Apply(GameAction.Play(0, c.Id, Target.None));
                         Check(r.Ok, r.Reason.ToString());
                         Eq(i == 2 ? 1 : 0, r.Events.Count(e => e.Type == EventType.SynergyActivated && e.Value == (int)f), "回数");
+                        // MC-20261223-08: 選択が要る勢力は「しない」（アビス）か先頭の候補（ゲート）で進める
+                        if (b.S.Pending.Kind == PendingChoiceKind.Synergy)
+                            Check(g.Apply(f == Faction.Gate ? g.GetLegalActions(0)[0] : g.GetLegalActions(0).Last()).Ok, "選択");
                     }
                     Eq(Rules.StartingLife - (f == Faction.Blaze ? 1 : 0), b.S.Players[1].Life, "ダメージ");
                     Eq(Rules.StartingLife + (f == Faction.Paladin ? 2 : f == Faction.Nomad ? 1 : 0), b.S.Players[0].Life, "回復");
                     Eq(f == Faction.Gaia ? 6 : 5, b.S.Players[0].UntappedEnergy, "再使用");
-                    Eq(f == Faction.Abyss ? 2 : 3, enemy.Atk, "攻撃低下");
+                    Eq(3, enemy.Atk, "攻撃力は変わらない"); // MC-20261223-08: アビスの「攻撃力−1」は廃止
                     Eq(f == Faction.Charon ? 3 : 4, enemy.Health, "体力低下");
                     Eq(f == Faction.Gate ? 5 : 4, ally.Atk, "強化");
                     Eq(f == Faction.Gate ? 4 : 3, ally.Health, "強化");
@@ -44,7 +48,7 @@ namespace MiraesChronicle.Tests
                 var b = new B();
                 b.Energies(0, "fire_imp", 4);
                 b.Energies(0, "ice_guard", 4);
-                b.Unit(1, "old_golem");
+                b.Hand(0, "squire"); // MC-20261223-08: アビスは戻す手札が要る
                 var g = b.E();
                 for (int i = 0; i < 2; i++)
                 {
@@ -80,8 +84,9 @@ namespace MiraesChronicle.Tests
                 var g = b.E();
                 for (int i = 0; i < 3; i++)
                 {
-                    if (i == 2) b.Unit(1, "old_golem");
-                    Check(g.Apply(GameAction.Play(0, b.Hand(0, "ice_guard").Id, Target.None)).Ok, "プレイ");
+                    var c = b.Hand(0, "ice_guard");
+                    if (i == 2) b.Hand(0, "squire"); // MC-20261223-08: アビスの対象は「戻す手札」
+                    Check(g.Apply(GameAction.Play(0, c.Id, Target.None)).Ok, "プレイ");
                     Eq(i == 2, b.S.Players[0].Synergies.Contains(Faction.Abyss), "対象");
                 }
             });

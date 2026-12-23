@@ -75,6 +75,7 @@ namespace MiraesChronicle.AI
                     }
                     return pick;
                 }
+                if (s.Pending.Kind == PendingChoiceKind.Synergy) return ChooseSynergy(s, choices);
                 if (s.Pending.Kind == PendingChoiceKind.DiscardChoice)
                 {
                     GameAction best = choices[0]; int bestCost = int.MaxValue;
@@ -150,6 +151,48 @@ namespace MiraesChronicle.AI
             if (bestAtk.HasValue) return bestAtk.Value;
 
             return GameAction.EndTurn(Me);
+        }
+
+        /// <summary>残響がこの数以上あるときだけ、ノマドのシナジーで残響を消費して引く（反応の分を残す）。</summary>
+        const int NomadConsumeFrom = 3;
+
+        /// <summary>
+        /// MC-20261223-08: 勢力シナジーの選択。評価関数は残響や手札の質を見ないので、簡単な決まりで選ぶ。
+        /// ゲート＝まだ攻撃できるユニットのうち攻撃力が最も高い 1 体。ノマド＝残響 3 個以上なら最も多い属性を消費して引く。
+        /// アビス＝当分使えない重い札、エネルギーが足りた後は軽い札を戻す。どちらも無ければしない。
+        /// </summary>
+        GameAction ChooseSynergy(GameState s, List<GameAction> choices)
+        {
+            var p = s.Players[Me];
+            var best = choices[choices.Count - 1]; // アビス・ノマドの末尾は「しない」
+            double bestScore = double.NegativeInfinity;
+            if (s.Pending.SynergyFaction != Faction.Gate && p.Deck.Count == 0) return best;
+            if (s.Pending.SynergyFaction == Faction.Nomad && p.ResonanceTotal < NomadConsumeFrom) return best;
+            foreach (var a in choices)
+            {
+                double score;
+                if (s.Pending.SynergyFaction == Faction.Gate)
+                {
+                    var u = s.FindOnBattle(a.Target.UnitId);
+                    score = u.Atk + (CanStillAct(u, s) ? 100 : 0);
+                }
+                else if (s.Pending.SynergyFaction == Faction.Nomad)
+                {
+                    if (!a.ConsumeResonance) continue;
+                    score = p.ResonanceOf((CardColor)a.ConsumeColor);
+                }
+                else
+                {
+                    var c = s.Find(a.DiscardId);
+                    if (c == null) continue;
+                    int energy = p.Energy.Count;
+                    if (c.Def.Cost > energy + 2) score = 100 + c.Def.Cost;
+                    else if (energy >= 6 && c.Def.Cost <= 2) score = 10 - c.Def.Cost;
+                    else continue;
+                }
+                if (score > bestScore) { bestScore = score; best = a; }
+            }
+            return best;
         }
 
         /// <summary>
@@ -232,6 +275,7 @@ namespace MiraesChronicle.AI
             var clone = engine.CloneEngine();
             var r = clone.Apply(a);
             if (!r.Ok) return double.NegativeInfinity;
+            SettleSynergy(clone);
             double v = Evaluate(clone.State, Me);
             var c = engine.State.Find(a.CardId);
             if (c == null || clone.State.IsOver) return v;
@@ -264,7 +308,15 @@ namespace MiraesChronicle.AI
             var clone = engine.CloneEngine();
             var r = clone.Apply(a);
             if (!r.Ok) return double.NegativeInfinity;
+            SettleSynergy(clone);
             return Evaluate(clone.State, Me);
+        }
+
+        /// <summary>試した手でシナジーの選択が残ったら、実際に選ぶ内容まで進めてから評価する。</summary>
+        void SettleSynergy(GameEngine e)
+        {
+            while (!e.State.IsOver && e.State.Pending.Kind == PendingChoiceKind.Synergy && e.State.Pending.Player == Me)
+                if (!e.Apply(ChooseSynergy(e.State, e.GetLegalActions(Me))).Ok) return;
         }
 
         /// <summary>評価値の小さな補正（同点時は高コストを先に、対象なし不発は避ける）。</summary>
@@ -749,6 +801,9 @@ namespace MiraesChronicle.AI
                     z = z * 1009 + (ulong)(p.Life + 1000);
                     z = z * 31 + (ulong)p.ChargesUsed;
                     foreach (var f in p.ResolvingFactions) z = z * 31 + (ulong)f;
+                    ulong moved = 0; // 勢力シナジーの条件に数えるチャージ（置いた枚数が同じでも、どの勢力かで先が変わる）
+                    foreach (var f in p.ChargedFactions) moved |= 1UL << (int)f;
+                    z = z * 257 + moved;
                     h = Scramble(h + z);
                 }
                 return h;

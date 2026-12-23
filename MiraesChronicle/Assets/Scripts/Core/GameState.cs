@@ -179,6 +179,19 @@ namespace MiraesChronicle.Core
         public Dictionary<Faction, int> Plays = new Dictionary<Faction, int>();
         public HashSet<Faction> Synergies = new HashSet<Faction>();
         public List<Faction> ResolvingFactions = new List<Faction>();
+        /// <summary>MC-20261223-08: このターンにチャージしたカードの勢力（勢力シナジーの条件に各勢力 1 枚まで数える）。</summary>
+        public HashSet<Faction> ChargedFactions = new HashSet<Faction>();
+        /// <summary>本来の条件を満たし、発動を待っている勢力（シナジーの選択で中断しても続きから処理する）。</summary>
+        public List<Faction> SynergyQueue = new List<Faction>();
+        /// <summary>本来の条件の処理が終わったら接触の代用を尋ねる勢力。</summary>
+        public List<Faction> ContactCandidates = new List<Faction>();
+
+        /// <summary>このターンに動かした勢力 f のカードの枚数（使用した枚数＋チャージ 1 枚まで）。</summary>
+        public int MovedCount(Faction f)
+        {
+            Plays.TryGetValue(f, out int n);
+            return n + (ChargedFactions.Contains(f) ? 1 : 0);
+        }
         /// <summary>マリガンを終えたか。</summary>
         public bool MulliganDone;
         /// <summary>山札切れで引けなかった（敗北判定待ち）。</summary>
@@ -212,6 +225,9 @@ namespace MiraesChronicle.Core
             p.Plays = new Dictionary<Faction, int>(Plays);
             p.Synergies = new HashSet<Faction>(Synergies);
             p.ResolvingFactions = new List<Faction>(ResolvingFactions);
+            p.ChargedFactions = new HashSet<Faction>(ChargedFactions);
+            p.SynergyQueue = new List<Faction>(SynergyQueue);
+            p.ContactCandidates = new List<Faction>(ContactCandidates);
             p.Deck = CloneList(Deck, map);
             p.Hand = CloneList(Hand, map);
             p.Energy = CloneList(Energy, map);
@@ -260,6 +276,8 @@ namespace MiraesChronicle.Core
         public int DiscardCount;
         public int DiscardSourceId;
         public string DiscardSourceDefId;
+        /// <summary>選択を求めているシナジーの勢力（Synergy）。</summary>
+        public Faction SynergyFaction;
 
         public PendingChoice Clone()
         {

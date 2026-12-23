@@ -289,6 +289,7 @@ namespace MiraesChronicle.Tests
                     case UiState.PendingErase:
                     case UiState.Draft:
                     case UiState.Contact:
+                    case UiState.Synergy: // MC-20261223-08
                     case UiState.TriggerOrder:
                     case UiState.DiscardChoice:
                     case UiState.ChargeErase:
