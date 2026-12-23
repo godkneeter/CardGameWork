@@ -24,7 +24,7 @@ namespace MiraesChronicle.Tests
                     Eq(d.Cost, EnergyPayment.EffectiveCost(d, 0), id + " 実効コスト（下限は1）");
                     Check(EnergyPayment.RequiredColors(new PlayerState(), d).Count == 0, id + " 要求属性なし");
                     Check(d.IsMultiColor && d.IsMultiFaction, id + " 複数属性・複数勢力は持ったまま");
-                    Check(d.Effects.Count == 0, id + " 残響生成効果を持たない");
+                    Check(d.Effects.All(e => e.Kind != EffectKind.GenerateResonance), id + " 残響生成効果を持たない"); // MC-20261223-09: 固有効果は持つ
                     Check(d.RulesText.Contains("属性を問わず"), id + " 効果文に明記");
                 }
             });
