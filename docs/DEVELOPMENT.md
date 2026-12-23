@@ -110,7 +110,7 @@ View の `BattleScreen` はイベントと再生用の `SfxPlayer.PlayEffect` �
 | `…\Assets\Editor\` | 同じ | エディタ拡張 |
 | `…\Assets\Resources\CardArt\` `Fonts\` `Credits.txt` | 同じ | 絵（256x256 PNG）・フォント・ゲーム内クレジット |
 | `D:\CardGameWork\docs\` | `/home/claude/work/docs/` | 資料・レビュー記録（`docs/reviews/`）・`art_manifest.tsv`・`CREDITS.*`・`licenses/` |
-| `D:\CardGameWork\tools\` | `/home/claude/work/tools/` | `build.bat` `run_autotest.bat` `play.bat`（CP932・CRLF） |
+| `D:\CardGameWork\tools\` | `/home/claude/work/tools/` | `build.bat` `run_autotest.bat` `play.bat` `pipeline.bat`（CP932・CRLF） |
 | `D:\CardGameWork\tools\dev\` | `/home/claude/work/tools/dev/` | Claude 用スクリプト（D1〜D4、check_all.sh） |
 | `D:\CardGameWork\dotnet\` | `/home/claude/work/dotnet/` | 単体テストとシミュレーション（`Tests/Program.cs`、`build_tests.sh`） |
 | `D:\CardGameWork\Build_Unity6\` | なし | ビルド出力（旧 `Build\` は 2022.3 版。比較用に残す） |
@@ -139,6 +139,7 @@ View の `BattleScreen` はイベントと再生用の `SfxPlayer.PlayEffect` �
 ## 4. 確認の手段
 | 手段 | どこで | 見るもの |
 |---|---|---|
+| `tools\pipeline.bat`（§4.1） | PC（エディタを閉じて） | コンパイル・Validate・ビルド版の自動テスト・写真・単体テストとシミュレーションを 1 回で実行（選べばビルドの確認・配布フォルダまで）。`PIPELINE OK`、結果は `logs\pipeline\<日時>\report.md` |
 | `bash tools/dev/check_all.sh` | コンテナ | 6 段（netstandard2.1 / Unity 6 参照のコンパイル / 単体テスト / シミュレーション / baseline 照合 / 資料の古さ）がすべて OK、終了コード 0 |
 | `cd dotnet && bash build_tests.sh && dotnet out/Tests.dll` | コンテナ | `Unit tests: passed N, failed 0`、`SIM PASS`、`DECK SIM PASS` |
 | `EnergyCharge/Validate Project` | エディタ | Console に `[EnergyCharge][Validate]` のエラー 0（警告は可） |
@@ -156,6 +157,44 @@ View の `BattleScreen` はイベントと再生用の `SfxPlayer.PlayEffect` �
 
 - 速い確認は 1 組 100 戦、判断用は 400 戦。勝率の正本は dotnet の結果（エディタの Mono と差が出たら「既知の差」として CHANGELOG に記録）。
 - スクショは目でも見る: 日本語の豆腐（□）がない、タイトルの版の表記、クレジット画面（23_・24_）、デッキ編集（10_〜14_）。
+
+### 4.1 確認とビルドの一括実行（`tools/pipeline.bat`。MC-20261223-04）
+Unity エディターとゲームを閉じ、作業フォルダ（`D:\CardGameWork` か git worktree）で実行する。中身は `tools/dev/pipeline.ps1`。
+
+```bat
+rem 確認だけ（工程 1〜5。引数なしと同じ）
+tools\pipeline.bat check
+
+rem ビルドまで（1〜5 と、できたビルドの中身の確認）
+tools\pipeline.bat build
+
+rem 配布まで（build と、配布 zip・配布フォルダの作成）
+tools\pipeline.bat dist
+
+rem Build_Unity6 に旧名のビルドが残っているとき（一時的によけ、終わったら戻す）
+tools\pipeline.bat dist -ParkOldBuild
+
+rem 今回だけ別の場所の Unity を使う
+tools\pipeline.bat check -UnityPath "E:\Unity\6000.3.29f1\Editor\Unity.exe"
+```
+
+| 工程 | 使う仕組み | check | build | dist |
+|---|---|---|---|---|
+| 1. コンパイル確認 | Unity のバッチ起動。`error CS` が 0 件 | ○ | ○ | ○ |
+| 2. Validate | `ProjectValidation.ValidateBatch`（T5 と同じ検査） | ○ | ○ | ○ |
+| 3. ビルドと Player AutoTest | `PlayerAutoTest.RunBatch`（T3 と同じ。合格条件 7 項目、アプリの音量 10%） | ○ | ○ | ○ |
+| 4. 写真の保存 | T3 の写真を `logs\pipeline\screenshots\` に写す（毎回入れ替え） | ○ | ○ | ○ |
+| 5. 単体テストとシミュレーション | `dotnet/Tests`・`dev_tests/foundation`（引数は check_all と同じ） | ○ | ○ | ○ |
+| 6a. ビルドの中身の確認 | 必要なファイル・CREDITS・licenses・ビルドの GUID | - | ○ | ○ |
+| 6b. 配布 zip と配布フォルダ | `ReleasePackager.PackageBatch`（T4 と同じ）→ `releases\ミラエス・クロニクル_v<版>_<日付>\` | - | - | ○ |
+
+- **`check` でもビルドは作る**（Player AutoTest はビルド版を動かすため）。`Build_Unity6` は 3 つの段階とも更新される。
+- 失敗した工程で止まり、残りは「未実行」になる。終了コードは 0＝成功、1＝工程の失敗、2＝始める前の確認で中止。
+- **Unity の場所は `tools/build.bat` の `set "UNITY=…"` の 1 行だけで決まる**（`pipeline.ps1` はこの行を読む）。プロジェクトと違う版の Unity では動かさない。
+- .NET 8 SDK があればそれを、無ければ Unity 同梱の .NET と Roslyn を使う（PC に SDK を入れなくてよい）。
+- 既知の失敗（単体テストの V7b-R01・V7b-R02）は合格扱いで、報告には残す。それ以外の失敗が 1 件でもあれば止まる。直したら `pipeline.ps1` の `$KnownUnitFailures` から消す。CRITERIA94 と BASELINE は今も FAIL が既知なので、記録だけして合否に入れない。先攻勝率は 40〜60% を外れると「注意」に出る。
+- ビルドは `Main.unity` など追跡中のファイルも書き換える。ツールは戻さず、増えた変更を報告の「注意」に並べる。
+- `pipeline.ps1` は UTF-8（BOM 付き）のまま保存する（Windows PowerShell 5.1 は BOM が無いと CP932 として読む）。
 
 ## 5. PC への転送手順（Claude 側）
 コンテナで変更したファイルを PC の D:\CardGameWork に書く手順。**この順番を崩さない。**
