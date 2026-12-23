@@ -1146,6 +1146,32 @@ namespace MiraesChronicle.View
             SettingsStore.LoadSetupOnce();
             Expect(SettingsStore.CpuFast && ReadSettingsRaw().Contains(SettingsCodec.KeyCpuPace + "=" + SettingsCodec.CpuPaceFast), "再起動相当で相手の速さ（高速）が残る");
             Expect(SettingsStore.SaveCpuPace(false) && !SettingsStore.CpuFast, "相手の速さを通常へ戻す");
+            // MC-20261223-02: CPU の強さ。既定は普通。選ぶだけでは書かず、対戦開始で対戦と settings.txt に反映し、起動し直しても戻る
+            if (!ResetSettingsFile("cpu level")) yield break;
+            var lvSetup = OpenSetupFresh();
+            yield return new WaitForSecondsRealtime(0.3f);
+            Expect(lvSetup.SelectedLevel == CpuLevel.Normal && lvSetup.SummaryText.Contains("強さ：普通"), "CPU の強さの既定は普通");
+            foreach (var level in new[] { CpuLevel.Strong, CpuLevel.Weak })
+            {
+                Click(FindInCurrent("Level_" + level));
+                yield return null;
+                string label = "強さ：" + CpuLevels.Name(level);
+                Expect(lvSetup.SelectedLevel == level && lvSetup.SummaryText.Contains(label), "ボタンで CPU の強さを選ぶ（" + label + "）");
+                string before = File.Exists(SettingsPath()) ? ReadSettingsRaw() : "";
+                Expect(!before.Contains(SettingsCodec.KeyCpuLevel + "=" + SettingsCodec.EncodeCpuLevel(level)), "選ぶだけでは強さを保存しない");
+                if (level == CpuLevel.Strong) yield return Shot("15c_setup_cpu_level");
+                Expect(lvSetup.StartBattle(), "強さを選んで対戦開始（" + label + "）");
+                yield return new WaitForSecondsRealtime(1.0f);
+                var lvBattle = CurrentAs<BattleScreen>();
+                Expect(lvBattle != null && lvBattle.ActiveCpuLevel == level, "対戦の CPU に強さが反映される（" + label + "）");
+                Expect(ReadSettingsRaw().Contains(SettingsCodec.KeyCpuLevel + "=" + SettingsCodec.EncodeCpuLevel(level) + "\n"), "強さが settings.txt に残る（" + label + "）");
+                lvSetup = OpenSetupFresh();
+                yield return new WaitForSecondsRealtime(0.3f);
+                Expect(lvSetup.SelectedLevel == level, "再起動相当で CPU の強さが戻る（" + label + "）");
+            }
+            ScreenRouter.SetupPlayer = null; ScreenRouter.SetupCpu = null; ScreenRouter.SetupLevel = CpuLevels.Default;
+            ScreenRouter.ShowTitle();
+            yield return null;
             ResetSettingsFile("setup end");
         }
 
@@ -1322,7 +1348,7 @@ namespace MiraesChronicle.View
         /// <summary>起動し直したのと同じ状態（static も読み込み済みのフラグも無い）で準備画面を開く。</summary>
         static BattleSetupScreen OpenSetupFresh()
         {
-            ScreenRouter.SetupPlayer = null; ScreenRouter.SetupCpu = null;
+            ScreenRouter.SetupPlayer = null; ScreenRouter.SetupCpu = null; ScreenRouter.SetupLevel = CpuLevels.Default;
             SettingsStore.ResetForTest();
             return ScreenRouter.ShowBattleSetup();
         }

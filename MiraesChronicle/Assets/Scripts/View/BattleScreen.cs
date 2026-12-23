@@ -46,6 +46,10 @@ namespace MiraesChronicle.View
         InteractionStateMachine ism;
         CpuPlayer cpu;
         CpuPlayer autoHuman;
+        /// <summary>MC-20261223-02: この対戦の CPU の強さ（自動対戦 AutoPlay では使わず、従来の CPU どうしで進める）。</summary>
+        public CpuLevel Level { get; private set; }
+        /// <summary>実際に対戦している CPU の段階（AutoTest 用。対戦が始まる前・自動対戦では null）。</summary>
+        public CpuLevel? ActiveCpuLevel { get { return cpu != null ? cpu.Level : null; } }
         BoardMirror mirror;
         /// <summary>レイアウト構築前に確定し、フィールド画像と戦闘BGMで共有する舞台属性。</summary>
         public CardColor? FieldColor { get; private set; }
@@ -139,7 +143,7 @@ namespace MiraesChronicle.View
         }
 
         /// <summary>対戦画面を作る。デッキが無効なら作らずに null を返す（CardDatabase.Get の例外で画面が固まるのを防ぐ）。</summary>
-        public static BattleScreen Create(RectTransform stage, DeckSpec player, DeckSpec cpu, bool autoPlay, int seed, CardColor? fieldColor = null)
+        public static BattleScreen Create(RectTransform stage, DeckSpec player, DeckSpec cpu, bool autoPlay, int seed, CardColor? fieldColor = null, CpuLevel level = CpuLevels.Default)
         {
             string w1 = ScreenRouter.BattleBlockReason(player), w2 = ScreenRouter.BattleBlockReason(cpu);
             if (w1 != null || w2 != null)
@@ -154,6 +158,7 @@ namespace MiraesChronicle.View
             bs.playerDeck = player;
             bs.cpuDeck = cpu;
             bs.AutoPlay = autoPlay;
+            bs.Level = level;
             bs.seed = seed;
             bs.FieldColor = fieldColor ?? BattleField.MainColor(player.Cards);
             bs.BuildLayout();
@@ -394,7 +399,7 @@ namespace MiraesChronicle.View
         {
             engine = new GameEngine();
             engine.PlayerNames = new[] { "あなた", "CPU" };
-            cpu = new CpuPlayer(Cpu);
+            cpu = AutoPlay ? new CpuPlayer(Cpu) : new CpuPlayer(Cpu, Level);
             if (AutoPlay) autoHuman = new CpuPlayer(Human);
             var pc = new List<string>(playerDeck.Cards); var cc = new List<string>(cpuDeck.Cards);
             mirror = new BoardMirror(pc.Count, cc.Count);
@@ -402,7 +407,7 @@ namespace MiraesChronicle.View
             var startEvents = engine.StartGame(seed, pc, cc, -1);
             ism = new InteractionStateMachine(engine, Human);
             ism.Lock();
-            AddLog("あなた：「" + UIFactory.SafeText(playerDeck.Name) + "」 / CPU：「" + UIFactory.SafeText(cpuDeck.Name) + "」");
+            AddLog("あなた：「" + UIFactory.SafeText(playerDeck.Name) + "」 / CPU：「" + UIFactory.SafeText(cpuDeck.Name) + "」" + (AutoPlay ? "" : "（強さ：" + CpuLevels.Name(Level) + "）"));
             yield return PlayEvents(startEvents);
 
             while (!engine.State.IsOver)
@@ -462,7 +467,7 @@ namespace MiraesChronicle.View
             if (OnGameFinished != null) OnGameFinished(this);
             else
             {
-                string info = "あなた：" + playerDeck.Name + "　／　CPU：" + cpuDeck.Name;
+                string info = "あなた：" + playerDeck.Name + "　／　CPU（" + CpuLevels.Name(Level) + "）：" + cpuDeck.Name;
                 if (ScreenRouter.Return == ReturnTo.DeckList)
                     ResultPanel.Show(modal, engine.State, () => Restart(), () => ScreenRouter.ShowTitle(), () => ScreenRouter.ShowDeckList(), info, "デッキ一覧へ");
                 else if (ScreenRouter.Return == ReturnTo.BattleSetup)
