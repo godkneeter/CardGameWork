@@ -740,10 +740,10 @@ namespace MiraesChronicle.AI
                 foreach (var p in s.Players)
                 {
                     ulong z = 0;
-                    foreach (var c in p.Hand) z += Scramble((ulong)c.Id * 4 + 1);
+                    foreach (var c in p.Hand) z += Scramble((ulong)c.Id * 4 + 1 + DefKey(c));
                     foreach (var c in p.Energy) z += Scramble((ulong)c.Id * 64 + (ulong)c.EffectiveChargeColor * 4 + (c.Tapped ? 3UL : 2UL));
                     foreach (var u in p.Battle)
-                        z += Scramble(((((((ulong)u.Id * 64 + (ulong)u.Atk) * 128 + (ulong)u.Health) * 4 + (ulong)u.ActionsUsed) * 2 + (u.ExtraActionUsed ? 1UL : 0UL)) * 8
+                        z += Scramble(DefKey(u) + ((((((ulong)u.Id * 64 + (ulong)u.Atk) * 128 + (ulong)u.Health) * 4 + (ulong)u.ActionsUsed) * 2 + (u.ExtraActionUsed ? 1UL : 0UL)) * 8
                             + (ulong)u.EvasionCharges) * 16 + (u.HasProtection ? 1UL : 0UL) + (u.HasStealth ? 2UL : 0UL) + (ulong)u.Reduction * 4);
                     foreach (var r in p.Resonance) z = z * 31 + (ulong)r;
                     z = z * 1009 + (ulong)(p.Life + 1000);
@@ -754,6 +754,12 @@ namespace MiraesChronicle.AI
                 return h;
             }
         }
+
+        /// <summary>
+        /// カードの種類の値。交錯で受け取るカードとトークンは、枝が違うと別の種類でも同じ個体 ID になるので、ID だけでは区別できない。
+        /// 実行ごとに変わり得る値だが、同じ局面かどうかの判定にだけ使うので、選ぶ手には影響しない。
+        /// </summary>
+        static ulong DefKey(CardInstance c) { return (ulong)(uint)c.Def.Id.GetHashCode() << 32; }
 
         static ulong Scramble(ulong x)
         {

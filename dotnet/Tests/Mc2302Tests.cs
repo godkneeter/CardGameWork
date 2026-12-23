@@ -151,9 +151,9 @@ namespace MiraesChronicle.Tests
                 Eq(ActionType.EndTurn, new CpuPlayer(0, CpuLevel.Weak).Decide(GameEngine.FromState(Fire2Fire(true, out u))).Type, "弱いは反応を使わず終える");
             });
 
-            T("MC-20261223-02 交錯：普通は先頭ではなく使いやすい方を選ぶ", () =>
+            T("MC-20261223-02 交錯：普通・強いは並び順に関係なく同じカードを選ぶ", () =>
             {
-                CardInstance u;
+                CardInstance u; var strongPicks = new HashSet<string>();
                 foreach (var order in new[] { new[] { "fusion_sun_wing", "fusion_twilight_watcher" }, new[] { "fusion_twilight_watcher", "fusion_sun_wing" } })
                 {
                     var s = Fire2Fire(true, out u);
@@ -161,8 +161,9 @@ namespace MiraesChronicle.Tests
                     s.Pending = new PendingChoice { Kind = PendingChoiceKind.Draft, Player = 0, OfferedDefIds = order.ToList() };
                     var a = new CpuPlayer(0, CpuLevel.Normal).Decide(GameEngine.FromState(s));
                     Eq("fusion_twilight_watcher", a.DraftDefId, "チャージ 1 枚で使えるようになる方");
-                    Check(GameEngine.FromState(s).Apply(new CpuPlayer(0, CpuLevel.Strong).Decide(GameEngine.FromState(s))).Ok, "強いも合法に選ぶ");
+                    strongPicks.Add(new CpuPlayer(0, CpuLevel.Strong).Decide(GameEngine.FromState(s)).DraftDefId);
                 }
+                Eq(1, strongPicks.Count, "強いも 2 枚を見比べて選ぶ（" + string.Join(",", strongPicks) + "）");
             });
 
             T("MC-20261223-02 考え時間の上限：強いの 1 回の判断で試す手の数が上限を大きく超えない", () =>
