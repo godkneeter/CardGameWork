@@ -66,6 +66,18 @@ namespace EnergyCharge.EditorTools
             if (issues.Count > 15) sb.AppendLine("…ほか " + (issues.Count - 15) + " 件（Console を参照）");
             EditorUtility.DisplayDialog("Validate Project", sb.ToString(), "OK");
         }
+
+        /// <summary>
+        /// -executeMethod EnergyCharge.EditorTools.ProjectValidation.ValidateBatch（MC-20261223-04: tools/dev/pipeline.ps1 から使う）。
+        /// ダイアログを出さず、エラー 0 件なら終了コード 0 で返す。内訳はログの [EnergyCharge][Validate] の行。
+        /// </summary>
+        public static void ValidateBatch()
+        {
+            int code = 1;
+            try { code = RunAndLog().Any(i => i.IsError) ? 1 : 0; }
+            catch (Exception e) { Debug.LogError("[EnergyCharge][Validate] 例外: " + e); }
+            if (Application.isBatchMode) EditorApplication.Exit(code);
+        }
     }
 
     /// <summary>ビルド前に検証し、エラーがあればビルドを止める。</summary>

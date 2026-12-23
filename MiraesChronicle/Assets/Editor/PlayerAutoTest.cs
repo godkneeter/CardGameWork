@@ -21,6 +21,8 @@ namespace EnergyCharge.EditorTools
         const string KeyStart = "EnergyCharge.T3.StartTicks";
         /// <summary>今回のビルドの GUID（v0.7b: summary.txt の build: 行。リロードをまたいでも残す）。</summary>
         const string KeyGuid = "EnergyCharge.T3.BuildGuid";
+        /// <summary>RunBatch から始めたか（MC-20261223-04: 終わったらエディタを終了コードつきで閉じる。リロードをまたいでも残す）。</summary>
+        const string KeyBatch = "EnergyCharge.T3.Batch";
         const double TimeoutMinutes = 25;
         /// <summary>「NullReferenceException: …」「System.IO.IOException: …」のような例外の先頭行。</summary>
         static readonly Regex ExceptionLine = new Regex(@"^\s*([A-Za-z_][\w]*\.)*[A-Za-z_]\w*Exception: ", RegexOptions.CultureInvariant);
@@ -103,6 +105,21 @@ namespace EnergyCharge.EditorTools
             SessionState.SetString(KeyStart, startUtc.Ticks.ToString(CultureInfo.InvariantCulture));
             Debug.Log("[EnergyCharge][T3] 起動: " + exe + " " + args);
             BeginWait();
+        }
+
+        /// <summary>
+        /// -executeMethod EnergyCharge.EditorTools.PlayerAutoTest.RunBatch（MC-20261223-04: tools/dev/pipeline.ps1 から使う）。
+        /// 中身はメニューと同じ T3。終了を EditorApplication.update で待つので、コマンドラインに -quit を付けないこと。
+        /// 終わると Finish が終了コード（合格 0・不合格 1）でエディタを閉じる。
+        /// </summary>
+        public static void RunBatch()
+        {
+            if (!UnityEngine.Application.isBatchMode) { Run(); return; }
+            SessionState.SetBool(KeyBatch, true);
+            try { Run(); }
+            catch (Exception e) { Finish(false, "例外: " + e.Message, null); return; }
+            // 待機に入らず Finish も通らなかったとき（保存の確認で中止など）に、バッチのまま残らないようにする
+            if (!Running && SessionState.GetBool(KeyBatch, false)) Finish(false, "自動テストを始められませんでした", null);
         }
 
         static void BeginWait()
@@ -266,6 +283,11 @@ namespace EnergyCharge.EditorTools
             if (ok) Debug.Log("[EnergyCharge][T3] " + text); else Debug.LogError("[EnergyCharge][T3] " + text);
             if (!UnityEngine.Application.isBatchMode)
                 EditorUtility.DisplayDialog(ok ? "Player AutoTest：合格" : "Player AutoTest：不合格", text, "OK");
+            else if (SessionState.GetBool(KeyBatch, false))
+            {
+                SessionState.EraseBool(KeyBatch);
+                EditorApplication.Exit(ok ? 0 : 1);
+            }
         }
     }
 }
