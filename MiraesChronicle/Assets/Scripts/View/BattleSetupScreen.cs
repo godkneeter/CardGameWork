@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using MiraesChronicle.Core;
+using MiraesChronicle.Core.Presentation;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -120,6 +121,7 @@ namespace MiraesChronicle.View
             playerKey = key;
             ScreenRouter.SetupPlayer = key;
             Refresh();
+            RevealTile(listScroll, listContent, SelectedPlayerIndex());
             return true;
         }
 
@@ -130,6 +132,7 @@ namespace MiraesChronicle.View
             cpuKey = presetId;
             ScreenRouter.SetupCpu = presetId;
             Refresh();
+            RevealTile(cpuScroll, cpuContent, SelectedCpuIndex());
             return true;
         }
 
@@ -424,10 +427,40 @@ namespace MiraesChronicle.View
             EnsureCpuSelectedVisible();
         }
 
+        /// <summary>選んでいる CPU のタイルの番号（0 = ランダム）。</summary>
+        int SelectedCpuIndex()
+        {
+            for (int i = 0; i < cpuTiles.Count; i++) if (cpuKey != null && cpuTiles[i].Key == cpuKey) return i;
+            return 0;
+        }
+
+        /// <summary>選んでいる自分のタイルの番号（今のタブに無ければ -1）。</summary>
+        int SelectedPlayerIndex()
+        {
+            for (int i = 0; i < playerTiles.Count; i++) if (playerTiles[i].Key == playerKey) return i;
+            return -1;
+        }
+
+        /// <summary>MC-20261223-01: 選んだタイルが一覧の端で見切れていたら、行の区切りにそろえて全部見える所まで動かす。</summary>
+        static void RevealTile(ScrollRect scroll, RectTransform content, int index)
+        {
+            if (index < 0) return;
+            float now = content.anchoredPosition.y;
+            float y = ListReveal.OffsetFor(now, index / 2, PTileH, PTilePitch, PTileGap, ListH, content.sizeDelta.y);
+            if (Mathf.Approximately(y, now)) return;
+            scroll.StopMovement();
+            content.anchoredPosition = new Vector2(content.anchoredPosition.x, y);
+        }
+
+        /// <summary>選んでいる CPU のタイルが、一覧の中で上下とも見切れずに見えているか（AutoTest 用）。</summary>
+        public bool CpuSelectedFullyVisible
+        {
+            get { return ListReveal.IsVisible(CpuListOffset, SelectedCpuIndex() / 2, PTileH, PTilePitch, PTileGap, ListH); }
+        }
+
         void EnsureCpuSelectedVisible()
         {
-            int idx = 0; // 0 = ランダム
-            for (int i = 0; i < cpuTiles.Count; i++) if (cpuKey != null && cpuTiles[i].Key == cpuKey) { idx = i; break; }
+            int idx = SelectedCpuIndex();
             float contentH = cpuContent.sizeDelta.y;
             if (contentH <= ListH) return;
             cpuContent.anchoredPosition = new Vector2(cpuContent.anchoredPosition.x, ListScrollFor(idx / 2, contentH));
@@ -471,8 +504,7 @@ namespace MiraesChronicle.View
 
         void EnsureSelectedVisible()
         {
-            int idx = -1;
-            for (int i = 0; i < playerTiles.Count; i++) if (playerTiles[i].Key == playerKey) { idx = i; break; }
+            int idx = SelectedPlayerIndex();
             if (idx < 0) return;
             float contentH = listContent.sizeDelta.y;
             if (contentH <= ListH) return;

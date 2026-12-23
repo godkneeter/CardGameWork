@@ -121,6 +121,7 @@ namespace MiraesChronicle.Tests
             RunMc1607Tests(); // MC-20261216-07
             RunMc1704Tests(); // MC-20261217-04
             RunMc1706Tests(); // MC-20261217-06
+            RunMc1223Tests(); // MC-20261223-01
             RunProjectValidationOnFiles(root);
             Console.WriteLine("Unit tests: passed " + passed + ", failed " + failed);
             foreach (var f in failures) Console.WriteLine("  FAIL " + f);

@@ -1,213 +1,216 @@
-key	author	icon	source
-fire_imp	lorc	imp	https://game-icons.net/1x1/lorc/imp.html
-powder_boy	lorc	powder	https://game-icons.net/1x1/lorc/powder.html
-flame_bolt	lorc	fireball	https://game-icons.net/1x1/lorc/fireball.html
-flamethrower	delapouite	flamethrower	https://game-icons.net/1x1/delapouite/flamethrower.html
-berserker	delapouite	barbarian	https://game-icons.net/1x1/delapouite/barbarian.html
-inferno	lorc	fire-wave	https://game-icons.net/1x1/lorc/fire-wave.html
-mercenary	lorc	crossed-swords	https://game-icons.net/1x1/lorc/crossed-swords.html
-lava_giant	delapouite	rock-golem	https://game-icons.net/1x1/delapouite/rock-golem.html
-volcanos	lorc	dragon-head	https://game-icons.net/1x1/lorc/dragon-head.html
-wave_sprite	lorc	water-splash	https://game-icons.net/1x1/lorc/water-splash.html
-tide_scholar	lorc	scroll-unfurled	https://game-icons.net/1x1/lorc/scroll-unfurled.html
-whirlpool	lorc	vortex	https://game-icons.net/1x1/lorc/vortex.html
-knowledge_spring	lorc	fountain	https://game-icons.net/1x1/lorc/fountain.html
-ice_guard	lorc	ice-shield	https://game-icons.net/1x1/lorc/ice-shield.html
-torrent_swordsman	lorc	sword-wound	https://game-icons.net/1x1/lorc/sword-wound.html
-maelstrom	lorc	big-wave	https://game-icons.net/1x1/lorc/big-wave.html
-sea_dragon	lorc	sea-serpent	https://game-icons.net/1x1/lorc/sea-serpent.html
-abyss_beast	lorc	tentacle-strike	https://game-icons.net/1x1/lorc/tentacle-strike.html
-squirrel	delapouite	squirrel	https://game-icons.net/1x1/delapouite/squirrel.html
-sprout_sprite	lorc	sprout	https://game-icons.net/1x1/lorc/sprout.html
-harvest_prayer	lorc	wheat	https://game-icons.net/1x1/lorc/wheat.html
-horned_boar	lorc	boar-tusks	https://game-icons.net/1x1/lorc/boar-tusks.html
-giant_growth	lorc	muscle-up	https://game-icons.net/1x1/lorc/muscle-up.html
-forest_breath	lorc	leaf-swirl	https://game-icons.net/1x1/lorc/leaf-swirl.html
-treant_guard	lorc	beech	https://game-icons.net/1x1/lorc/beech.html
-forest_bear	delapouite	bear-head	https://game-icons.net/1x1/delapouite/bear-head.html
-elder_oak	lorc	oak	https://game-icons.net/1x1/lorc/oak.html
-blessing	lorc	angel-wings	https://game-icons.net/1x1/lorc/angel-wings.html
-healing_prayer	delapouite	healing	https://game-icons.net/1x1/delapouite/healing.html
-squire	lorc	visored-helm	https://game-icons.net/1x1/lorc/visored-helm.html
-light_caller	delapouite	trumpet	https://game-icons.net/1x1/delapouite/trumpet.html
-judgment_light	lorc	sun-radiations	https://game-icons.net/1x1/lorc/sun-radiations.html
-rally_call	lorc	flying-flag	https://game-icons.net/1x1/lorc/flying-flag.html
-white_knight	lorc	winged-sword	https://game-icons.net/1x1/lorc/winged-sword.html
-guardian_angel	lorc	angel-outfit	https://game-icons.net/1x1/lorc/angel-outfit.html
-seraphina	lorc	winged-emblem	https://game-icons.net/1x1/lorc/winged-emblem.html
-watchdog	lorc	wolf-head	https://game-icons.net/1x1/lorc/wolf-head.html
-steel_colossus	lorc	robot-golem	https://game-icons.net/1x1/lorc/robot-golem.html
-merchant	lorc	swap-bag	https://game-icons.net/1x1/lorc/swap-bag.html
-soldier	delapouite	spartan-helmet	https://game-icons.net/1x1/delapouite/spartan-helmet.html
-card_back	lorc	star-swirl	https://game-icons.net/1x1/lorc/star-swirl.html
-icon_fire	lorc	fire-silhouette	https://game-icons.net/1x1/lorc/fire-silhouette.html
-icon_water	lorc	drop	https://game-icons.net/1x1/lorc/drop.html
-icon_nature	lorc	three-leaves	https://game-icons.net/1x1/lorc/three-leaves.html
-icon_light	lorc	sun	https://game-icons.net/1x1/lorc/sun.html
-icon_neutral	lorc	cog	https://game-icons.net/1x1/lorc/cog.html
-old_golem	delapouite	stone-bust	https://game-icons.net/1x1/delapouite/stone-bust.html
-ember_scout	lorc	burning-embers	https://game-icons.net/1x1/lorc/burning-embers.html
-furnace	delapouite	furnace	https://game-icons.net/1x1/delapouite/furnace.html
-tidal_cycle	delapouite	water-recycling	https://game-icons.net/1x1/delapouite/water-recycling.html
-deep_sage	delapouite	wizard-face	https://game-icons.net/1x1/delapouite/wizard-face.html
-earth_pulse	lorc	earth-spit	https://game-icons.net/1x1/lorc/earth-spit.html
-root_keeper	lorc	root-tip	https://game-icons.net/1x1/lorc/root-tip.html
-harvest_spirit	lorc	fruiting	https://game-icons.net/1x1/lorc/fruiting.html
-guiding_light	delapouite	lighthouse	https://game-icons.net/1x1/delapouite/lighthouse.html
-pilgrim_priest	delapouite	monk-face	https://game-icons.net/1x1/delapouite/monk-face.html
-mana_crystal	lorc	crystal-growth	https://game-icons.net/1x1/lorc/crystal-growth.html
-archive_keeper	delapouite	bookshelf	https://game-icons.net/1x1/delapouite/bookshelf.html
-energy_golem	lorc	electrical-crescent	https://game-icons.net/1x1/lorc/electrical-crescent.html
-fire_lance	lorc	flaming-trident	https://game-icons.net/1x1/lorc/flaming-trident.html
-flame_dancer	lorc	fire-dash	https://game-icons.net/1x1/lorc/fire-dash.html
-forge_smith	delapouite	blacksmith	https://game-icons.net/1x1/delapouite/blacksmith.html
-blaze_knight	lorc	fire-axe	https://game-icons.net/1x1/lorc/fire-axe.html
-fire_roc	lorc	flaming-claw	https://game-icons.net/1x1/lorc/flaming-claw.html
-frost_wave	lorc	ice-bolt	https://game-icons.net/1x1/lorc/ice-bolt.html
-mermaid_singer	delapouite	mermaid	https://game-icons.net/1x1/delapouite/mermaid.html
-coral_keeper	delapouite	coral	https://game-icons.net/1x1/delapouite/coral.html
-wisdom_tide	lorc	open-book	https://game-icons.net/1x1/lorc/open-book.html
-leviathan	delapouite	fish-monster	https://game-icons.net/1x1/delapouite/fish-monster.html
-seed_gnome	delapouite	seedling	https://game-icons.net/1x1/delapouite/seedling.html
-jungle_serpent	lorc	snake	https://game-icons.net/1x1/lorc/snake.html
-bountiful_land	delapouite	cornucopia	https://game-icons.net/1x1/delapouite/cornucopia.html
-stag_king	lorc	stag-head	https://game-icons.net/1x1/lorc/stag-head.html
-clay_gnome	cathelineau	bad-gnome	https://game-icons.net/1x1/cathelineau/bad-gnome.html
-stone_skin	delapouite	armor-upgrade	https://game-icons.net/1x1/delapouite/armor-upgrade.html
-vein_digger	delapouite	miner	https://game-icons.net/1x1/delapouite/miner.html
-shell_tortoise	lorc	turtle-shell	https://game-icons.net/1x1/lorc/turtle-shell.html
-rockfall	delapouite	falling-rocks	https://game-icons.net/1x1/delapouite/falling-rocks.html
-stone_tower_guard	lorc	stone-tower	https://game-icons.net/1x1/lorc/stone-tower.html
-cave_miner	delapouite	cave-entrance	https://game-icons.net/1x1/delapouite/cave-entrance.html
-moving_wall	delapouite	stone-wall	https://game-icons.net/1x1/delapouite/stone-wall.html
-bedrock_blessing	lorc	mineral-heart	https://game-icons.net/1x1/lorc/mineral-heart.html
-earthquake	lorc	earth-crack	https://game-icons.net/1x1/lorc/earth-crack.html
-stoneaxe_brute	lorc	stone-axe	https://game-icons.net/1x1/lorc/stone-axe.html
-rock_ram	delapouite	ram-profile	https://game-icons.net/1x1/delapouite/ram-profile.html
-granite_armadillo	delapouite	armadillo	https://game-icons.net/1x1/delapouite/armadillo.html
-rock_crusher	lorc	hammer-drop	https://game-icons.net/1x1/lorc/hammer-drop.html
-mountain_giant	delapouite	giant	https://game-icons.net/1x1/delapouite/giant.html
-gaia_mammoth	delapouite	mammoth	https://game-icons.net/1x1/delapouite/mammoth.html
-shadow_familiar	delapouite	bat	https://game-icons.net/1x1/delapouite/bat.html
-grave_robber	delapouite	graveyard	https://game-icons.net/1x1/delapouite/graveyard.html
-curse	lorc	cursed-star	https://game-icons.net/1x1/lorc/cursed-star.html
-ambush	lorc	backstab	https://game-icons.net/1x1/lorc/backstab.html
-shadow_assassin	darkzaitzev	hooded-assassin	https://game-icons.net/1x1/darkzaitzev/hooded-assassin.html
-night_whisper	lorc	spectre	https://game-icons.net/1x1/lorc/spectre.html
-black_market_thief	delapouite	robber	https://game-icons.net/1x1/delapouite/robber.html
-ghoul	delapouite	shambling-zombie	https://game-icons.net/1x1/delapouite/shambling-zombie.html
-miasma	lorc	smoking-orb	https://game-icons.net/1x1/lorc/smoking-orb.html
-soul_reaper	lorc	reaper-scythe	https://game-icons.net/1x1/lorc/reaper-scythe.html
-dark_pact	lorc	evil-book	https://game-icons.net/1x1/lorc/evil-book.html
-vampire_noble	delapouite	vampire-dracula	https://game-icons.net/1x1/delapouite/vampire-dracula.html
-nether_knight	delapouite	black-knight-helm	https://game-icons.net/1x1/delapouite/black-knight-helm.html
-death_sentence	lorc	grim-reaper	https://game-icons.net/1x1/lorc/grim-reaper.html
-mind_eater	lorc	psychic-waves	https://game-icons.net/1x1/lorc/psychic-waves.html
-necros	lorc	crowned-skull	https://game-icons.net/1x1/lorc/crowned-skull.html
-temple_porter	delapouite	templar-shield	https://game-icons.net/1x1/delapouite/templar-shield.html
-dawn_cleric	lorc	prayer	https://game-icons.net/1x1/lorc/prayer.html
-light_archbishop	delapouite	pope-crown	https://game-icons.net/1x1/delapouite/pope-crown.html
-paladin_commander	delapouite	knight-banner	https://game-icons.net/1x1/delapouite/knight-banner.html
-pegasus_knight	skoll	pegasus	https://game-icons.net/1x1/skoll/pegasus.html
-wandering_bard	lorc	lyre	https://game-icons.net/1x1/lorc/lyre.html
-iron_gate	delapouite	gate	https://game-icons.net/1x1/delapouite/gate.html
-masked_colossus	lorc	iron-mask	https://game-icons.net/1x1/lorc/iron-mask.html
-icon_earth	lorc	peaks	https://game-icons.net/1x1/lorc/peaks.html
-icon_dark	lorc	evil-moon	https://game-icons.net/1x1/lorc/evil-moon.html
-blood_contractor	Muse	blood_contractor	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
-breeze_spirit	Muse	breeze_spirit	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
-dawn_priestess	Muse	dawn_priestess	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
-ember_forge	Muse	ember_forge	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
-ember_priestess	Muse	ember_priestess	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
-gale_rider	Muse	gale_rider	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
-light_shield	Muse	light_shield	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
-mist_priestess	Muse	mist_priestess	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
-radiant_wallkeeper	Muse	radiant_wallkeeper	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
-shadow_altar_keeper	Muse	shadow_altar_keeper	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
-shadow_hide	Muse	shadow_hide	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
-swift_scout	Muse	swift_scout	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
-tailwind_sprite	Muse	tailwind_sprite	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
-unity_cathedral	Muse	unity_cathedral	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）
-fusion_steam_runner	Muse	fusion_steam_runner	仮絵（AI生成）
-fusion_dune_sentinel	Muse	fusion_dune_sentinel	仮絵（AI生成）
-fusion_twilight_watcher	Muse	fusion_twilight_watcher	仮絵（AI生成）
-fusion_ember_shadow_beast	Muse	fusion_ember_shadow_beast	仮絵（AI生成）
-fusion_tide_rock_giant	Muse	fusion_tide_rock_giant	仮絵（AI生成）
-fusion_sun_wing	Muse	fusion_sun_wing	仮絵（AI生成）
-bg_battle_dark	GPT	bg_battle_dark	属性別対戦フィールド（MC-20261215-21。MC-20261215-10 で画面へ接続）（AI生成）
-bg_battle_earth	GPT	bg_battle_earth	属性別対戦フィールド（MC-20261215-21。MC-20261215-10 で画面へ接続）（AI生成）
-bg_battle_fire	GPT	bg_battle_fire	属性別対戦フィールド（MC-20261215-21。MC-20261215-10 で画面へ接続）（AI生成）
-bg_battle_light	GPT	bg_battle_light	属性別対戦フィールド（MC-20261215-21。MC-20261215-10 で画面へ接続）（AI生成）
-bg_battle_none	GPT	bg_battle_none	属性別対戦フィールド（MC-20261215-21。MC-20261215-10 で画面へ接続）（AI生成）
-bg_battle_water	GPT	bg_battle_water	属性別対戦フィールド（MC-20261215-21。MC-20261215-10 で画面へ接続）（AI生成）
-bg_battle_wind	GPT	bg_battle_wind	属性別対戦フィールド（MC-20261215-21。MC-20261215-10 で画面へ接続）（AI生成）
-button_hover	GPT	button_hover	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-button_normal	GPT	button_normal	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-button_pressed	GPT	button_pressed	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-frame_dark	GPT	frame_dark	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-frame_earth	GPT	frame_earth	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-frame_fire	GPT	frame_fire	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-frame_light	GPT	frame_light	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-frame_none	GPT	frame_none	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-frame_water	GPT	frame_water	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-frame_wind	GPT	frame_wind	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-heart	GPT	heart	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-graphics_icon_dark	GPT	icon_dark	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-graphics_icon_earth	GPT	icon_earth	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-icon_echo_dark	GPT	icon_echo_dark	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-icon_echo_earth	GPT	icon_echo_earth	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-icon_echo_fire	GPT	icon_echo_fire	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-icon_echo_light	GPT	icon_echo_light	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-icon_echo_none	GPT	icon_echo_none	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-icon_echo_water	GPT	icon_echo_water	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-icon_echo_wind	GPT	icon_echo_wind	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-graphics_icon_fire	GPT	icon_fire	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-graphics_icon_light	GPT	icon_light	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-graphics_icon_none	GPT	icon_none	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-graphics_icon_water	GPT	icon_water	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-graphics_icon_wind	GPT	icon_wind	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-rarity_N	GPT	rarity_N	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-rarity_R	GPT	rarity_R	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-rarity_SR	GPT	rarity_SR	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-rarity_SSR	GPT	rarity_SSR	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-rarity_UR	GPT	rarity_UR	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）
-bgm_fire_normal	Vacuous BGM	bgm_fire_normal	Blood Forge（https://vacuous2409.itch.io/death-metal-battle-bgm-collection-vol01）・BGM: "Death Metal Battle BGM Collection Vol.01" — Vacuous BGM・個人インディー商用可・表記必須・ループ編集・音量統一
-bgm_fire_trump	PeriTune	bgm_fire_trump	BattleField5（https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection）・Music by PeriTune、CC BY 4.0 https://creativecommons.org/licenses/by/4.0/、有償販売時の直接抽出防止はUnityビルド同梱で対応・ループ編集・音量統一
-bgm_water_normal	Shane Ivers	bgm_water_normal	Hummingbird（https://www.silvermansound.com/free-music/hummingbird）・CC BY 4.0 https://creativecommons.org/licenses/by/4.0/・ループ編集・音量統一
-bgm_water_trump	Hareno	bgm_water_trump	in perfect（https://www.nicovideo.jp/watch/sm47043037）・ゲーム利用可・ループ編集・音量統一
-bgm_wind_normal	Ponkiland	bgm_wind_normal	Everybody Wanted One（https://raw.githubusercontent.com/khlee-lab/ponkiland-music/HEAD/audio/mp3/09_Everybody_Wanted_One.mp3）・Music by Ponkiland (CC BY 4.0) https://ponkiland.com/ ・ライセンス https://creativecommons.org/licenses/by/4.0/・ループ編集・音量統一
-bgm_wind_trump	PeriTune	bgm_wind_trump	Prairie5（https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection）・Music by PeriTune、CC BY 4.0 https://creativecommons.org/licenses/by/4.0/、有償販売時の直接抽出防止はUnityビルド同梱で対応・ループ編集・音量統一
-bgm_earth_normal	Patrick de Arteaga	bgm_earth_normal	Karibu Watu Wangu（https://patrickdearteaga.com/en/epic-orchestral-fantasy-medieval-music/）・表記必須・ループ編集・音量統一
-bgm_earth_trump	Kevin MacLeod	bgm_earth_trump	Volatile Reaction（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400039）・CC BY 4.0 https://creativecommons.org/licenses/by/4.0/・ループ編集・音量統一
-bgm_light_normal	CleytonKauffman	bgm_light_normal	Battle RPG Theme Var（https://opengameart.org/content/boss-battle-theme）・CC0・ループ編集・音量統一
-bgm_light_trump	PeriTune	bgm_light_trump	Epic（https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection）・Music by PeriTune、CC BY 4.0 https://creativecommons.org/licenses/by/4.0/、有償販売時の直接抽出防止はUnityビルド同梱で対応・ループ編集・音量統一
-bgm_dark_normal	PeriTune	bgm_dark_normal	Gothic Dark（https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection）・Music by PeriTune、CC BY 4.0 https://creativecommons.org/licenses/by/4.0/、有償販売時の直接抽出防止はUnityビルド同梱で対応・ループ編集・音量統一
-bgm_dark_trump	Vacuous BGM	bgm_dark_trump	Throne of Eternal Night（https://vacuous2409.itch.io/gothic-boss-prelude-bgm-collection-vol03）・BGM: "Gothic Boss Prelude BGM Collection Vol.03" — Vacuous BGM・個人インディー商用可・表記必須・ループ編集・音量統一
-bgm_none_normal	QuantenBeatz	bgm_none_normal	Modularer Filterzug（https://github.com/MacStenk/quantenbeatz/releases/tag/track-modularer-filterzug）・Steven／QuantenBeatz CC BY 4.0 https://creativecommons.org/licenses/by/4.0/・ループ編集・音量統一
-bgm_none_trump	MFP	bgm_none_trump	Binary Drift（https://opentracks.com/bgm/detail/24027）・商用・加工可、容易な抽出の防止はUnityビルド同梱で対応・ループ編集・音量統一
-se_draw	Wildfire Games	SE/se_draw.wav	ドロー・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/ambient/weather/windgust_11.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、高域通過、ピッチ上げ（1.4倍速）、フェード、ソフトクリップ、ピーク調整、WAV変換・カードを引く擦過音に作り直し（MC-20261217-06）
-se_play	Wildfire Games	SE/se_play.wav	カード使用・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/attack/impact/shield_wood_01.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
-se_charge	Wildfire Games	SE/se_charge.wav	チャージ・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/select/resource/sel_metal_01.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
-se_resonance	Wildfire Games	SE/se_resonance.wav	残響生成・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/select/building/sel_temple.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
-se_reaction	Wildfire Games	SE/se_reaction.wav	反応共通・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmresearchtech_1.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
-se_attack	Wildfire Games	SE/se_attack.wav	攻撃・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/attack/weapon/arrowfly_01.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
-se_damage	Wildfire Games	SE/se_damage.wav	ダメージ・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/attack/impact/arrow_wood_01.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
-se_destroy	Wildfire Games	SE/se_destroy.wav	破壊・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/attack/destruction/building_collapse_large_01.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
-se_heal	Wildfire Games	SE/se_heal.wav	回復・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmcreatepriest_1.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
-se_button	Wildfire Games	SE/se_button.wav	ボタン・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/select/resource/sel_tree_01.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
-se_win	Wildfire Games	SE/se_win.wav	勝利・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/complete/building/complete_wonder.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
-se_lose	Wildfire Games	SE/se_lose.wav	敗北・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmherodead_1.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
-jingle_win	Wildfire Games	jingle_win.wav	勝利ジングル（尺調整あり）・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmvictory_1.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
-jingle_lose	Wildfire Games	jingle_lose.wav	敗北ジングル（尺調整あり）・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmdefeat_1.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換・旧合成音を差し替え
-se_turn	Wildfire Games	SE/se_turn.wav	自ターン・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/ui/chat_alert.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
-se_error	Wildfire Games	SE/se_error.wav	操作不可・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarm_invalid_building_placement_01.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
-se_buff	Wildfire Games	SE/se_buff.wav	強化・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmobjectives_1.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
-se_fusion	Wildfire Games	SE/se_fusion.wav	境界融合・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmresearchphase_1.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
-se_trump	Wildfire Games	SE/se_trump.wav	切札・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmherojoin_1.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
-se_reaction_fire	Wildfire Games	SE/se_reaction_fire.wav	火反応・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/attack/fire/sp_11.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
-se_reaction_water	Wildfire Games	SE/se_reaction_water.wav	水反応・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/ambient/water/wavecrash_21.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
-se_reaction_wind	Wildfire Games	SE/se_reaction_wind.wav	風反応・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/ambient/weather/windgust_11.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
-se_reaction_earth	Wildfire Games	SE/se_reaction_earth.wav	土反応・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/select/resource/sel_stone_02.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
-se_reaction_light	Wildfire Games	SE/se_reaction_light.wav	光反応・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/complete/building/complete_temple.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
-se_reaction_dark	Wildfire Games	SE/se_reaction_dark.wav	闇反応・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/attack/destruction/explode_debris_20.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
-se_reaction_none	Wildfire Games	SE/se_reaction_none.wav	無反応・0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/select/building/sel_temple_10.ogg ・CC BY-SA 3.0（商用・加工可、同条件）・切出し、フェード、圧縮、ピーク調整、WAV変換
+key	author	icon	source	license	note
+fire_imp	lorc	imp	https://game-icons.net/1x1/lorc/imp.html	CC BY 3.0
+powder_boy	lorc	powder	https://game-icons.net/1x1/lorc/powder.html	CC BY 3.0
+flame_bolt	lorc	fireball	https://game-icons.net/1x1/lorc/fireball.html	CC BY 3.0
+flamethrower	delapouite	flamethrower	https://game-icons.net/1x1/delapouite/flamethrower.html	CC BY 3.0
+berserker	delapouite	barbarian	https://game-icons.net/1x1/delapouite/barbarian.html	CC BY 3.0
+inferno	lorc	fire-wave	https://game-icons.net/1x1/lorc/fire-wave.html	CC BY 3.0
+mercenary	lorc	crossed-swords	https://game-icons.net/1x1/lorc/crossed-swords.html	CC BY 3.0
+lava_giant	delapouite	rock-golem	https://game-icons.net/1x1/delapouite/rock-golem.html	CC BY 3.0
+volcanos	lorc	dragon-head	https://game-icons.net/1x1/lorc/dragon-head.html	CC BY 3.0
+wave_sprite	lorc	water-splash	https://game-icons.net/1x1/lorc/water-splash.html	CC BY 3.0
+tide_scholar	lorc	scroll-unfurled	https://game-icons.net/1x1/lorc/scroll-unfurled.html	CC BY 3.0
+whirlpool	lorc	vortex	https://game-icons.net/1x1/lorc/vortex.html	CC BY 3.0
+knowledge_spring	lorc	fountain	https://game-icons.net/1x1/lorc/fountain.html	CC BY 3.0
+ice_guard	lorc	ice-shield	https://game-icons.net/1x1/lorc/ice-shield.html	CC BY 3.0
+torrent_swordsman	lorc	sword-wound	https://game-icons.net/1x1/lorc/sword-wound.html	CC BY 3.0
+maelstrom	lorc	big-wave	https://game-icons.net/1x1/lorc/big-wave.html	CC BY 3.0
+sea_dragon	lorc	sea-serpent	https://game-icons.net/1x1/lorc/sea-serpent.html	CC BY 3.0
+abyss_beast	lorc	tentacle-strike	https://game-icons.net/1x1/lorc/tentacle-strike.html	CC BY 3.0
+squirrel	delapouite	squirrel	https://game-icons.net/1x1/delapouite/squirrel.html	CC BY 3.0
+sprout_sprite	lorc	sprout	https://game-icons.net/1x1/lorc/sprout.html	CC BY 3.0
+harvest_prayer	lorc	wheat	https://game-icons.net/1x1/lorc/wheat.html	CC BY 3.0
+horned_boar	lorc	boar-tusks	https://game-icons.net/1x1/lorc/boar-tusks.html	CC BY 3.0
+giant_growth	lorc	muscle-up	https://game-icons.net/1x1/lorc/muscle-up.html	CC BY 3.0
+forest_breath	lorc	leaf-swirl	https://game-icons.net/1x1/lorc/leaf-swirl.html	CC BY 3.0
+treant_guard	lorc	beech	https://game-icons.net/1x1/lorc/beech.html	CC BY 3.0
+forest_bear	delapouite	bear-head	https://game-icons.net/1x1/delapouite/bear-head.html	CC BY 3.0
+elder_oak	lorc	oak	https://game-icons.net/1x1/lorc/oak.html	CC BY 3.0
+blessing	lorc	angel-wings	https://game-icons.net/1x1/lorc/angel-wings.html	CC BY 3.0
+healing_prayer	delapouite	healing	https://game-icons.net/1x1/delapouite/healing.html	CC BY 3.0
+squire	lorc	visored-helm	https://game-icons.net/1x1/lorc/visored-helm.html	CC BY 3.0
+light_caller	delapouite	trumpet	https://game-icons.net/1x1/delapouite/trumpet.html	CC BY 3.0
+judgment_light	lorc	sun-radiations	https://game-icons.net/1x1/lorc/sun-radiations.html	CC BY 3.0
+rally_call	lorc	flying-flag	https://game-icons.net/1x1/lorc/flying-flag.html	CC BY 3.0
+white_knight	lorc	winged-sword	https://game-icons.net/1x1/lorc/winged-sword.html	CC BY 3.0
+guardian_angel	lorc	angel-outfit	https://game-icons.net/1x1/lorc/angel-outfit.html	CC BY 3.0
+seraphina	lorc	winged-emblem	https://game-icons.net/1x1/lorc/winged-emblem.html	CC BY 3.0
+watchdog	lorc	wolf-head	https://game-icons.net/1x1/lorc/wolf-head.html	CC BY 3.0
+steel_colossus	lorc	robot-golem	https://game-icons.net/1x1/lorc/robot-golem.html	CC BY 3.0
+merchant	lorc	swap-bag	https://game-icons.net/1x1/lorc/swap-bag.html	CC BY 3.0
+soldier	delapouite	spartan-helmet	https://game-icons.net/1x1/delapouite/spartan-helmet.html	CC BY 3.0
+card_back	lorc	star-swirl	https://game-icons.net/1x1/lorc/star-swirl.html	CC BY 3.0
+icon_fire	lorc	fire-silhouette	https://game-icons.net/1x1/lorc/fire-silhouette.html	CC BY 3.0
+icon_water	lorc	drop	https://game-icons.net/1x1/lorc/drop.html	CC BY 3.0
+icon_nature	lorc	three-leaves	https://game-icons.net/1x1/lorc/three-leaves.html	CC BY 3.0
+icon_light	lorc	sun	https://game-icons.net/1x1/lorc/sun.html	CC BY 3.0
+icon_neutral	lorc	cog	https://game-icons.net/1x1/lorc/cog.html	CC BY 3.0
+old_golem	delapouite	stone-bust	https://game-icons.net/1x1/delapouite/stone-bust.html	CC BY 3.0
+ember_scout	lorc	burning-embers	https://game-icons.net/1x1/lorc/burning-embers.html	CC BY 3.0
+furnace	delapouite	furnace	https://game-icons.net/1x1/delapouite/furnace.html	CC BY 3.0
+tidal_cycle	delapouite	water-recycling	https://game-icons.net/1x1/delapouite/water-recycling.html	CC BY 3.0
+deep_sage	delapouite	wizard-face	https://game-icons.net/1x1/delapouite/wizard-face.html	CC BY 3.0
+earth_pulse	lorc	earth-spit	https://game-icons.net/1x1/lorc/earth-spit.html	CC BY 3.0
+root_keeper	lorc	root-tip	https://game-icons.net/1x1/lorc/root-tip.html	CC BY 3.0
+harvest_spirit	lorc	fruiting	https://game-icons.net/1x1/lorc/fruiting.html	CC BY 3.0
+guiding_light	delapouite	lighthouse	https://game-icons.net/1x1/delapouite/lighthouse.html	CC BY 3.0
+pilgrim_priest	delapouite	monk-face	https://game-icons.net/1x1/delapouite/monk-face.html	CC BY 3.0
+mana_crystal	lorc	crystal-growth	https://game-icons.net/1x1/lorc/crystal-growth.html	CC BY 3.0
+archive_keeper	delapouite	bookshelf	https://game-icons.net/1x1/delapouite/bookshelf.html	CC BY 3.0
+energy_golem	lorc	electrical-crescent	https://game-icons.net/1x1/lorc/electrical-crescent.html	CC BY 3.0
+fire_lance	lorc	flaming-trident	https://game-icons.net/1x1/lorc/flaming-trident.html	CC BY 3.0
+flame_dancer	lorc	fire-dash	https://game-icons.net/1x1/lorc/fire-dash.html	CC BY 3.0
+forge_smith	delapouite	blacksmith	https://game-icons.net/1x1/delapouite/blacksmith.html	CC BY 3.0
+blaze_knight	lorc	fire-axe	https://game-icons.net/1x1/lorc/fire-axe.html	CC BY 3.0
+fire_roc	lorc	flaming-claw	https://game-icons.net/1x1/lorc/flaming-claw.html	CC BY 3.0
+frost_wave	lorc	ice-bolt	https://game-icons.net/1x1/lorc/ice-bolt.html	CC BY 3.0
+mermaid_singer	delapouite	mermaid	https://game-icons.net/1x1/delapouite/mermaid.html	CC BY 3.0
+coral_keeper	delapouite	coral	https://game-icons.net/1x1/delapouite/coral.html	CC BY 3.0
+wisdom_tide	lorc	open-book	https://game-icons.net/1x1/lorc/open-book.html	CC BY 3.0
+leviathan	delapouite	fish-monster	https://game-icons.net/1x1/delapouite/fish-monster.html	CC BY 3.0
+seed_gnome	delapouite	seedling	https://game-icons.net/1x1/delapouite/seedling.html	CC BY 3.0
+jungle_serpent	lorc	snake	https://game-icons.net/1x1/lorc/snake.html	CC BY 3.0
+bountiful_land	delapouite	cornucopia	https://game-icons.net/1x1/delapouite/cornucopia.html	CC BY 3.0
+stag_king	lorc	stag-head	https://game-icons.net/1x1/lorc/stag-head.html	CC BY 3.0
+clay_gnome	cathelineau	bad-gnome	https://game-icons.net/1x1/cathelineau/bad-gnome.html	CC BY 3.0
+stone_skin	delapouite	armor-upgrade	https://game-icons.net/1x1/delapouite/armor-upgrade.html	CC BY 3.0
+vein_digger	delapouite	miner	https://game-icons.net/1x1/delapouite/miner.html	CC BY 3.0
+shell_tortoise	lorc	turtle-shell	https://game-icons.net/1x1/lorc/turtle-shell.html	CC BY 3.0
+rockfall	delapouite	falling-rocks	https://game-icons.net/1x1/delapouite/falling-rocks.html	CC BY 3.0
+stone_tower_guard	lorc	stone-tower	https://game-icons.net/1x1/lorc/stone-tower.html	CC BY 3.0
+cave_miner	delapouite	cave-entrance	https://game-icons.net/1x1/delapouite/cave-entrance.html	CC BY 3.0
+moving_wall	delapouite	stone-wall	https://game-icons.net/1x1/delapouite/stone-wall.html	CC BY 3.0
+bedrock_blessing	lorc	mineral-heart	https://game-icons.net/1x1/lorc/mineral-heart.html	CC BY 3.0
+earthquake	lorc	earth-crack	https://game-icons.net/1x1/lorc/earth-crack.html	CC BY 3.0
+stoneaxe_brute	lorc	stone-axe	https://game-icons.net/1x1/lorc/stone-axe.html	CC BY 3.0
+rock_ram	delapouite	ram-profile	https://game-icons.net/1x1/delapouite/ram-profile.html	CC BY 3.0
+granite_armadillo	delapouite	armadillo	https://game-icons.net/1x1/delapouite/armadillo.html	CC BY 3.0
+rock_crusher	lorc	hammer-drop	https://game-icons.net/1x1/lorc/hammer-drop.html	CC BY 3.0
+mountain_giant	delapouite	giant	https://game-icons.net/1x1/delapouite/giant.html	CC BY 3.0
+gaia_mammoth	delapouite	mammoth	https://game-icons.net/1x1/delapouite/mammoth.html	CC BY 3.0
+shadow_familiar	delapouite	bat	https://game-icons.net/1x1/delapouite/bat.html	CC BY 3.0
+grave_robber	delapouite	graveyard	https://game-icons.net/1x1/delapouite/graveyard.html	CC BY 3.0
+curse	lorc	cursed-star	https://game-icons.net/1x1/lorc/cursed-star.html	CC BY 3.0
+ambush	lorc	backstab	https://game-icons.net/1x1/lorc/backstab.html	CC BY 3.0
+shadow_assassin	darkzaitzev	hooded-assassin	https://game-icons.net/1x1/darkzaitzev/hooded-assassin.html	CC BY 3.0
+night_whisper	lorc	spectre	https://game-icons.net/1x1/lorc/spectre.html	CC BY 3.0
+black_market_thief	delapouite	robber	https://game-icons.net/1x1/delapouite/robber.html	CC BY 3.0
+ghoul	delapouite	shambling-zombie	https://game-icons.net/1x1/delapouite/shambling-zombie.html	CC BY 3.0
+miasma	lorc	smoking-orb	https://game-icons.net/1x1/lorc/smoking-orb.html	CC BY 3.0
+soul_reaper	lorc	reaper-scythe	https://game-icons.net/1x1/lorc/reaper-scythe.html	CC BY 3.0
+dark_pact	lorc	evil-book	https://game-icons.net/1x1/lorc/evil-book.html	CC BY 3.0
+vampire_noble	delapouite	vampire-dracula	https://game-icons.net/1x1/delapouite/vampire-dracula.html	CC BY 3.0
+nether_knight	delapouite	black-knight-helm	https://game-icons.net/1x1/delapouite/black-knight-helm.html	CC BY 3.0
+death_sentence	lorc	grim-reaper	https://game-icons.net/1x1/lorc/grim-reaper.html	CC BY 3.0
+mind_eater	lorc	psychic-waves	https://game-icons.net/1x1/lorc/psychic-waves.html	CC BY 3.0
+necros	lorc	crowned-skull	https://game-icons.net/1x1/lorc/crowned-skull.html	CC BY 3.0
+temple_porter	delapouite	templar-shield	https://game-icons.net/1x1/delapouite/templar-shield.html	CC BY 3.0
+dawn_cleric	lorc	prayer	https://game-icons.net/1x1/lorc/prayer.html	CC BY 3.0
+light_archbishop	delapouite	pope-crown	https://game-icons.net/1x1/delapouite/pope-crown.html	CC BY 3.0
+paladin_commander	delapouite	knight-banner	https://game-icons.net/1x1/delapouite/knight-banner.html	CC BY 3.0
+pegasus_knight	skoll	pegasus	https://game-icons.net/1x1/skoll/pegasus.html	CC BY 3.0
+wandering_bard	lorc	lyre	https://game-icons.net/1x1/lorc/lyre.html	CC BY 3.0
+iron_gate	delapouite	gate	https://game-icons.net/1x1/delapouite/gate.html	CC BY 3.0
+masked_colossus	lorc	iron-mask	https://game-icons.net/1x1/lorc/iron-mask.html	CC BY 3.0
+icon_earth	lorc	peaks	https://game-icons.net/1x1/lorc/peaks.html	CC BY 3.0
+icon_dark	lorc	evil-moon	https://game-icons.net/1x1/lorc/evil-moon.html	CC BY 3.0
+blood_contractor	Muse	blood_contractor	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）	本作用に作成した仮の画像（外部素材の使用記録なし）
+breeze_spirit	Muse	breeze_spirit	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）	本作用に作成した仮の画像（外部素材の使用記録なし）
+dawn_priestess	Muse	dawn_priestess	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）	本作用に作成した仮の画像（外部素材の使用記録なし）
+ember_forge	Muse	ember_forge	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）	本作用に作成した仮の画像（外部素材の使用記録なし）
+ember_priestess	Muse	ember_priestess	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）	本作用に作成した仮の画像（外部素材の使用記録なし）
+gale_rider	Muse	gale_rider	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）	本作用に作成した仮の画像（外部素材の使用記録なし）
+light_shield	Muse	light_shield	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）	本作用に作成した仮の画像（外部素材の使用記録なし）
+mist_priestess	Muse	mist_priestess	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）	本作用に作成した仮の画像（外部素材の使用記録なし）
+radiant_wallkeeper	Muse	radiant_wallkeeper	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）	本作用に作成した仮の画像（外部素材の使用記録なし）
+shadow_altar_keeper	Muse	shadow_altar_keeper	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）	本作用に作成した仮の画像（外部素材の使用記録なし）
+shadow_hide	Muse	shadow_hide	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）	本作用に作成した仮の画像（外部素材の使用記録なし）
+swift_scout	Muse	swift_scout	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）	本作用に作成した仮の画像（外部素材の使用記録なし）
+tailwind_sprite	Muse	tailwind_sprite	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）	本作用に作成した仮の画像（外部素材の使用記録なし）
+unity_cathedral	Muse	unity_cathedral	仮絵（Muse 作成のプレースホルダー。正式な絵に差し替える予定）	本作用に作成した仮の画像（外部素材の使用記録なし）
+fusion_steam_runner	Muse	fusion_steam_runner	仮絵（AI生成）	本作用に作成した仮の画像（外部素材の使用記録なし）
+fusion_dune_sentinel	Muse	fusion_dune_sentinel	仮絵（AI生成）	本作用に作成した仮の画像（外部素材の使用記録なし）
+fusion_twilight_watcher	Muse	fusion_twilight_watcher	仮絵（AI生成）	本作用に作成した仮の画像（外部素材の使用記録なし）
+fusion_ember_shadow_beast	Muse	fusion_ember_shadow_beast	仮絵（AI生成）	本作用に作成した仮の画像（外部素材の使用記録なし）
+fusion_tide_rock_giant	Muse	fusion_tide_rock_giant	仮絵（AI生成）	本作用に作成した仮の画像（外部素材の使用記録なし）
+fusion_sun_wing	Muse	fusion_sun_wing	仮絵（AI生成）	本作用に作成した仮の画像（外部素材の使用記録なし）
+bg_battle_dark	GPT	Graphics/bg_battle_dark.png	属性別対戦フィールド（MC-20261215-21。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+bg_battle_earth	GPT	Graphics/bg_battle_earth.png	属性別対戦フィールド（MC-20261215-21。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+bg_battle_fire	GPT	Graphics/bg_battle_fire.png	属性別対戦フィールド（MC-20261215-21。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+bg_battle_light	GPT	Graphics/bg_battle_light.png	属性別対戦フィールド（MC-20261215-21。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+bg_battle_none	GPT	Graphics/bg_battle_none.png	属性別対戦フィールド（MC-20261215-21。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+bg_battle_water	GPT	Graphics/bg_battle_water.png	属性別対戦フィールド（MC-20261215-21。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+bg_battle_wind	GPT	Graphics/bg_battle_wind.png	属性別対戦フィールド（MC-20261215-21。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+button_hover	GPT	Graphics/button_hover.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+button_normal	GPT	Graphics/button_normal.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+button_pressed	GPT	Graphics/button_pressed.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+frame_dark	GPT	Graphics/frame_dark.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+frame_earth	GPT	Graphics/frame_earth.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+frame_fire	GPT	Graphics/frame_fire.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+frame_light	GPT	Graphics/frame_light.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+frame_none	GPT	Graphics/frame_none.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+frame_water	GPT	Graphics/frame_water.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+frame_wind	GPT	Graphics/frame_wind.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+heart	GPT	Graphics/heart.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+graphics_icon_dark	GPT	Graphics/icon_dark.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+graphics_icon_earth	GPT	Graphics/icon_earth.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+icon_echo_dark	GPT	Graphics/icon_echo_dark.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+icon_echo_earth	GPT	Graphics/icon_echo_earth.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+icon_echo_fire	GPT	Graphics/icon_echo_fire.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+icon_echo_light	GPT	Graphics/icon_echo_light.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+icon_echo_none	GPT	Graphics/icon_echo_none.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+icon_echo_water	GPT	Graphics/icon_echo_water.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+icon_echo_wind	GPT	Graphics/icon_echo_wind.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+graphics_icon_fire	GPT	Graphics/icon_fire.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+graphics_icon_light	GPT	Graphics/icon_light.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+graphics_icon_none	GPT	Graphics/icon_none.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+graphics_icon_water	GPT	Graphics/icon_water.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+graphics_icon_wind	GPT	Graphics/icon_wind.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+rarity_N	GPT	Graphics/rarity_N.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+rarity_R	GPT	Graphics/rarity_R.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+rarity_SR	GPT	Graphics/rarity_SR.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+rarity_SSR	GPT	Graphics/rarity_SSR.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+rarity_UR	GPT	Graphics/rarity_UR.png	全属性グラフィック（MC-20261215-18。MC-20261215-10 で画面へ接続）（AI生成）	本作用に AI で生成した画像（外部素材の使用記録なし）
+bgm_fire_normal	Vacuous BGM	Audio/bgm_fire_normal.ogg	Blood Forge https://vacuous2409.itch.io/death-metal-battle-bgm-collection-vol01	Vacuous BGM 配布条件（個人・インディーの商用利用可、クレジット表記必須）	指定の表記: BGM: "Death Metal Battle BGM Collection Vol.01" — Vacuous BGM。改変: ループ編集・音量統一
+bgm_fire_trump	PeriTune	Audio/bgm_fire_trump.ogg	BattleField5 https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection	CC BY 4.0 https://creativecommons.org/licenses/by/4.0/	指定の表記: Music by PeriTune。同梱条件: 有償販売時は音源ファイルを直接取り出せない形で収録する（Unity ビルドに同梱して対応）。改変: ループ編集・音量統一
+bgm_water_normal	Shane Ivers	Audio/bgm_water_normal.ogg	Hummingbird https://www.silvermansound.com/free-music/hummingbird	CC BY 4.0 https://creativecommons.org/licenses/by/4.0/	改変: ループ編集・音量統一
+bgm_water_trump	Hareno	Audio/bgm_water_trump.ogg	in perfect https://www.nicovideo.jp/watch/sm47043037	作者の公開条件（ゲームでの利用可）	改変: ループ編集・音量統一
+bgm_wind_normal	Ponkiland	Audio/bgm_wind_normal.ogg	Everybody Wanted One https://raw.githubusercontent.com/khlee-lab/ponkiland-music/HEAD/audio/mp3/09_Everybody_Wanted_One.mp3	CC BY 4.0 https://creativecommons.org/licenses/by/4.0/	指定の表記: Music by Ponkiland (CC BY 4.0) https://ponkiland.com/ 。改変: ループ編集・音量統一
+bgm_wind_trump	PeriTune	Audio/bgm_wind_trump.ogg	Prairie5 https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection	CC BY 4.0 https://creativecommons.org/licenses/by/4.0/	指定の表記: Music by PeriTune。同梱条件: 有償販売時は音源ファイルを直接取り出せない形で収録する（Unity ビルドに同梱して対応）。改変: ループ編集・音量統一
+bgm_earth_normal	Patrick de Arteaga	Audio/bgm_earth_normal.ogg	Karibu Watu Wangu https://patrickdearteaga.com/en/epic-orchestral-fantasy-medieval-music/	Patrick de Arteaga 無料ライセンス（クレジット表記必須） https://patrickdearteaga.com/en/licensing/	改変: ループ編集・音量統一
+bgm_earth_trump	Kevin MacLeod	Audio/bgm_earth_trump.ogg	Volatile Reaction https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400039	CC BY 4.0 https://creativecommons.org/licenses/by/4.0/	改変: ループ編集・音量統一
+bgm_light_normal	CleytonKauffman	Audio/bgm_light_normal.ogg	Battle RPG Theme Var https://opengameart.org/content/boss-battle-theme	CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/	改変: ループ編集・音量統一
+bgm_light_trump	PeriTune	Audio/bgm_light_trump.ogg	Epic https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection	CC BY 4.0 https://creativecommons.org/licenses/by/4.0/	指定の表記: Music by PeriTune。同梱条件: 有償販売時は音源ファイルを直接取り出せない形で収録する（Unity ビルドに同梱して対応）。改変: ループ編集・音量統一
+bgm_dark_normal	PeriTune	Audio/bgm_dark_normal.ogg	Gothic Dark https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection	CC BY 4.0 https://creativecommons.org/licenses/by/4.0/	指定の表記: Music by PeriTune。同梱条件: 有償販売時は音源ファイルを直接取り出せない形で収録する（Unity ビルドに同梱して対応）。改変: ループ編集・音量統一
+bgm_dark_trump	Vacuous BGM	Audio/bgm_dark_trump.ogg	Throne of Eternal Night https://vacuous2409.itch.io/gothic-boss-prelude-bgm-collection-vol03	Vacuous BGM 配布条件（個人・インディーの商用利用可、クレジット表記必須）	指定の表記: BGM: "Gothic Boss Prelude BGM Collection Vol.03" — Vacuous BGM。改変: ループ編集・音量統一
+bgm_none_normal	QuantenBeatz	Audio/bgm_none_normal.ogg	Modularer Filterzug https://github.com/MacStenk/quantenbeatz/releases/tag/track-modularer-filterzug	CC BY 4.0 https://creativecommons.org/licenses/by/4.0/	指定の表記: Steven／QuantenBeatz CC BY 4.0。改変: ループ編集・音量統一
+bgm_none_trump	MFP	Audio/bgm_none_trump.ogg	Binary Drift https://opentracks.com/bgm/detail/24027	OpenTracks（旧 DOVA-SYNDROME）音源使用許諾（商用・加工可） https://opentracks.com/zh-tw/help/articles/license-usage/	同梱条件: 音源ファイルを容易に取り出せない形で収録する（Unity ビルドに同梱して対応）。改変: ループ編集・音量統一
+bgm_title	未確認	Audio/bgm_title.wav	記録なし	未確認（公開・販売の前に、確認または差し替えが必要）	用途: タイトル・メニュー
+bgm_battle	未確認	Audio/bgm_battle.wav	記録なし	未確認（公開・販売の前に、確認または差し替えが必要）	用途: 属性が決まらないときの対戦
+bgm_battle_climax	未確認	Audio/bgm_battle_climax.wav	記録なし	未確認（公開・販売の前に、確認または差し替えが必要）	用途: 収録のみ（現在は再生していない）
+se_draw	Wildfire Games	Audio/SE/se_draw.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/ambient/weather/windgust_11.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: ドロー。se_reaction_wind.wav（風反応）と同じ風の音から作成。改変: 切出し、高域通過、ピッチ上げ（1.4倍速）、フェード、ソフトクリップ、ピーク調整、WAV変換
+se_play	Wildfire Games	Audio/SE/se_play.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/attack/impact/shield_wood_01.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: カード使用。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+se_charge	Wildfire Games	Audio/SE/se_charge.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/select/resource/sel_metal_01.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: チャージ。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+se_resonance	Wildfire Games	Audio/SE/se_resonance.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/select/building/sel_temple.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 残響生成。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+se_reaction	Wildfire Games	Audio/SE/se_reaction.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmresearchtech_1.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 反応共通。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+se_attack	Wildfire Games	Audio/SE/se_attack.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/attack/weapon/arrowfly_01.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 攻撃。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+se_damage	Wildfire Games	Audio/SE/se_damage.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/attack/impact/arrow_wood_01.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: ダメージ。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+se_destroy	Wildfire Games	Audio/SE/se_destroy.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/attack/destruction/building_collapse_large_01.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 破壊。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+se_heal	Wildfire Games	Audio/SE/se_heal.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmcreatepriest_1.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 回復。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+se_button	Wildfire Games	Audio/SE/se_button.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/select/resource/sel_tree_01.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: ボタン。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+se_win	Wildfire Games	Audio/SE/se_win.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/complete/building/complete_wonder.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 勝利。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+se_lose	Wildfire Games	Audio/SE/se_lose.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmherodead_1.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 敗北。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+jingle_win	Wildfire Games	Audio/jingle_win.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmvictory_1.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 勝利ジングル（尺調整あり）。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+jingle_lose	Wildfire Games	Audio/jingle_lose.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmdefeat_1.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 敗北ジングル（尺調整あり）。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+se_turn	Wildfire Games	Audio/SE/se_turn.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/ui/chat_alert.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 自ターン。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+se_error	Wildfire Games	Audio/SE/se_error.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarm_invalid_building_placement_01.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 操作不可。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+se_buff	Wildfire Games	Audio/SE/se_buff.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmobjectives_1.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 強化。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+se_fusion	Wildfire Games	Audio/SE/se_fusion.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmresearchphase_1.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 境界融合。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+se_trump	Wildfire Games	Audio/SE/se_trump.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/alarm/alarmherojoin_1.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 切札。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+se_reaction_fire	Wildfire Games	Audio/SE/se_reaction_fire.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/attack/fire/sp_11.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 火反応。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+se_reaction_water	Wildfire Games	Audio/SE/se_reaction_water.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/ambient/water/wavecrash_21.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 水反応。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+se_reaction_wind	Wildfire Games	Audio/SE/se_reaction_wind.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/ambient/weather/windgust_11.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 風反応。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+se_reaction_earth	Wildfire Games	Audio/SE/se_reaction_earth.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/select/resource/sel_stone_02.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 土反応。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+se_reaction_light	Wildfire Games	Audio/SE/se_reaction_light.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/complete/building/complete_temple.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 光反応。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+se_reaction_dark	Wildfire Games	Audio/SE/se_reaction_dark.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/attack/destruction/explode_debris_20.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 闇反応。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+se_reaction_none	Wildfire Games	Audio/SE/se_reaction_none.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/select/building/sel_temple_10.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 無反応。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換

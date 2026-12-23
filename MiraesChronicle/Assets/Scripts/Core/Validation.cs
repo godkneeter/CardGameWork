@@ -71,6 +71,10 @@ namespace MiraesChronicle.Core
     public sealed class ArtManifestRow
     {
         public string Key, Author, Icon, Source;
+        /// <summary>ライセンスと備考（用途・改変・指定の表記など）。列が無ければ null。</summary>
+        public string License, Note;
+        /// <summary>CREDITS に書くファイル名（icon が Resources からのパスでなければカード絵）。</summary>
+        public string FileName => Icon.Contains("/") ? Icon : "CardArt/" + Key + ".png";
         // 未入稿の予約行は素材の照合に使い、作者・出典が決まるまでクレジットに含めない。
         public bool IsGameIcon => Uri.TryCreate(Source, UriKind.Absolute, out var uri)
             && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
@@ -87,7 +91,8 @@ namespace MiraesChronicle.Core
         /// <summary>ヘッダの中で、この接頭辞で始まる行は説明として捨てる。</summary>
         public const string CommentPrefix = "#!";
 
-        /// <summary>manifest を読む。見出し行（key で始まる）と空行は飛ばす。列が 4 つでない行は errors に入れる。</summary>
+        /// <summary>manifest を読む。見出し行（key で始まる）と空行は飛ばす。列は key・author・icon・source と、省略できる license・note（MC-20261223-01）。
+        /// 列が 4〜6 個でない行と、game-icons.net 以外で license の無い行は errors に入れる。</summary>
         public static List<ArtManifestRow> ParseManifest(string tsv, List<string> errors = null)
         {
             var rows = new List<ArtManifestRow>();
@@ -99,12 +104,19 @@ namespace MiraesChronicle.Core
                 if (l.Trim().Length == 0) continue;
                 var f = l.Split('\t');
                 if (i == 0 && f[0] == "key") continue;
-                if (f.Length != 4 || f[0].Length == 0 || f[1].Length == 0 || f[2].Length == 0 || f[3].Length == 0)
+                if (f.Length < 4 || f.Length > 6 || Array.Exists(f, x => x.Length == 0))
                 {
-                    if (errors != null) errors.Add((i + 1) + " 行目: 列が 4 つでないか、空の列がある");
+                    if (errors != null) errors.Add((i + 1) + " 行目: 列が 4〜6 個でないか、空の列がある");
                     continue;
                 }
-                rows.Add(new ArtManifestRow { Key = f[0], Author = f[1], Icon = f[2], Source = f[3], Line = i + 1 });
+                var row = new ArtManifestRow
+                {
+                    Key = f[0], Author = f[1], Icon = f[2], Source = f[3],
+                    License = f.Length > 4 ? f[4] : null, Note = f.Length > 5 ? f[5] : null, Line = i + 1,
+                };
+                if (row.License == null && !row.IsGameIcon && !row.IsPending && errors != null)
+                    errors.Add((i + 1) + " 行目: ライセンスの列がない: " + row.Key);
+                rows.Add(row);
             }
             return rows;
         }
@@ -118,8 +130,14 @@ namespace MiraesChronicle.Core
             return char.ToUpperInvariant(a[0]) + a.Substring(1);
         }
 
-        /// <summary>CREDITS のアイコンの行（例 "   - Lorc / imp  https://…"）。</summary>
-        public static string IconLine(ArtManifestRow r) { return "   - " + AuthorName(r.Author) + " / " + r.Icon + "  " + r.Source; }
+        /// <summary>CREDITS の 1 素材分。game-icons.net は 1 行（例 "   - Lorc / imp  https://…  CC BY 3.0"）、
+        /// それ以外はファイルごとに出典・作者・ライセンス・備考を 1 行ずつ書く（MC-20261223-01。license の無い古い 4 列の行は 1 行のまま）。</summary>
+        public static string IconLine(ArtManifestRow r)
+        {
+            if (r.IsGameIcon || r.License == null) return "   - " + AuthorName(r.Author) + " / " + r.Icon + "  " + r.Source + (r.License != null ? "  " + r.License : "");
+            return "   - " + r.FileName + "\n       出典: " + r.Source + "\n       作者: " + AuthorName(r.Author)
+                + "\n       ライセンス: " + r.License + (r.Note != null ? "\n       備考: " + r.Note : "");
+        }
 
         /// <summary>CREDITS の本文を作る。改行は LF。</summary>
         public static string Generate(string header, string manifestTsv)
@@ -336,13 +354,13 @@ namespace MiraesChronicle.Core
                 if (gen != canon) err(CreditsNotGenerated, "docs/CREDITS.txt が生成物（art_manifest.tsv と credits_header.txt から作ったもの）と違います。tools/dev/gen_credits.py で作り直してください" + FirstDiff(gen, canon));
             }
 
-            var lines = new HashSet<string>(canon.Split('\n'));
+            string padded = "\n" + canon + "\n"; // 1 素材が複数行のこともあるので、行の並びごと探す
             var expected = new HashSet<string>();
             foreach (var r in manifest)
             {
                 var l = CreditsGenerator.IconLine(r);
                 expected.Add(l);
-                if (!lines.Contains(l)) err(CreditsManifest, "CREDITS に manifest の行がありません: " + r.Key + "（" + l.Trim() + "）");
+                if (!padded.Contains("\n" + l + "\n")) err(CreditsManifest, "CREDITS に manifest の行がありません: " + r.Key + "（" + l.Trim() + "）");
             }
             foreach (var l in canon.Split('\n'))
                 if (l.StartsWith("   - ", StringComparison.Ordinal) && l.Contains("game-icons.net") && !expected.Contains(l))

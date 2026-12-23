@@ -274,6 +274,13 @@ namespace MiraesChronicle.View
 
         // ------------------------------------------------------------ クレジット画面（PROPOSAL_v0.7b §9、B-AT-1〜3・C M-7・R-4）
 
+        /// <summary>用語説明の確認に使うカード（「軽減1」を持つデッキ用カードの先頭）。</summary>
+        static string KeywordCardId()
+        {
+            foreach (var d in CardDatabase.All) if (d.IsDeckCard && (d.Keywords & Keyword.Sturdy) != 0) return d.Id;
+            return null;
+        }
+
         IEnumerator CreditsTests()
         {
             report.WriteLine("[credits]");
@@ -554,6 +561,12 @@ namespace MiraesChronicle.View
             yield return new WaitForSecondsRealtime(1.0f);
             yield return Shot("12_edit_default");
             report.WriteLine("  edit build ms=" + edit.BuildMs.ToString("0") + " visible=" + edit.VisiblePoolCount);
+            // MC-20261223-01: 用語説明の吹き出しがカード（絵）に重ならない
+            var tipDetail = edit.TestDetailWithTooltip(KeywordCardId());
+            yield return null;
+            yield return Shot("12b_edit_detail_tooltip");
+            Expect(tipDetail != null && tipDetail.TooltipClear, "deck edit: the keyword tooltip is outside the card and on screen " + (tipDetail != null ? tipDetail.TooltipBox.ToString() : "(not shown)"));
+            if (tipDetail != null) tipDetail.TestHideTooltip();
             Expect(edit.Count == 40 && !edit.IsDirty, "edit opens with 40 cards, not dirty");
             Expect(edit.BuildMs < 1500f, "edit build time < 1500ms");
 
@@ -1026,6 +1039,17 @@ namespace MiraesChronicle.View
             if (darkId != null) Expect(setup.SelectCpu(darkId), "select CPU " + darkId);
             yield return new WaitForSecondsRealtime(0.4f);
             yield return Shot("15_battle_setup");
+            // MC-20261223-01: 選んだ CPU のタイルが一覧の端で見切れない（先頭から順に選んだ場合と、一番下から先頭へ戻った場合）
+            Expect(setup.CpuSelectedFullyVisible, "selected CPU tile is fully visible (" + setup.CpuKey + ", offset " + setup.CpuListOffset.ToString("0") + ")");
+            string keepCpu = setup.CpuKey, clipped = "";
+            setup.SelectCpu(null);
+            foreach (var d in all) { setup.SelectCpu(d.Id); if (!setup.CpuSelectedFullyVisible) clipped += d.Id + " "; }
+            yield return null;
+            yield return Shot("15c_setup_cpu_last_selected");
+            setup.SelectCpu(null);
+            if (!setup.CpuSelectedFullyVisible) clipped += "random ";
+            Expect(clipped.Length == 0, "every CPU tile is fully visible when selected" + (clipped.Length > 0 ? " (clipped: " + clipped + ")" : ""));
+            setup.SelectCpu(keepCpu);
             string pk = setup.PlayerKey, ck = setup.CpuKey;
 
             // 前回の選択を覚える（起動中は static）。選ぶだけではファイルを書かない（書くのは「対戦開始」の後だけ: C T-2）
@@ -1468,6 +1492,13 @@ namespace MiraesChronicle.View
                 yield return null;
                 Expect(!bs.ZoomOpen, "zoomed card closes");
             }
+            // MC-20261223-01: 拡大表示の用語説明の吹き出しがカード（絵）に重ならない
+            var tipZoom = bs.TestZoomWithTooltip(KeywordCardId());
+            yield return null;
+            yield return Shot("28_zoom_tooltip");
+            Expect(tipZoom != null && tipZoom.TooltipClear, "zoom: the keyword tooltip is outside the card and on screen " + (tipZoom != null ? tipZoom.TooltipBox.ToString() : "(not shown)"));
+            bs.CloseZoom();
+            yield return null;
             report.WriteLine("  log rows " + bs.LogRowCount + " linked " + bs.LinkedLogRowCount);
             Expect(bs.LinkedLogRowCount > 0, "some log rows are linked to cards (" + bs.LinkedLogRowCount + "/" + bs.LogRowCount + ")");
             if (bs.LinkedLogRowCount > 0)
