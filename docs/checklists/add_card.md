@@ -15,7 +15,7 @@
 - [ ] game-icons.net（CC BY 3.0）からアイコンを選び、作者・アイコン名・URL を控えた。
 - [ ] 256x256 の白い PNG に変換して属性色で着色し、`Assets/Resources/CardArt/<artKey>.png` に置いた（`tools/dev/make_card_art.py` があれば使う。取得した SVG は保存する）。
   - 完了条件: 寸法 256x256、背景が透明、色が属性色。取り込み設定は CardArtPostprocessor が自動でそろえる。
-- [ ] `docs/art_manifest.tsv` に 1 行足した（`key	author	icon	source`、タブ区切り）。
+- [ ] `docs/art_manifest.tsv` に 1 行足した（`key	author	icon	source	license`、タブ区切り。license は `CC BY 3.0`）。
 
 ## 3. クレジット
 - [ ] `python3 tools/dev/gen_credits.py` で CREDITS 3 か所（`docs/CREDITS.txt`、`docs/CREDITS.md`、`Assets/Resources/Credits.txt`）を生成し直した。手で書かない。

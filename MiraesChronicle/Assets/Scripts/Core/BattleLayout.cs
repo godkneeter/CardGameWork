@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace MiraesChronicle.Core.Presentation
@@ -100,5 +101,43 @@ namespace MiraesChronicle.Core.Presentation
         }
 
         static KeyValuePair<string, LayoutBox> Pair(string n, LayoutBox b) { return new KeyValuePair<string, LayoutBox>(n, b); }
+    }
+
+    /// <summary>MC-20261223-01: 用語説明の吹き出しの位置（左上原点）。カードの外側に置き、絵を隠さない。</summary>
+    public static class TooltipLayout
+    {
+        /// <summary>カードの右隣、入らなければ左隣に置く。高さは anchorY（キーワードの札の中央）に合わせ、画面内に収める。
+        /// 左右とも入らないときは広い側に寄せ、カードに重ならない幅まで縮める。</summary>
+        public static LayoutBox BesideCard(LayoutBox card, float anchorY, float w, float h, float screenW, float screenH, float gap, float margin)
+        {
+            float roomR = screenW - margin - (card.Right + gap), roomL = card.X - gap - margin;
+            bool right = roomR >= w || (roomL < w && roomR >= roomL);
+            float width = Math.Max(0f, Math.Min(w, right ? roomR : roomL));
+            float x = right ? card.Right + gap : card.X - gap - width;
+            float y = Math.Max(margin, Math.Min(anchorY - h / 2f, screenH - margin - h));
+            return new LayoutBox(x, y, width, h);
+        }
+    }
+
+    /// <summary>MC-20261223-01: 縦の一覧で、選んだ行が全部見えるスクロール量（行の間隔の倍数）。</summary>
+    public static class ListReveal
+    {
+        /// <summary>行 row が（上下の余白 pad も含めて）見えているか。</summary>
+        public static bool IsVisible(float offset, int row, float rowH, float pitch, float pad, float viewH)
+        {
+            float top = row * pitch, bottom = pad + row * pitch + rowH + pad;
+            return top >= offset - 0.5f && bottom <= offset + viewH + 0.5f;
+        }
+
+        /// <summary>見えていれば今の位置のまま。見切れていれば、行の区切りにそろえて全部見える所まで最小限動かす。</summary>
+        public static float OffsetFor(float offset, int row, float rowH, float pitch, float pad, float viewH, float contentH)
+        {
+            float max = Math.Max(0f, contentH - viewH);
+            if (max <= 0f) return 0f;
+            if (IsVisible(offset, row, rowH, pitch, pad, viewH)) return offset;
+            float top = row * pitch, bottom = pad + row * pitch + rowH + pad;
+            float target = top < offset ? top : (float)Math.Ceiling((bottom - viewH) / pitch) * pitch;
+            return Math.Max(0f, Math.Min(target, max));
+        }
     }
 }
