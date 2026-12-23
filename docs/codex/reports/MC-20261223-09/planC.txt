@@ -1,0 +1,29 @@
+## planC games=51200 seed=1000 ex=0 turnlimit=0 draws=0
+first 53.07% ±0.43 (n=51200) firstwins=27173 turns=13.91
+games with fusion played: 64.88% ±0.41 (n=51200) first 51.23% ±0.54 (n=33221)
+player who played fusion: 47.50% ±0.41 (n=55689)
+only one side played: 37.07% ±0.91 (n=10753)
+P0 49.61% ±0.43 (n=51200)
+deck fire_nature 54.77% ±1.26 (n=6000) | when played fusion 35.72% ±1.90 (n=2433)
+deck water_light 51.73% ±1.26 (n=6000) | when played fusion 56.14% ±1.49 (n=4275)
+deck fire_light 58.88% ±1.25 (n=6000) | when played fusion 48.09% ±1.70 (n=3333)
+deck water_nature 57.63% ±1.25 (n=6000) | when played fusion 59.64% ±1.77 (n=2961)
+deck mono_fire 48.83% ±1.26 (n=6000) | when played fusion 28.70% ±2.01 (n=1941)
+deck mono_water 52.87% ±1.26 (n=6000) | when played fusion 56.51% ±1.46 (n=4452)
+deck mono_nature 48.75% ±1.26 (n=6000) | when played fusion 35.73% ±2.11 (n=1990)
+deck mono_earth 36.50% ±1.22 (n=6000) | when played fusion 43.92% ±1.57 (n=3823)
+deck mono_light 40.47% ±1.24 (n=6000) | when played fusion 43.11% ±1.52 (n=4064)
+deck mono_dark 62.45% ±1.23 (n=6000) | when played fusion 55.60% ±1.86 (n=2748)
+deck earth_dark 52.65% ±1.26 (n=6000) | when played fusion 50.75% ±1.53 (n=4128)
+deck fire_earth 46.50% ±1.26 (n=6000) | when played fusion 39.42% ±1.82 (n=2773)
+deck water_dark 52.95% ±1.26 (n=6000) | when played fusion 53.55% ±1.53 (n=4065)
+deck nature_dark 54.75% ±1.26 (n=6000) | when played fusion 47.31% ±2.03 (n=2321)
+deck neutral_axis 37.33% ±1.22 (n=6000) | when played fusion 43.86% ±1.70 (n=3288)
+deck composite_bridge 42.93% ±1.25 (n=6000) | when played fusion 40.28% ±1.60 (n=3597)
+spread 26.0
+card fusion_steam_runner firstgot 54.01% ±0.87 (n=12593) | played 46.08% ±0.82 (n=14226) | used/got 49%
+card fusion_dune_sentinel firstgot 51.39% ±0.88 (n=12390) | played 41.00% ±0.95 (n=10307) | used/got 36%
+card fusion_twilight_watcher firstgot 53.90% ±0.88 (n=12365) | played 48.88% ±0.78 (n=15601) | used/got 55%
+card fusion_ember_shadow_beast firstgot 54.37% ±0.88 (n=12374) | played 47.46% ±0.75 (n=16840) | used/got 58%
+card fusion_tide_rock_giant firstgot 48.36% ±0.87 (n=12638) | played 39.84% ±0.73 (n=17246) | used/got 60%
+card fusion_sun_wing firstgot 52.76% ±0.88 (n=12303) | played 47.13% ±0.71 (n=18746) | used/got 65%
