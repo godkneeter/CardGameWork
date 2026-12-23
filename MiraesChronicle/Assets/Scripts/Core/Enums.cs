@@ -96,7 +96,7 @@ namespace MiraesChronicle.Core
 
     public enum GameOverReason { None, LifeZero, DeckOut, Draw, TurnLimit, Concede }
 
-    public enum ActionType { Charge, Play, Attack, EndTurn, Concede, React, Mulligan, ChooseErase, ChooseDraft, ChooseTrigger, ChooseDiscard, ChooseContact }
+    public enum ActionType { Charge, Play, Attack, EndTurn, Concede, React, Mulligan, ChooseErase, ChooseDraft, ChooseTrigger, ChooseDiscard, ChooseContact, ChooseSynergy }
 
     public enum TargetKind { None, Player, Unit }
 
@@ -132,7 +132,7 @@ namespace MiraesChronicle.Core
     public enum EffectOrigin { Card, Reaction, Stage }
 
     /// <summary>選択待ちの種類。</summary>
-    public enum PendingChoiceKind { None, ResonanceErase, Draft, TriggerOrder, DiscardChoice, Contact }
+    public enum PendingChoiceKind { None, ResonanceErase, Draft, TriggerOrder, DiscardChoice, Contact, Synergy }
 
     /// <summary>境界融合の段階。</summary>
     public enum FusionStage { None = 0, Contact = 3, Crossing = 6, Fusion = 9, Singularity = 12 }

@@ -1759,6 +1759,14 @@ namespace MiraesChronicle.View
                         v.SetDim(false);
                         v.SetMarker(sel ? "捨てる" : null, true);
                     }
+                    else if (st == UiState.Synergy && ism.Options.Exists(o => o.CardId == v.InstanceId))
+                    {
+                        // MC-20261223-08: アビスのシナジーで山札の下に置く札
+                        bool sel = ism.SelectedOption >= 0 && ism.SelectedOption < ism.Options.Count && ism.Options[ism.SelectedOption].CardId == v.InstanceId;
+                        hl = true; c = sel ? Palette.Target : Palette.Accent; pulse = sel;
+                        v.SetDim(false);
+                        v.SetMarker(sel ? "山札の下へ" : null, true);
+                    }
                     else if (st == UiState.OwnDiscard)
                     {
                         // MC-20261215-05: 自分が選ぶ捨てる札（候補はエンジンの合法手。候補でない札＝使用中のカードは減光）
@@ -1788,6 +1796,9 @@ namespace MiraesChronicle.View
                         var t = Target.ToUnit(id, v.Owner);
                         if (selecting && ism.IsHighlighted(t)) cand = true;
                         if (st == UiState.ReactTarget && ism.IsReactPicked(t)) picked = true;
+                        if (st == UiState.Synergy) // MC-20261223-08: ゲートのシナジーの対象
+                            for (int oi = 0; oi < ism.Options.Count; oi++)
+                                if (ism.Options[oi].Target.SameAs(t)) { cand = true; if (ism.SelectedOption == oi) picked = true; }
                         if (st == UiState.AttackSelect && ism.SelectedAttacker == id) attacker = true;
                         if (myTurn && st == UiState.Idle && v.Owner == Human && engine.CheckAttacker(Human, id) == FailReason.None) canAttack = true;
                     }
@@ -1846,6 +1857,7 @@ namespace MiraesChronicle.View
                 case UiState.PendingErase:
                 case UiState.Draft:
                 case UiState.Contact:
+                case UiState.Synergy:
                 case UiState.TriggerOrder:
                 case UiState.DiscardChoice:
                 case UiState.ReactMenu:
@@ -1898,7 +1910,7 @@ namespace MiraesChronicle.View
             choicePanel.anchorMin = choicePanel.anchorMax = choicePanel.pivot = new Vector2(0.5f, 0.5f);
             choicePanel.sizeDelta = new Vector2(w, h);
             // 盤面の中央（手札にかからない高さ）。マリガン・手札選択は手札を見せるため上寄せ
-            float cy = (mull || st == UiState.DiscardChoice || st == UiState.OwnDiscard) ? 150 : 60;
+            float cy = (mull || st == UiState.DiscardChoice || st == UiState.OwnDiscard || st == UiState.Synergy) ? 150 : 60;
             // 反応の対象選択中は盤面のユニットを見せるため、手札の上に置く（候補が多いときは中央）
             if (st == UiState.ReactTarget && rows <= 4) cy = 540 - 1080 + h / 2 + 20;
             choicePanel.anchoredPosition = new Vector2(BoardX + BoardW / 2 - 960, cy);
@@ -1953,7 +1965,7 @@ namespace MiraesChronicle.View
             // 確定・キャンセル
             float by = h - 62;
             bool confirmable = st == UiState.Mulligan || st == UiState.ChargeErase || st == UiState.PendingErase || st == UiState.Draft
-                || st == UiState.Contact || st == UiState.TriggerOrder || st == UiState.DiscardChoice || st == UiState.ReactTarget || st == UiState.OwnDiscard;
+                || st == UiState.Contact || st == UiState.Synergy || st == UiState.TriggerOrder || st == UiState.DiscardChoice || st == UiState.ReactTarget || st == UiState.OwnDiscard;
             if (confirmable)
             {
                 string label = st == UiState.Mulligan ? (ism.MulliganPicks.Count == 0 ? "このまま始める" : ism.MulliganPicks.Count + "枚引き直す")
@@ -1962,7 +1974,7 @@ namespace MiraesChronicle.View
                 UIFactory.Place((RectTransform)ok.transform, w / 2 - 250, by, 240, 50);
                 UIFactory.SetInteractable(ok, ism.CanConfirm && !playing);
             }
-            string cancelLabel = st == UiState.Mulligan ? "選択を解除" : (st == UiState.PendingErase || st == UiState.DiscardChoice) ? "選択を取り消す"
+            string cancelLabel = st == UiState.Mulligan ? "選択を解除" : (st == UiState.PendingErase || st == UiState.DiscardChoice || st == UiState.Synergy) ? "選択を取り消す"
                 : (st == UiState.ChargeColor || st == UiState.ChargeErase || st == UiState.LinkMenu || st == UiState.OwnDiscard) ? "戻る" : "キャンセル";
             if (st != UiState.Draft && st != UiState.TriggerOrder)
             {

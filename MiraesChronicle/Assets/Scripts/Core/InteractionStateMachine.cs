@@ -22,6 +22,7 @@ namespace MiraesChronicle.Core.Interaction
         // MC-20261215-05
         OwnDiscard,    // 自分が選ぶ「手札を捨てる／山札の下に置く」効果（反応・カード）の対象カードの選択（確定前は戻れる）
         Contact,
+        Synergy,       // MC-20261223-08: 勢力シナジーの選択（アビス＝戻す手札、ノマド＝残響の消費、ゲート＝対象）
     }
 
     /// <summary>選択肢 1 件（ボタン 1 つ分）。Action はエンジンの合法手列挙（GetLegalActions）から取ったもの。</summary>
@@ -185,6 +186,7 @@ namespace MiraesChronicle.Core.Interaction
                     case UiState.PendingErase:
                     case UiState.Draft:
                     case UiState.Contact:
+                    case UiState.Synergy:
                     case UiState.TriggerOrder:
                     case UiState.DiscardChoice:
                         return true;
@@ -216,6 +218,7 @@ namespace MiraesChronicle.Core.Interaction
                     case UiState.PendingErase:
                         return ErasePicks != null ? ErasePickTotal > 0 : SelectedOption >= 0;
                     case UiState.DiscardChoice:
+                    case UiState.Synergy:
                         return SelectedOption >= 0;
                     default:
                         return false; // 交錯・誘発順序は取り消せない（必ずどれかを選ぶ）
@@ -237,6 +240,7 @@ namespace MiraesChronicle.Core.Interaction
                     case UiState.ChargeErase:
                     case UiState.Draft:
                     case UiState.Contact:
+                    case UiState.Synergy:
                     case UiState.TriggerOrder:
                     case UiState.DiscardChoice:
                     case UiState.OwnDiscard:
@@ -333,6 +337,7 @@ namespace MiraesChronicle.Core.Interaction
                 case PendingChoiceKind.ResonanceErase: target = UiState.PendingErase; break;
                 case PendingChoiceKind.Draft: target = UiState.Draft; break;
                 case PendingChoiceKind.Contact: target = UiState.Contact; break;
+                case PendingChoiceKind.Synergy: target = UiState.Synergy; break;
                 case PendingChoiceKind.TriggerOrder: target = UiState.TriggerOrder; break;
                 case PendingChoiceKind.DiscardChoice: target = UiState.DiscardChoice; break;
                 default: target = UiState.Busy; break;
@@ -360,6 +365,9 @@ namespace MiraesChronicle.Core.Interaction
                     case ActionType.ChooseContact:
                         o.Label = a.ContactFaction == Faction.None ? "使わない" : Rules.FactionName(a.ContactFaction) + "に代用";
                         break;
+                    case ActionType.ChooseSynergy:
+                        SetSynergyOption(o, a, s);
+                        break;
                     case ActionType.ChooseTrigger:
                         {
                             var t = a.TriggerIndex >= 0 && a.TriggerIndex < s.TriggerQueue.Count ? s.TriggerQueue[a.TriggerIndex] : null;
@@ -383,6 +391,32 @@ namespace MiraesChronicle.Core.Interaction
                         continue;
                 }
                 Options.Add(o);
+            }
+        }
+
+        static void SetSynergyOption(ChoiceOption o, GameAction a, GameState s)
+        {
+            switch (s.Pending.SynergyFaction)
+            {
+                case Faction.Abyss:
+                    var card = a.DiscardId > 0 ? s.Find(a.DiscardId) : null;
+                    if (card == null) { o.Label = "手札を戻さない"; break; }
+                    o.CardId = card.Id; o.DefId = card.Def.Id;
+                    o.Label = card.Def.Name + "（コスト" + card.Def.Cost + "）を戻して1枚引く";
+                    break;
+                case Faction.Nomad:
+                    if (!a.ConsumeResonance) { o.Label = "消費しない（自分を" + GameEngine.NomadHeal + "回復）"; break; }
+                    o.Color = (CardColor)a.ConsumeColor;
+                    o.Label = Rules.ColorName(o.Color) + "の残響を" + GameEngine.NomadResonance + "個消費して1枚引く";
+                    break;
+                case Faction.Gate:
+                    var u = s.FindOnBattle(a.Target.UnitId);
+                    o.Target = a.Target;
+                    if (u == null) break;
+                    o.CardId = u.Id; o.DefId = u.Def.Id;
+                    bool canAttack = u.ActionsUsed < (u.ExtraActionUsed ? 2 : 1) && (!u.Sick || u.Has(Keyword.Haste)) && u.DelayedUntilTurn != s.TurnNumber;
+                    o.Label = u.Def.Name + "（" + u.Atk + "/" + u.Health + (canAttack ? "" : "・このターンは攻撃できない") + "）";
+                    break;
             }
         }
 
@@ -499,6 +533,13 @@ namespace MiraesChronicle.Core.Interaction
                 case UiState.Draft:
                     return "交錯：融合カードを1枚選んで手札に加えます（選ばなかったカードはプールに戻ります）";
                 case UiState.Contact: return "接触：代用する勢力を選択（各ターン1回）";
+                case UiState.Synergy:
+                    switch (p.SynergyFaction)
+                    {
+                        case Faction.Abyss: return "アビスのシナジー：手札1枚を山札の下に置き、1枚引けます（しなくてもよい）";
+                        case Faction.Nomad: return "ノマドのシナジー：残響" + GameEngine.NomadResonance + "個を消費して1枚引くか、自分を" + GameEngine.NomadHeal + "回復します";
+                        default: return "ゲートのシナジー：ターン終了まで+" + GameEngine.GateBuff + "/+" + GameEngine.GateBuff + "するユニットを1体選んでください";
+                    }
                 case UiState.TriggerOrder:
                     return "同時に誘発した効果があります。先に処理する効果を選んでください";
                 default:
@@ -532,6 +573,7 @@ namespace MiraesChronicle.Core.Interaction
                 case UiState.ChargeErase:
                 case UiState.Draft:
                 case UiState.Contact:
+                case UiState.Synergy:
                 case UiState.TriggerOrder:
                 case UiState.DiscardChoice:
                 case UiState.OwnDiscard:
@@ -558,6 +600,7 @@ namespace MiraesChronicle.Core.Interaction
                 case UiState.ChargeErase:
                 case UiState.Draft:
                 case UiState.Contact:
+                case UiState.Synergy:
                 case UiState.TriggerOrder:
                 case UiState.DiscardChoice:
                     if (!CanConfirm) return null;
@@ -583,7 +626,8 @@ namespace MiraesChronicle.Core.Interaction
         public void ClickHandCard(int cardId)
         {
             if (State == UiState.Mulligan) { ToggleMulligan(cardId); return; }
-            if (State == UiState.DiscardChoice || State == UiState.OwnDiscard)
+            if (State == UiState.DiscardChoice || State == UiState.OwnDiscard
+                || (State == UiState.Synergy && engine.State.Pending.SynergyFaction == Faction.Abyss))
             {
                 for (int i = 0; i < Options.Count; i++)
                     if (Options[i].CardId == cardId) { SelectedOption = SelectedOption == i ? -1 : i; return; }
@@ -913,6 +957,12 @@ namespace MiraesChronicle.Core.Interaction
         public GameAction? ClickUnit(int unitId, int owner)
         {
             if (State == UiState.ReactTarget) return ToggleReactTarget(Target.ToUnit(unitId, owner));
+            if (State == UiState.Synergy) // MC-20261223-08: ゲートのシナジーは盤面のユニットを直接クリックしても選べる
+            {
+                var pick = Target.ToUnit(unitId, owner);
+                for (int i = 0; i < Options.Count; i++) if (Options[i].Target.SameAs(pick)) return ChooseOption(i);
+                return null;
+            }
             if (IsChoiceState) return null;
             if (!MyTurn) { if (State == UiState.CpuTurn) Toast = Rules.FailText(FailReason.NotYourTurn); return null; }
             if (!Interactive) return null;
@@ -1008,6 +1058,7 @@ namespace MiraesChronicle.Core.Interaction
                     break;
                 case UiState.PendingErase:
                 case UiState.DiscardChoice:
+                case UiState.Synergy:
                     // エンジンの選択待ちそのものは取り消せない。確定前の選びかけを取り消す
                     SelectedOption = -1;
                     if (ErasePicks != null) { ErasePicks = new int[Rules.ColorCount]; RefreshEraseLabels(); }
@@ -1203,6 +1254,7 @@ namespace MiraesChronicle.Core.Interaction
                 case UiState.PendingErase:
                 case UiState.Draft:
                 case UiState.Contact:
+                case UiState.Synergy:
                 case UiState.TriggerOrder:
                 case UiState.DiscardChoice:
                     return PendingInfo();

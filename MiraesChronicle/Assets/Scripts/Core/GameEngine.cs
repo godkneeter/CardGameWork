@@ -530,6 +530,9 @@ namespace MiraesChronicle.Core
                             list.Add(new GameAction { Player = player, Type = ActionType.ChooseContact, ContactFaction = f });
                         list.Add(new GameAction { Player = player, Type = ActionType.ChooseContact });
                         break;
+                    case PendingChoiceKind.Synergy:
+                        AddSynergyChoices(player, list);
+                        break;
                     case PendingChoiceKind.Draft:
                         foreach (var id in s.Pending.OfferedDefIds)
                         {
@@ -845,45 +848,146 @@ namespace MiraesChronicle.Core
         }
 
         // 選択待ちが解けるまでプレイしたカードの勢力を保持する。
+        // MC-20261223-08: 条件は「このターンに動かした同じ勢力のカードが 2 枚以上」（使用、またはチャージ。チャージは各勢力 1 枚まで）。
+        // 判定は従来どおりカードの使用が解決した時点だけで、使用したカードの勢力について行う（チャージだけでは発動しない）。
         void FinishPlay()
         {
             var s = State;
             var p = s.Players[s.Active];
-            if (s.IsOver || s.Pending.Kind != PendingChoiceKind.None || p.ResolvingFactions.Count == 0) return;
-            var factions = p.ResolvingFactions;
-            p.ResolvingFactions = new List<Faction>();
-            foreach (var f in factions)
+            if (s.IsOver || s.Pending.Kind != PendingChoiceKind.None) return;
+            if (p.ResolvingFactions.Count == 0 && p.SynergyQueue.Count == 0 && p.ContactCandidates.Count == 0) return;
+            foreach (var f in p.ResolvingFactions)
             {
                 p.Plays.TryGetValue(f, out int count);
                 p.Plays[f] = count + 1;
-                if (count >= 1 && !p.Synergies.Contains(f)) Activate(p, f, false);
-                if (s.IsOver) return;
+                if (p.MovedCount(f) < 2) p.ContactCandidates.Add(f);
+                else if (!p.Synergies.Contains(f)) p.SynergyQueue.Add(f);
             }
+            p.ResolvingFactions.Clear();
+            while (p.SynergyQueue.Count > 0)
+            {
+                var f = p.SynergyQueue[0];
+                p.SynergyQueue.RemoveAt(0);
+                Activate(p, f, false);
+                if (s.IsOver || s.Pending.Kind != PendingChoiceKind.None) return; // 選択が済んだら続きから処理する
+            }
+            var candidates = p.ContactCandidates;
+            p.ContactCandidates = new List<Faction>();
             if (s.Stage < FusionStage.Contact || p.ContactSubstituteUsed) { ProcessTriggers(); return; }
-            foreach (var f in factions)
-                if (p.Plays[f] == 1 && CanActivate(p, f)) p.ResolvingFactions.Add(f);
+            foreach (var f in candidates)
+                if (CanActivate(p, f)) p.ResolvingFactions.Add(f);
             if (p.ResolvingFactions.Count == 0) { ProcessTriggers(); return; }
             s.Pending = new PendingChoice { Player = p.Index, Kind = PendingChoiceKind.Contact };
             Emit(new GameEvent { Type = EventType.PendingChoiceRequired, Player = p.Index,
                 Value = (int)PendingChoiceKind.Contact, Message = "接触：代用する勢力を選んでください" });
         }
 
-        public const int BlazeDamage = 1, PaladinHeal = 2, AbyssPenalty = 1, GaiaEnergy = 1,
-            CharonPenalty = 1, NomadHeal = 1, GateBuff = 1;
+        public const int BlazeDamage = 1, PaladinHeal = 2, PaladinGuardHp = 2, GaiaEnergy = 1,
+            CharonPenalty = 1, NomadHeal = 1, NomadResonance = 1, GateBuff = 1;
 
+        /// <summary>自動で選ぶ対象（最初に見つかった 1 体）。パラディン＝攻撃誘引を持つ味方、カロン＝相手のユニット。</summary>
         CardInstance SynergyUnit(PlayerState p, Faction f)
         {
-            if (f == Faction.Gate) return p.Battle.Find(u => u.Def.IsMultiFaction || u.Def.IsFusionCard);
-            return State.Opponent(p.Index).Battle.Find(u => !u.HasStealth && !u.HasProtection && (f == Faction.Charon || u.Atk > 0));
+            if (f == Faction.Paladin) return p.Battle.Find(u => u.IsAttackLure);
+            return State.Opponent(p.Index).Battle.Find(u => !u.HasStealth && !u.HasProtection);
+        }
+
+        /// <summary>ゲートのシナジーの対象にできるユニット（複数勢力・融合）。</summary>
+        static bool IsGateTarget(CardInstance u) { return u.Def.IsMultiFaction || u.Def.IsFusionCard; }
+
+        /// <summary>シナジーの選択肢（アビス＝戻す手札か「しない」、ノマド＝消費する残響か「しない」、ゲート＝対象）。</summary>
+        void AddSynergyChoices(int player, List<GameAction> list)
+        {
+            var p = State.Players[player];
+            var skip = GameAction.EndTurn(player);
+            skip.Type = ActionType.ChooseSynergy;
+            switch (State.Pending.SynergyFaction)
+            {
+                case Faction.Abyss:
+                    foreach (var c in p.Hand) { var a = skip; a.DiscardId = c.Id; list.Add(a); }
+                    list.Add(skip);
+                    break;
+                case Faction.Nomad:
+                    foreach (var c in Rules.ColorOrder)
+                    {
+                        if (c == CardColor.Neutral || p.ResonanceOf(c) < NomadResonance) continue;
+                        var a = skip; a.ConsumeResonance = true; a.ConsumeColor = (int)c; list.Add(a);
+                    }
+                    list.Add(skip);
+                    break;
+                case Faction.Gate:
+                    foreach (var u in p.Battle)
+                        if (IsGateTarget(u)) { var a = skip; a.Target = Target.ToUnit(u.Id, u.Owner); list.Add(a); }
+                    break;
+            }
+        }
+
+        void RequestSynergyChoice(PlayerState p, Faction f)
+        {
+            State.Pending = new PendingChoice { Player = p.Index, Kind = PendingChoiceKind.Synergy, SynergyFaction = f };
+            Emit(new GameEvent { Type = EventType.PendingChoiceRequired, Player = p.Index,
+                Value = (int)PendingChoiceKind.Synergy, Message = PlayerNames[p.Index] + "：" + Rules.FactionName(f) + "のシナジーの内容を選んでください" });
+        }
+
+        FailReason DoChooseSynergy(GameAction a)
+        {
+            var p = State.Players[a.Player];
+            var f = State.Pending.SynergyFaction;
+            // 検証がすべて済むまで状態を変えない
+            CardInstance unit = null, card = null;
+            if (f == Faction.Gate)
+            {
+                if (a.Target.Kind == TargetKind.Unit) unit = FindIn(p.Battle, a.Target.UnitId);
+                if (unit == null || !IsGateTarget(unit)) return FailReason.InvalidTarget;
+            }
+            else if (f == Faction.Abyss && a.DiscardId > 0)
+            {
+                card = FindIn(p.Hand, a.DiscardId);
+                if (card == null) return FailReason.InvalidTarget;
+            }
+            else if (f == Faction.Nomad && a.ConsumeResonance)
+            {
+                if (a.ConsumeColor < 0 || a.ConsumeColor >= Rules.ColorCount || a.ConsumeColor == (int)CardColor.Neutral) return FailReason.InvalidTarget;
+                if (p.ResonanceOf((CardColor)a.ConsumeColor) < NomadResonance) return FailReason.NotEnoughResonance;
+            }
+            State.Pending = new PendingChoice();
+            switch (f)
+            {
+                case Faction.Gate:
+                    BuffUnit(unit, GateBuff, GateBuff, DurationKind.UntilTurnEnd, EffectOrigin.Stage);
+                    break;
+                case Faction.Abyss:
+                    if (card == null) break;
+                    p.Hand.Remove(card);
+                    card.Revealed = false;
+                    card.Zone = Zone.Deck;
+                    p.Deck.Add(card);
+                    Emit(new GameEvent { Type = EventType.CardToDeckBottom, Player = p.Index, CardId = card.Id, DefId = card.Def.Id,
+                        Message = PlayerNames[p.Index] + "：" + card.Def.Name + "を山札の下に置いた" });
+                    DrawCard(p.Index, true);
+                    break;
+                case Faction.Nomad:
+                    if (a.ConsumeResonance)
+                    {
+                        ConsumeResonance(p.Index, NomadResonance, a.ConsumeColor);
+                        DrawCard(p.Index, true);
+                    }
+                    else HealPlayer(p.Index, NomadHeal);
+                    break;
+            }
+            StateCheck();
+            // 本来の条件の処理が残っていれば、呼び出し元の FinishPlay が続ける
+            if (p.SynergyQueue.Count == 0 && p.ContactCandidates.Count == 0) ProcessTriggers();
+            return FailReason.None;
         }
 
         bool CanActivate(PlayerState p, Faction f)
         {
             switch (f)
             {
-                case Faction.Abyss:
-                case Faction.Charon:
-                case Faction.Gate: return SynergyUnit(p, f) != null;
+                case Faction.Abyss: return p.Hand.Count > 0;
+                case Faction.Charon: return SynergyUnit(p, f) != null;
+                case Faction.Gate: return p.Battle.Exists(IsGateTarget);
                 case Faction.Gaia: return p.Energy.Exists(e => e.Tapped);
                 default: return true;
             }
@@ -899,8 +1003,15 @@ namespace MiraesChronicle.Core
             switch (f)
             {
                 case Faction.Blaze: DamagePlayer(1 - p.Index, BlazeDamage, p.Index, EffectOrigin.Stage); break;
-                case Faction.Paladin: HealPlayer(p.Index, PaladinHeal); break;
-                case Faction.Nomad: HealPlayer(p.Index, NomadHeal); break;
+                case Faction.Paladin:
+                    var guard = SynergyUnit(p, f);
+                    if (guard != null) BuffUnit(guard, 0, PaladinGuardHp, DurationKind.UntilNextTurnStart, EffectOrigin.Stage);
+                    else HealPlayer(p.Index, PaladinHeal);
+                    break;
+                case Faction.Nomad:
+                    if (p.ResonanceTotal >= NomadResonance) { RequestSynergyChoice(p, f); return; }
+                    HealPlayer(p.Index, NomadHeal);
+                    break;
                 case Faction.Gaia:
                     foreach (var e in EnergyPayment.ChooseUntap(p, GaiaEnergy))
                     {
@@ -908,14 +1019,14 @@ namespace MiraesChronicle.Core
                         Emit(new GameEvent { Type = EventType.EnergyUntapped, Player = p.Index, CardId = e.Id, DefId = e.Def.Id });
                     }
                     break;
-                case Faction.Abyss:
-                    BuffUnit(SynergyUnit(p, f), -AbyssPenalty, 0, DurationKind.UntilTurnEnd, EffectOrigin.Stage);
-                    break;
+                case Faction.Abyss: RequestSynergyChoice(p, f); return;
                 case Faction.Charon:
                     BuffUnit(SynergyUnit(p, f), 0, -CharonPenalty, DurationKind.UntilTurnEnd, EffectOrigin.Stage);
                     break;
                 case Faction.Gate:
-                    BuffUnit(SynergyUnit(p, f), GateBuff, GateBuff, DurationKind.UntilTurnEnd, EffectOrigin.Stage);
+                    var targets = p.Battle.FindAll(IsGateTarget);
+                    if (targets.Count > 1) { RequestSynergyChoice(p, f); return; }
+                    BuffUnit(targets[0], GateBuff, GateBuff, DurationKind.UntilTurnEnd, EffectOrigin.Stage);
                     break;
             }
             StateCheck();
@@ -929,6 +1040,7 @@ namespace MiraesChronicle.Core
                 + " ts=" + TargetsText(a.Targets) + " ts2=" + TargetsText(a.Targets2) + " lts=" + TargetsText(a.LinkedTargets)
                 + " er=" + IntsText(a.EraseColors) + " mul=" + IntsText(a.MulliganIds) + " draft=" + (a.DraftDefId ?? "") + " ti=" + a.TriggerIndex
                 + (a.Type == ActionType.ChooseContact ? " contact=" + a.ContactFaction : "")
+                + (a.Type == ActionType.ChooseSynergy ? " cc=" + a.ConsumeColor : "")
                 + (a.DiscardId2 > 0 ? " dis2=" + a.DiscardId2 : "")); // MC-20261215-07A: 指定時だけ足す（従来の記録は変えない）
         }
 
@@ -967,6 +1079,9 @@ namespace MiraesChronicle.Core
                     if (a.ContactFaction != Faction.None) Activate(p, a.ContactFaction, true);
                     ProcessTriggers();
                     return FailReason.None;
+                case PendingChoiceKind.Synergy:
+                    if (a.Type != ActionType.ChooseSynergy) return FailReason.PendingChoice;
+                    return DoChooseSynergy(a);
                 case PendingChoiceKind.Draft:
                     if (a.Type != ActionType.ChooseDraft) return FailReason.PendingChoice;
                     return DoChooseDraft(a);
@@ -1142,6 +1257,7 @@ namespace MiraesChronicle.Core
             c.ChargeColor = gen;
             p.Energy.Add(c);
             p.ChargesUsed++;
+            foreach (var f in c.Def.Factions) if (f != Faction.None) p.ChargedFactions.Add(f);
             Emit(new GameEvent { Type = EventType.Charged, Player = a.Player, CardId = c.Id, DefId = c.Def.Id, Value = (int)gen, Message = PlayerNames[a.Player] + "：" + c.Def.Name + "をチャージ（" + Rules.ColorName(gen) + "エネルギー）" });
             Emit(new GameEvent { Type = EventType.ChargeAllowanceChanged, Player = a.Player, Value = p.ChargeAllowance, Value2 = p.ChargesUsed });
             if (gen != CardColor.Neutral)
@@ -2298,6 +2414,9 @@ namespace MiraesChronicle.Core
             p.ContactDiscountUsed = false;
             p.ContactSubstituteUsed = false;
             p.Plays.Clear();
+            p.ChargedFactions.Clear();
+            p.SynergyQueue.Clear();
+            p.ContactCandidates.Clear();
             p.Synergies.Clear();
             p.ResolvingFactions.Clear();
             Emit(new GameEvent { Type = EventType.ChargeAllowanceChanged, Player = p.Index, Value = 1, Value2 = 0 });
@@ -2310,6 +2429,10 @@ namespace MiraesChronicle.Core
             Emit(new GameEvent { Type = EventType.TurnStarted, Player = p.Index, Value = s.TurnNumber, Value2 = s.PlayerTurnOf(p.Index),
                 Message = "―― " + PlayerNames[p.Index] + "のターン（" + s.PlayerTurnOf(p.Index) + "ターン目）――" });
             Emit(new GameEvent { Type = EventType.Untapped, Player = p.Index });
+            // MC-20261223-08: 「次の自ターン開始まで」の体力修正（パラディンのシナジー）が切れて倒れるユニットの死亡判定。
+            // ターン終了時の「修正の消滅 → 死亡判定」と同じ。誘発は開始フェーズの最後にまとめて処理する。
+            StateCheck();
+            if (s.IsOver) return;
 
             // 特異点の決着圧（到達から 2 ラウンド後）
             if (s.SingularityFromTurn > 0 && s.TurnNumber >= s.SingularityFromTurn)
