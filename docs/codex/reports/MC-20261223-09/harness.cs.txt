@@ -1,0 +1,31 @@
+using System; using System.Linq; using System.Collections.Generic; using System.Threading.Tasks;
+using MiraesChronicle.Core; using MiraesChronicle.AI; using MiraesChronicle.Sim;
+static class H { static bool OneSide; static Dictionary<string,CardDefinition> Vanilla=new Dictionary<string,CardDefinition>();
+ static CardDefinition Van(CardDefinition d){var v=new CardDefinition{Id=d.Id,Name=d.Name,Cost=d.Cost,Color=d.Color,Type=d.Type,Atk=d.Atk,Hp=d.Hp,Keywords=d.Keywords,ArtKey=d.ArtKey,Race=d.Race,IsFusionCard=true};v.Factions.AddRange(d.Factions);v.ExtraColors.AddRange(d.ExtraColors);return v;}
+  static EffectSpec E(EffectKind k,int a,TargetRule t,int a2=0,DurationKind d=DurationKind.Permanent){var e=new EffectSpec(Trigger.OnEnter,k,a,t,a2,null);e.Duration=d;return e;}
+  static void Set(string id,int atk,int hp,params EffectSpec[] e){var d=CardDatabase.Get(id);d.Atk=atk;d.Hp=hp;d.Effects.Clear();d.Effects.AddRange(e);}
+  sealed class R { public int First,Winner,Turns,I,J; public string[] FirstGot=new string[2]; public HashSet<string>[] Got={new HashSet<string>(),new HashSet<string>()}, Played={new HashSet<string>(),new HashSet<string>()}; public bool Ex,Limit; }
+  static R Play(int seed,DeckDefinition a,DeckDefinition b){
+    var r=new R(); try{ var g=new GameEngine(); g.StartGame(seed,a.Cards,b.Cards,-1); var ai=new[]{new CpuPlayer(0),new CpuPlayer(1)}; int n=0;
+    while(!g.State.IsOver){ if(++n>20000) throw new Exception("stuck"); var s=g.State; int p=s.Active; if(s.InMulligan)p=!s.Players[0].MulliganDone?0:1; else if(s.Pending.Kind!=PendingChoiceKind.None)p=s.Pending.Player;
+      bool draft=s.Pending.Kind==PendingChoiceKind.Draft; var x=ai[p].Decide(g); if(draft){ if(r.FirstGot[p]==null)r.FirstGot[p]=x.DraftDefId; r.Got[p].Add(x.DraftDefId);} 
+      if(x.Type==ActionType.Play){var c=s.Find(x.CardId); if(c!=null&&c.Def.IsFusionCard)r.Played[p].Add(c.Def.Id);} var q=g.Apply(x); if(!q.Ok)throw new Exception("illegal "+q.Reason); if(draft&&OneSide&&p==1){var hc=g.State.Players[p].Hand.Last(c=>c.Def.Id==x.DraftDefId); hc.Def=Vanilla[x.DraftDefId];}}
+    r.First=g.State.FirstPlayer;r.Winner=g.State.Winner;r.Turns=g.State.TurnNumber;r.Limit=g.State.OverReason==GameOverReason.TurnLimit;}catch(Exception e){r.Ex=true;Console.WriteLine("EX "+seed+" "+e.Message);} return r; }
+  static string Pc(int w,int n){ if(n==0)return "-"; double p=(double)w/n; return (100*p).ToString("F2")+"% ±"+(196*Math.Sqrt(p*(1-p)/n)).ToString("F2")+" (n="+n+")"; }
+  static void Main(string[] a){ string v=a[0]; int N=int.Parse(a[1]); int th=int.Parse(a[2]); int seed0=a.Length>3?int.Parse(a[3]):1000;
+    var U=DurationKind.UntilTurnEnd; var FU=TargetRule.FriendlyUnit; var S=TargetRule.Self;
+    foreach(var d in CardDatabase.All.Where(d=>d.IsFusionCard))Vanilla[d.Id]=Van(d); OneSide=v=="oneside"||v=="onesidenull"; if(v=="base"||v=="onesidenull") foreach(var d in CardDatabase.All.Where(d=>d.IsFusionCard)) d.Effects.Clear();
+    if(v=="planC"){Set("fusion_twilight_watcher",3,3,E(EffectKind.Heal,2,S));Set("fusion_ember_shadow_beast",4,2,E(EffectKind.Damage,1,TargetRule.EnemyUnit));}
+    if(v=="fullfx"){Set("fusion_twilight_watcher",3,4,E(EffectKind.Heal,2,S));Set("fusion_ember_shadow_beast",4,3,E(EffectKind.Damage,1,TargetRule.EnemyUnit));}
+    var D=DeckDefinitions.All; int m=D.Count; var rs=new R[m*m*N];
+    Parallel.For(0,rs.Length,new ParallelOptions{MaxDegreeOfParallelism=th},k=>{int i=k/(m*N),j=k/N%m; var r=Play(seed0+1+k,D[i],D[j]); r.I=i;r.J=j; rs[k]=r;});
+    Console.WriteLine("## "+v+" games="+rs.Length+" seed="+seed0+" ex="+rs.Count(r=>r.Ex)+" turnlimit="+rs.Count(r=>r.Limit)+" draws="+rs.Count(r=>r.Winner<0));
+    var dec=rs.Where(r=>!r.Ex&&r.Winner>=0).ToList();
+    Console.WriteLine("first "+Pc(dec.Count(r=>r.Winner==r.First),dec.Count)+" firstwins="+dec.Count(r=>r.Winner==r.First)+" turns="+rs.Average(r=>r.Turns).ToString("F2"));
+    var fg=dec.Where(r=>r.Played.Any(p=>p.Count>0)).ToList(); Console.WriteLine("games with fusion played: "+Pc(fg.Count,dec.Count)+" first "+Pc(fg.Count(r=>r.Winner==r.First),fg.Count));
+    int w=0,n=0; foreach(var r in dec)for(int p=0;p<2;p++)if(r.Played[p].Count>0){n++;if(r.Winner==p)w++;} Console.WriteLine("player who played fusion: "+Pc(w,n));
+    var one=dec.Where(r=>(r.Played[0].Count>0)!=(r.Played[1].Count>0)).ToList(); Console.WriteLine("only one side played: "+Pc(one.Count(r=>r.Played[r.Winner].Count>0),one.Count));
+    Console.WriteLine("P0 "+Pc(dec.Count(r=>r.Winner==0),dec.Count)); var rate=new double[m]; for(int d=0;d<m;d++){int dw=0,dn=0,fw=0,fn=0;foreach(var r in dec){ if(r.I==r.J)continue; int p=r.I==d?0:r.J==d?1:-1; if(p<0)continue; dn++; if(r.Winner==p)dw++; if(r.Played[p].Count>0){fn++; if(r.Winner==p)fw++;}} rate[d]=100.0*dw/dn; Console.WriteLine("deck "+D[d].Id+" "+Pc(dw,dn)+" | when played fusion "+Pc(fw,fn));}
+    Console.WriteLine("spread "+(rate.Max()-rate.Min()).ToString("F1"));
+    foreach(var id in new GameConfig().FusionPoolIds){int gw=0,gn=0,pw=0,pn=0,got=0,pl=0;foreach(var r in dec)for(int p=0;p<2;p++){ if(r.FirstGot[p]==id){gn++;if(r.Winner==p)gw++;} if(r.Got[p].Contains(id))got++; if(r.Played[p].Contains(id)){pl++;pn++;if(r.Winner==p)pw++;}} Console.WriteLine("card "+id+" firstgot "+Pc(gw,gn)+" | played "+Pc(pw,pn)+" | used/got "+(100.0*pl/got).ToString("F0")+"%");}
+  }}

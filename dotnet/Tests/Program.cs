@@ -129,6 +129,7 @@ namespace MiraesChronicle.Tests
             RunMc2302Tests(); // MC-20261223-02
             RunMc2307Tests(); // MC-20261223-07
             RunMc2308Tests(); // MC-20261223-08
+            RunMc2309Tests(); // MC-20261223-09
             RunProjectValidationOnFiles(root);
             Console.WriteLine("Unit tests: passed " + passed + ", failed " + failed);
             foreach (var f in failures) Console.WriteLine("  FAIL " + f);
@@ -252,7 +253,7 @@ namespace MiraesChronicle.Tests
                 foreach (var id in ids)
                 {
                     var d = CardDatabase.Get(id);
-                    Check(d.IsFusionCard && d.RulesText.Contains("交錯専用") && d.Effects.Count == 0, id);
+                    Check(d.IsFusionCard && d.RulesText.Contains("交錯専用") && d.Effects.Count > 0, id); // MC-20261223-09: 固有効果を持つ
                     Eq(AddBlock.FusionOnly, DeckRules.CanAdd(new List<string>(), id), id);
                     var deck = new List<string>(DeckDefinitions.All[0].Cards);
                     deck[0] = id;

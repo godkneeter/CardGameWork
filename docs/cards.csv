@@ -120,9 +120,9 @@ shadow_hide,影隠れ,闇,1,スペル,,,,自軍ユニット1体に+1/+0（その
 gale_rider,烈風の騎手,火,3,ユニット,3,2,疾風,疾風 / 登場時：自軍ユニット1体に+1/+0（そのターン中）,yes,Muse,gale_rider,3,1
 radiant_wallkeeper,顕光の壁守,土,4,ユニット,2,5,攻撃誘引,攻撃誘引 / 登場時：自軍ユニット1体に保護を与える（次の自ターン開始まで）,yes,Muse,radiant_wallkeeper,3,1
 mist_priestess,霧渡りの巫女,水,3,ユニット,2,3,,登場時：相手ユニット1体に遅延を与える。1枚ドロー,yes,Muse,mist_priestess,3,1
-fusion_steam_runner,蒸気の早使い,火,3,ユニット,3,1,,（交錯専用・属性を問わず使用できる）,yes,Muse,fusion_steam_runner,0,0
-fusion_dune_sentinel,砂丘の衛兵,風,3,ユニット,1,3,,（交錯専用・属性を問わず使用できる）,yes,Muse,fusion_dune_sentinel,0,0
-fusion_twilight_watcher,薄明の見張り,光,4,ユニット,3,4,,（交錯専用・属性を問わず使用できる）,yes,Muse,fusion_twilight_watcher,0,0
-fusion_ember_shadow_beast,燻影の獣,火,4,ユニット,4,3,,（交錯専用・属性を問わず使用できる）,yes,Muse,fusion_ember_shadow_beast,0,0
-fusion_tide_rock_giant,潮岩の巨人,水,5,ユニット,3,6,,（交錯専用・属性を問わず使用できる）,yes,Muse,fusion_tide_rock_giant,0,0
-fusion_sun_wing,日輪の渡り翼,風,5,ユニット,6,3,,（交錯専用・属性を問わず使用できる）,yes,Muse,fusion_sun_wing,0,0
+fusion_steam_runner,蒸気の早使い,火,3,ユニット,3,1,,登場時：自軍ユニット1体に+1/+0（そのターン中）（交錯専用・属性を問わず使用できる）,yes,Muse,fusion_steam_runner,0,0
+fusion_dune_sentinel,砂丘の衛兵,風,3,ユニット,1,3,,登場時：自軍ユニット1体に+0/+1（交錯専用・属性を問わず使用できる）,yes,Muse,fusion_dune_sentinel,0,0
+fusion_twilight_watcher,薄明の見張り,光,4,ユニット,3,4,,登場時：自分のライフを1回復（交錯専用・属性を問わず使用できる）,yes,Muse,fusion_twilight_watcher,0,0
+fusion_ember_shadow_beast,燻影の獣,火,4,ユニット,4,3,,登場時：相手ユニット1体に1ダメージ。自分は1ダメージを受ける（交錯専用・属性を問わず使用できる）,yes,Muse,fusion_ember_shadow_beast,0,0
+fusion_tide_rock_giant,潮岩の巨人,水,5,ユニット,3,6,,登場時：自分のライフを1回復（交錯専用・属性を問わず使用できる）,yes,Muse,fusion_tide_rock_giant,0,0
+fusion_sun_wing,日輪の渡り翼,風,5,ユニット,6,3,,登場時：自軍ユニット1体に+1/+0（そのターン中）（交錯専用・属性を問わず使用できる）,yes,Muse,fusion_sun_wing,0,0
