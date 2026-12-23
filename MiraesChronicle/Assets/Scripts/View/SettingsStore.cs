@@ -113,6 +113,7 @@ namespace MiraesChronicle.View
                 string p = d.Get(SettingsCodec.KeyPlayer), c = d.Get(SettingsCodec.KeyCpu);
                 ScreenRouter.SetupPlayer = string.IsNullOrEmpty(p) ? null : p;
                 ScreenRouter.SetupCpu = string.IsNullOrEmpty(c) ? null : c;
+                ScreenRouter.SetupLevel = SettingsCodec.CpuLevelOf(d);
                 restoredPlayer = ScreenRouter.SetupPlayer;
                 lastPlayer = p ?? ""; lastCpu = c ?? "";
                 haveLast = d.Has(SettingsCodec.KeyPlayer) && d.Has(SettingsCodec.KeyCpu) && d.Has(SettingsCodec.KeyVersion);
@@ -136,10 +137,10 @@ namespace MiraesChronicle.View
         }
 
         /// <summary>
-        /// 選択を保存する（playerKey は "preset:&lt;id&gt;" か "user:&lt;id&gt;"、cpuPresetId は null = ランダム）。
+        /// 選択を保存する（playerKey は "preset:&lt;id&gt;" か "user:&lt;id&gt;"、cpuPresetId は null = ランダム）と CPU の強さ。
         /// 書けた・書く必要がなかったら true。失敗したら false（例外は投げない）。
         /// </summary>
-        public static bool SaveSetup(string playerKey, string cpuPresetId)
+        public static bool SaveSetup(string playerKey, string cpuPresetId, CpuLevel level)
         {
             LastSaveWrote = false;
             try
@@ -147,13 +148,15 @@ namespace MiraesChronicle.View
                 LoadSetupOnce();
                 if (doc != null && !doc.CanSave) return false;
                 string p = playerKey ?? "", c = cpuPresetId ?? "";
-                if (haveLast && p == lastPlayer && c == lastCpu) return true;
+                if (haveLast && p == lastPlayer && c == lastCpu && SettingsCodec.CpuLevelOf(doc) == level) return true;
                 string path = FilePath;
                 if (path == null) throw new IOException("保存先が決まっていません");
                 var d = doc ?? new SettingsDoc();
                 d.Set(SettingsCodec.KeyVersion, SettingsCodec.FormatVersion.ToString());
                 d.Set(SettingsCodec.KeyPlayer, p);
                 d.Set(SettingsCodec.KeyCpu, c);
+                // 既定（普通）のままなら行を足さない（従来のファイルの形を保つ）
+                if (SettingsCodec.CpuLevelOf(d) != level) d.Set(SettingsCodec.KeyCpuLevel, SettingsCodec.EncodeCpuLevel(level));
                 DeckStore.WriteAtomic(path, SettingsCodec.Encode(d), null, false);
                 doc = d; lastPlayer = p; lastCpu = c; haveLast = true;
                 LastSaveWrote = true;

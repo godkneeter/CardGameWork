@@ -27,6 +27,8 @@ namespace MiraesChronicle.View
         public static string SetupPlayer;
         /// <summary>CPU のデッキ（プリセット ID。null = ランダム）。</summary>
         public static string SetupCpu;
+        /// <summary>MC-20261223-02: CPU の強さ（準備画面で選ぶ。settings.txt の setup.cpu_level）。</summary>
+        public static CpuLevel SetupLevel = CpuLevels.Default;
         /// <summary>準備画面の「戻る」の行き先（タイトルかマイデッキ一覧）。</summary>
         public static ReturnTo SetupFrom = ReturnTo.Title;
 
@@ -129,7 +131,7 @@ namespace MiraesChronicle.View
             Return = ret;
             int seed = Environment.TickCount & 0x7fffffff;
             var fieldColor = BattleField.MainColor(player.Cards);
-            var bs = BattleScreen.Create(stage, player, cpu, false, seed, fieldColor);
+            var bs = BattleScreen.Create(stage, player, cpu, false, seed, fieldColor, SetupLevel);
             if (bs == null)
             {
                 ShowStartFailure(player, ret, "対戦を開始できませんでした", "対戦相手のデッキが無効です。");

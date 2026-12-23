@@ -5,6 +5,27 @@ using System.Text;
 
 namespace MiraesChronicle.Core
 {
+    /// <summary>MC-20261223-02: CPU の強さの段階。値は表示の順（弱い → 強い）。</summary>
+    public enum CpuLevel { Weak = 0, Normal = 1, Strong = 2 }
+
+    /// <summary>MC-20261223-02: CPU の強さの段階の名前と一覧。</summary>
+    public static class CpuLevels
+    {
+        public const CpuLevel Default = CpuLevel.Normal;
+        /// <summary>画面に並べる順（弱い・普通・強い）。</summary>
+        public static readonly IReadOnlyList<CpuLevel> All = Array.AsReadOnly(new[] { CpuLevel.Weak, CpuLevel.Normal, CpuLevel.Strong });
+
+        public static string Name(CpuLevel level)
+        {
+            switch (level)
+            {
+                case CpuLevel.Weak: return "弱い";
+                case CpuLevel.Strong: return "強い";
+                default: return "普通";
+            }
+        }
+    }
+
     /// <summary>
     /// settings.txt の中身（PROPOSAL_v0.8b §5 §2）。SettingsCodec.Parse で作り、Set で値を変え、SettingsCodec.Encode で書き出す。
     /// 行の並び（コメント・知らないキー）を覚えていて、書き戻しで順序を保つ。
@@ -92,6 +113,22 @@ namespace MiraesChronicle.Core
         {
             string v = doc?.Get(KeyCpuPace);
             return v != null && string.Equals(v.Trim(), CpuPaceFast, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>MC-20261223-02: CPU の強さ（weak・normal・strong）。無い・知らない値は普通。</summary>
+        public const string KeyCpuLevel = "setup.cpu_level";
+
+        public static string EncodeCpuLevel(CpuLevel level)
+        {
+            return level == CpuLevel.Weak ? "weak" : level == CpuLevel.Strong ? "strong" : "normal";
+        }
+
+        public static CpuLevel CpuLevelOf(SettingsDoc doc)
+        {
+            string v = doc?.Get(KeyCpuLevel)?.Trim();
+            foreach (var level in CpuLevels.All)
+                if (string.Equals(v, EncodeCpuLevel(level), StringComparison.OrdinalIgnoreCase)) return level;
+            return CpuLevels.Default;
         }
         public const string HeaderComment = "# EnergyChargeDuel settings";
 

@@ -64,6 +64,7 @@ namespace MiraesChronicle.Tests
         ///   [--root プロジェクトのルート] [--balance 出力先ディレクトリ [1 組の試合数=400]]（14 種の総当たりの md・csv を書いて終わる）
         ///   [--decks id,id,…]（--balance のデッキを絞る） [--per-pair-seed]（--balance を組ごとの seed で回す。PROPOSAL_v0.7b §9）
         ///   [--catalog 出力先]（カードカタログの CSV を書いて終わる。docs/cards.csv の正本はこれで作る。単体テストより前に終わる）
+        ///   --levels &lt;A&gt; &lt;B&gt; [組ごとの seed の数=1] [seed の始まり]（CPU の段階どうしの対戦。weak・normal・strong・current。MC-20261223-02）
         /// v06 の CSV は sim → extreme → random（random は v0.8 のカードが入ると変わるので照合しない）。
         /// </summary>
         /// <summary>プロジェクトのルート（--root。既定は out/ の 2 つ上）。fixtures・docs のパスはここから作る。</summary>
@@ -80,6 +81,7 @@ namespace MiraesChronicle.Tests
                 System.IO.File.WriteAllText(args[1], GamesCsv(sim, decks));
                 return 0;
             }
+            if (args.Length >= 1 && args[0] == "--levels") return RunLevels(args); // MC-20261223-02
             int simGames = 400, v08Games = V08GamesPerPair; string csvOut = null, csv08Out = null, baselinePath = null, baseline08Path = null, root = null, balanceDir = null; int balanceGames = 400; bool noV08 = false; string catalogOut = null;
             for (int i = 0; i < args.Length; i++)
             {
@@ -122,6 +124,7 @@ namespace MiraesChronicle.Tests
             RunMc1704Tests(); // MC-20261217-04
             RunMc1706Tests(); // MC-20261217-06
             RunMc1223Tests(); // MC-20261223-01
+            RunMc2302Tests(); // MC-20261223-02
             RunProjectValidationOnFiles(root);
             Console.WriteLine("Unit tests: passed " + passed + ", failed " + failed);
             foreach (var f in failures) Console.WriteLine("  FAIL " + f);

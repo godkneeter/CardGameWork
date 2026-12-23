@@ -34,14 +34,14 @@ namespace MiraesChronicle.Sim
         /// CPU 同士で 1 戦する。毎手、不変条件と BoardMirror の照合を行い、違反があれば例外を投げる。
         /// first = -1 なら先攻は seed で決まる。行動上限に達した回数は actionLimitHits に足す。
         /// </summary>
-        public static GameState PlayOne(int seed, IList<string> d0, IList<string> d1, int first, ref int actionLimitHits, SimCounters counters = null)
+        public static GameState PlayOne(int seed, IList<string> d0, IList<string> d1, int first, ref int actionLimitHits, SimCounters counters = null, CpuPlayer[] players = null)
         {
             var g = new GameEngine();
             var startEv = g.StartGame(seed, d0, d1, first);
             var mirror = new BoardMirror(d0.Count, d1.Count);
             foreach (var e0 in startEv) { mirror.Apply(e0); if (counters != null) CountEvent(counters, e0, g.State); }
             var dd0 = mirror.Diff(g.State); if (dd0 != "") throw new Exception("mirror diff at start: " + dd0);
-            var ai = new[] { new CpuPlayer(0), new CpuPlayer(1) };
+            var ai = players ?? new[] { new CpuPlayer(0), new CpuPlayer(1) };
             int guard = 0, totalCards = d0.Count + d1.Count;
             while (!g.State.IsOver)
             {
@@ -121,6 +121,57 @@ namespace MiraesChronicle.Sim
         internal static SimGameRecord ExceptionRecord(string kind, int seed, int first, string d0, string d1, string error)
         {
             return new SimGameRecord { Kind = kind, Seed = seed, First = first, Deck0 = d0, Deck1 = d1, Winner = -1, Turns = -1, Reason = GameOverReason.None, Exception = true, Error = error };
+        }
+    }
+
+    /// <summary>MC-20261223-02: CPU の段階どうしの対戦成績。A 側から見た数。</summary>
+    public sealed class LevelMatchResult
+    {
+        public int Games, AWins, BWins, Draws, FirstWins, Decided;
+        public long Turns;
+        /// <summary>A が先攻／後攻だった試合の数と勝ち。</summary>
+        public int AFirstGames, AFirstWins, ASecondGames, ASecondWins;
+
+        public double AWinRate { get { return Decided == 0 ? 0 : (double)AWins / Decided; } }
+        public double FirstWinRate { get { return Decided == 0 ? 0 : (double)FirstWins / Decided; } }
+
+        public void Add(LevelMatchResult o)
+        {
+            Games += o.Games; AWins += o.AWins; BWins += o.BWins; Draws += o.Draws; FirstWins += o.FirstWins; Decided += o.Decided; Turns += o.Turns;
+            AFirstGames += o.AFirstGames; AFirstWins += o.AFirstWins; ASecondGames += o.ASecondGames; ASecondWins += o.ASecondWins;
+        }
+    }
+
+    /// <summary>MC-20261223-02: 段階の強さの測定。level が null の側は段階を入れる前の CPU。</summary>
+    public static class LevelMatch
+    {
+        static CpuPlayer Make(int seat, CpuLevel? level) { return level.HasValue ? new CpuPlayer(seat, level.Value) : new CpuPlayer(seat); }
+
+        /// <summary>
+        /// デッキの組（deckX, deckY）と seed 1 つにつき 4 戦する：A がどちらのデッキを持つか × A が先攻か後攻か。
+        /// デッキの相性と先攻・後攻の差が A と B で打ち消し合う。
+        /// </summary>
+        public static LevelMatchResult PlayBlock(CpuLevel? a, CpuLevel? b, IList<string> deckX, IList<string> deckY, int seed)
+        {
+            var res = new LevelMatchResult();
+            for (int k = 0; k < 4; k++)
+            {
+                int seatA = k & 1, first = k >> 1, hits = 0; // 席 0 が deckX、席 1 が deckY
+                var players = new CpuPlayer[2];
+                players[seatA] = Make(seatA, a);
+                players[1 - seatA] = Make(1 - seatA, b);
+                var s = SimGame.PlayOne(seed, deckX, deckY, first, ref hits, null, players);
+                bool aFirst = first == seatA;
+                res.Games++; res.Turns += s.TurnNumber;
+                if (aFirst) res.AFirstGames++; else res.ASecondGames++;
+                if (s.Winner < 0) { res.Draws++; continue; }
+                res.Decided++;
+                if (s.Winner == first) res.FirstWins++;
+                if (s.Winner != seatA) { res.BWins++; continue; }
+                res.AWins++;
+                if (aFirst) res.AFirstWins++; else res.ASecondWins++;
+            }
+            return res;
         }
     }
 }

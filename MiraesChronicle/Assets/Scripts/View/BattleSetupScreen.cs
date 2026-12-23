@@ -46,6 +46,7 @@ namespace MiraesChronicle.View
         /// <summary>保存していた自分のデッキが使えず既定に戻した（注記で知らせる）。</summary>
         string restoreFallbackFrom;
         Button tabPreset, tabMyDeck, startBtn;
+        readonly Button[] levelButtons = new Button[CpuLevels.All.Count]; // MC-20261223-02: CPU の強さ（CpuLevels.All の順）
         readonly List<Tile> playerTiles = new List<Tile>();
         readonly List<Tile> cpuTiles = new List<Tile>();
         string playerKey, cpuKey;
@@ -55,6 +56,8 @@ namespace MiraesChronicle.View
         public string PlayerKey { get { return playerKey; } }
         /// <summary>CPU のプリセット ID（null = ランダム）。</summary>
         public string CpuKey { get { return cpuKey; } }
+        /// <summary>選んでいる CPU の強さ（MC-20261223-02）。</summary>
+        public CpuLevel SelectedLevel { get { return ScreenRouter.SetupLevel; } }
         public int CurrentTab { get { return tab; } }
         public int PlayerTileCount { get { return playerTiles.Count; } }
         public int CpuTileCount { get { return cpuTiles.Count; } }
@@ -136,6 +139,13 @@ namespace MiraesChronicle.View
             return true;
         }
 
+        /// <summary>MC-20261223-02: CPU の強さを選ぶ（保存は「対戦開始」の後）。</summary>
+        public void SelectLevel(CpuLevel level)
+        {
+            ScreenRouter.SetupLevel = level;
+            Refresh();
+        }
+
         /// <summary>タイルが押せるか（見つからなければ false）。</summary>
         public bool TileInteractable(string key)
         {
@@ -184,7 +194,18 @@ namespace MiraesChronicle.View
             var rp = UIFactory.Panel(root, "RightPanel", Palette.Panel, false);
             UIFactory.Place(rp.rectTransform, RightX, AreaTop, RightW, AreaBottom - AreaTop);
             var rh = UIFactory.Text(root, "RightHead", "CPU のデッキ", 30, Palette.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UIFactory.Place(rh.rectTransform, 1000, 118, 600, 52);
+            UIFactory.Place(rh.rectTransform, 1000, 118, 260, 52);
+            // MC-20261223-02: 強さは左のタブと同じ見た目の 3 つのボタンで選ぶ
+            var lvh = UIFactory.Text(root, "LevelHead", "強さ", 22, Palette.TextDim, TextAnchor.MiddleRight);
+            UIFactory.Place(lvh.rectTransform, 1270, 118, 150, 52);
+            for (int i = 0; i < levelButtons.Length; i++)
+            {
+                var level = CpuLevels.All[i];
+                var b = UIFactory.Button(root, "Level_" + level, CpuLevels.Name(level), 22, Palette.PanelLight, () => SelectLevel(level));
+                UIFactory.Place((RectTransform)b.transform, 1435 + i * 143, 118, 135, 52);
+                UIFactory.AddOutline(b.targetGraphic, Palette.Accent, 0f);
+                levelButtons[i] = b;
+            }
             cpuContent = UIFactory.ScrollArea(root, "CpuList", CpuListX, ListY, CpuListW, ListH, out cpuScroll);
 
             // 下: 選んでいる組み合わせ（スクロールで選択中のタイルが見えなくても、何を選んだかわかるように: S-4）
@@ -475,12 +496,13 @@ namespace MiraesChronicle.View
         {
             foreach (var t in playerTiles) SetTileLook(t, t.Key == playerKey);
             foreach (var t in cpuTiles) SetTileLook(t, cpuKey == null ? t.Key == "random" : t.Key == cpuKey);
+            for (int i = 0; i < levelButtons.Length; i++) if (levelButtons[i] != null) SetTabLook(levelButtons[i], CpuLevels.All[i] == ScreenRouter.SetupLevel);
             var spec = ScreenRouter.ResolveKey(playerKey);
             if (summaryPlayer != null)
             {
                 summaryPlayer.text = "あなた：" + (spec != null ? "「" + spec.Name + "」（" + PlayerColorLabel(playerKey, spec) + "）" : "（未選択）");
                 var cd = cpuKey != null ? DeckDefinitions.Get(cpuKey) : null;
-                summaryCpu.text = "　 vs　CPU：" + (cd != null ? "「" + cd.Name + "」（" + cd.ColorLabel + "）" : "ランダム");
+                summaryCpu.text = "　 vs　CPU：" + (cd != null ? "「" + cd.Name + "」（" + cd.ColorLabel + "）" : "ランダム") + "　強さ：" + CpuLevels.Name(ScreenRouter.SetupLevel);
             }
             bool ok = spec != null && ScreenRouter.BattleBlockReason(spec) == null;
             if (startBtn != null)
@@ -552,7 +574,7 @@ namespace MiraesChronicle.View
             var cd = cpuKey != null ? DeckDefinitions.Get(cpuKey) : null;
             string pk = playerKey, ck = cd != null ? cpuKey : null;
             bool ok = ScreenRouter.StartBattle(player, cd != null ? DeckSpec.FromPreset(cd) : null, ReturnTo.BattleSetup);
-            if (ok) SettingsStore.SaveSetup(pk, ck);
+            if (ok) SettingsStore.SaveSetup(pk, ck, ScreenRouter.SetupLevel);
             return ok;
         }
 
