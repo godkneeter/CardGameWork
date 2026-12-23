@@ -79,14 +79,28 @@
 | View | `BattleScreen` / `CardView` | 対戦画面とイベント再生、カード表示 |
 | View | `DeckListScreen` / `DeckEditScreen` / `DeckStore` / `ModalStack` | マイデッキ（一覧・編集・保存・ダイアログ） |
 | View | `BattleSetupScreen` / `SettingsStore` | 対戦の準備画面（v0.8）と選択の保存（v0.8b） |
-| View | `UIFactory` / `FontProvider` / `CardArtProvider` / `Palette` / `Tweener` / `SfxPlayer` | uGUI のコード構築・フォント・絵・トゥイーン・手続き生成 SE |
+| View | `UIFactory` / `FontProvider` / `CardArtProvider` / `Palette` / `Tweener` / `SfxPlayer` | uGUI のコード構築・フォント・絵・トゥイーン・効果音の読み込みと再生 |
 | Editor | `ProjectSetup` / `BuildScript`（`BuildTools.cs`） | シーン生成・PlayerSettings・ビルド・クレジットのコピー |
 | Editor | `PlayerAutoTest` | T3（ビルド＋ビルド版の自動テスト） |
 | Editor | `ReleasePackager` / `CardCatalogWindow`（v0.7b） | T4 配布パッケージ・T1 カードカタログ |
 | Editor | `CardArtPostprocessor` | カード絵の取り込み設定（BC7・ミップマップ・最大 256） |
 
 - UI の新しい文言に絵文字や特殊記号を使わない（フォントに無いと □ になる）。
-- SE の追加: `SfxPlayer` の `Sfx` enum に足し、生成関数を 1 つ書いて、イベント再生（`BattleScreen`）から鳴らす。
+
+### 対戦イベントの効果音を追加・変更する
+
+View の `BattleScreen` はイベントと再生用の `SfxPlayer.PlayEffect` を Core の `BattleSounds.OnEvent`（`MiraesChronicle/Assets/Scripts/Core/BoardMirror.cs`）に渡す。Core は条件を判定して再生用の関数にキーを渡し、View が音源を読み込んで鳴らす。二重再生を防ぐため、同じ音を演出から直接鳴らさない。
+
+| イベント | 条件 | キー |
+|---|---|---|
+| CardDrawn | 1 枚引くごと | draw |
+| Charged / Boosted | チャージまたはブースト成立時 | charge |
+| ResonanceGenerated | Amount > 0 | resonance |
+
+1. 音源を `MiraesChronicle/Assets/Resources/Audio/SE/se_<キー>.wav` に置く。音だけを替える場合は同名で差し替え、既存の .meta を残す。
+2. 新しい音には BattleSounds にキー定数を追加する。鳴らす条件やキーを変えるときは OnEvent の対応分岐と上表を更新する。
+3. `docs/art_manifest.tsv` に se_draw 行を参考にキー、作者、相対パス、出典 URL、ライセンスと利用条件、加工内容を記録する。リポジトリ直下で `python3 tools/dev/gen_credits.py` を実行し、`python3 tools/dev/gen_credits.py --check` で生成結果を確認する。
+4. 条件を満たすときだけ正しいキーが渡ることをテストし、Unity で音量と重複再生の有無を確認する。
 
 ## 2. フォルダの地図
 | PC（正本） | コンテナ（作業コピー） | 内容 |
