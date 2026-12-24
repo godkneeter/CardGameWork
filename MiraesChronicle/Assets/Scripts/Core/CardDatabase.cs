@@ -70,6 +70,13 @@ namespace MiraesChronicle.Core
             return d;
         }
 
+        static CardDefinition Spell(string id, string name, int cost, CardColor c, Race race, Faction[] factions, CardColor[] extraColors, params EffectSpec[] effects)
+        {
+            var d = Spell(id, name, cost, c, race, factions, effects);
+            if (extraColors != null) d.ExtraColors.AddRange(extraColors);
+            return d;
+        }
+
         static void Add(CardDefinition d)
         {
             if (byId.ContainsKey(d.Id)) throw new InvalidOperationException("Duplicate card id " + d.Id);
@@ -312,7 +319,8 @@ namespace MiraesChronicle.Core
                 Dur(E(EffectKind.Buff, 1, TargetRule.FriendlyUnit, 0), DurationKind.UntilTurnEnd));
             Unit("radiant_wallkeeper", "顕光の壁守", 4, R, 2, 5, Keyword.Guard, Race.Human, Fac(Faction.Paladin, Faction.Gaia), Extra(L),
                 Dur(Grant(E(EffectKind.GrantKeyword, 0, TargetRule.FriendlyUnit), Keyword.Protection), DurationKind.UntilNextTurnStart));
-            Unit("mist_priestess", "霧渡りの巫女", 3, W, 2, 3, Keyword.None, Race.Human, Fac(Faction.Abyss, Faction.Charon), Extra(K),
+            // MC-20261224-02: 2/3 → 1/1（税込みの予算6点に合わせる。コストと効果は変えない）
+            Unit("mist_priestess", "霧渡りの巫女", 3, W, 1, 1, Keyword.None, Race.Human, Fac(Faction.Abyss, Faction.Charon), Extra(K),
                 E(EffectKind.DelayUnit, 1, TargetRule.EnemyUnit),
                 E(EffectKind.Draw, 1, TargetRule.Self));
 
@@ -331,6 +339,77 @@ namespace MiraesChronicle.Core
                 E(EffectKind.Heal, 1, TargetRule.Self)).IsFusionCard = true;
             Unit("fusion_sun_wing", "日輪の渡り翼", 5, G, 6, 3, Keyword.None, Race.Bird, Fac(Faction.Nomad, Faction.Paladin), Extra(L),
                 Dur(E(EffectKind.Buff, 1, TargetRule.FriendlyUnit, 0), DurationKind.UntilTurnEnd)).IsFusionCard = true;
+
+            // MC-20261224-02 複合属性30種（無を除く15ペアに2種ずつ。必ず末尾に足す）。柔軟性の税は仕様書13 第7.2章
+            // 火・水／火・風
+            Unit("steam_mermaid", "湯煙の人魚", 3, F, 2, 2, Keyword.None, Race.Mermaid, Fac(Faction.Abyss), Extra(W),
+                E(EffectKind.Damage, 1, TargetRule.EnemyUnit),
+                E(EffectKind.Heal, 2, TargetRule.Self));
+            Spell("scalding_jet", "熱水の噴流", 4, F, Race.None, Fac(Faction.Blaze, Faction.Abyss), Extra(W),
+                P(EffectKind.Damage, 3, TargetRule.EnemyUnit),
+                P(EffectKind.Draw, 1, TargetRule.Self));
+            Unit("firetrail_lynx", "火走りの山猫", 2, F, 2, 1, Keyword.Haste, Race.Beast, Fac(Faction.Nomad), Extra(G));
+            Unit("hotwind_eagle", "熱風の大鷲", 5, G, 4, 4, Keyword.Pierce, Race.Bird, Fac(Faction.Blaze, Faction.Nomad), Extra(F),
+                Dur(E(EffectKind.Buff, 2, TargetRule.FriendlyUnit, 0), DurationKind.UntilTurnEnd));
+            // 火・土／火・光／火・闇
+            Unit("kiln_golem", "窯焼きのゴーレム", 4, F, 3, 4, Keyword.None, Race.Golem, Fac(Faction.Blaze), Extra(R),
+                E(EffectKind.Damage, 1, TargetRule.EnemyUnit));
+            Unit("ash_giant", "火山灰の巨人", 6, R, 5, 6, Keyword.Guard | Keyword.Pierce, Race.Giant, Fac(Faction.Blaze, Faction.Gaia), Extra(F));
+            Unit("bonfire_bannerman", "篝火の旗手", 3, F, 2, 3, Keyword.None, Race.Human, Fac(Faction.Paladin), Extra(L),
+                E(EffectKind.Buff, 1, TargetRule.FriendlyUnit, 0));
+            Unit("flamewing_angel", "炎翼の天使", 5, L, 4, 4, Keyword.None, Race.Angel, Fac(Faction.Paladin, Faction.Blaze), Extra(F),
+                E(EffectKind.Damage, 2, TargetRule.EnemyUnit));
+            Spell("searing_hex", "身焦がしの呪火", 2, F, Race.None, Fac(Faction.Charon), Extra(K),
+                P(EffectKind.Damage, 3, TargetRule.EnemyUnitOrPlayer),
+                P(EffectKind.SelfDamage, 1, TargetRule.Self));
+            Unit("cinder_ghoul", "燃え殻の屍", 4, K, 4, 3, Keyword.None, Race.Ghoul, Fac(Faction.Charon, Faction.Blaze), Extra(F),
+                D(EffectKind.Damage, 1, TargetRule.EnemyPlayer));
+            // 水・風／水・土／水・光／水・闇
+            Unit("seabreeze_mermaid", "潮風の人魚", 3, W, 2, 2, Keyword.None, Race.Mermaid, Fac(Faction.Abyss, Faction.Gaia), Extra(G),
+                E(EffectKind.Boost, 1, TargetRule.Self));
+            Unit("migrant_seabird", "渡りの海鳥", 5, G, 3, 4, Keyword.None, Race.Bird, Fac(Faction.Nomad), Extra(W),
+                E(EffectKind.Draw, 1, TargetRule.Self));
+            Unit("marsh_crocodile", "湿地の大鰐", 4, R, 2, 5, Keyword.Guard, Race.Reptile, Fac(Faction.Gaia), Extra(W),
+                E(EffectKind.Heal, 2, TargetRule.Self));
+            Unit("reef_whale", "岩礁の大鯨", 6, W, 4, 5, Keyword.None, Race.SeaBeast, Fac(Faction.Abyss, Faction.Gaia), Extra(R),
+                E(EffectKind.Draw, 1, TargetRule.Self));
+            Spell("purifying_drop", "清めの雫", 2, W, Race.None, Fac(Faction.Paladin), Extra(L),
+                P(EffectKind.Heal, 3, TargetRule.Self),
+                P(EffectKind.Draw, 1, TargetRule.Self));
+            Unit("water_mirror_angel", "水鏡の天使", 4, L, 2, 4, Keyword.Guard, Race.Angel, Fac(Faction.Abyss, Faction.Paladin), Extra(W),
+                Dur(Grant(E(EffectKind.GrantKeyword, 0, TargetRule.FriendlyUnit), Keyword.Protection), DurationKind.UntilNextTurnStart));
+            Unit("night_mist_spirit", "夜霧の精", 4, K, 3, 3, Keyword.None, Race.Spirit, Fac(Faction.Charon), Extra(W),
+                E(EffectKind.DelayUnit, 1, TargetRule.EnemyUnit));
+            Spell("dark_ebb", "暗い引き潮", 4, W, Race.None, Fac(Faction.Abyss, Faction.Gate), Extra(K),
+                P(EffectKind.Bounce, 0, TargetRule.EnemyUnit),
+                P(EffectKind.Draw, 1, TargetRule.Self));
+            // 風・土／風・光／風・闇
+            Unit("terrace_gnome", "段丘の小人", 3, R, 2, 3, Keyword.None, Race.Gnome, Fac(Faction.Gaia), Extra(G),
+                E(EffectKind.Buff, 0, TargetRule.FriendlyUnit, 1));
+            Unit("mountain_treant", "山背負いの大樹", 7, G, 6, 7, Keyword.Pierce, Race.Plant, Fac(Faction.Gaia, Faction.Nomad), Extra(R),
+                E(EffectKind.Boost, 1, TargetRule.Self));
+            Spell("tailwind_march", "追い風の進軍", 3, L, Race.None, Fac(Faction.Paladin), Extra(G),
+                P(EffectKind.Summon, 2, TargetRule.Self, 0, SoldierToken),
+                Dur(P(EffectKind.Buff, 1, TargetRule.AllFriendlyUnits, 0), DurationKind.UntilTurnEnd));
+            Unit("dawnwind_bird", "暁風の大鳥", 5, G, 4, 4, Keyword.None, Race.Bird, Fac(Faction.Nomad, Faction.Paladin), Extra(L),
+                E(EffectKind.ExtraAction, 1, TargetRule.FriendlyUnit));
+            // TargetRule.None は自ユニット対象（巡り風の精と同じ書き方）。
+            Unit("duskwind_familiar", "宵風の使い魔", 3, G, 3, 1, Keyword.None, Race.Familiar, Fac(Faction.Nomad), Extra(K),
+                Dur(Grant(E(EffectKind.GrantKeyword, 0, TargetRule.None), Keyword.Stealth), DurationKind.UntilNextTurnStart));
+            Unit("darkwood_panther", "闇森の黒豹", 5, K, 4, 3, Keyword.None, Race.Beast, Fac(Faction.Charon, Faction.Gaia), Extra(G),
+                E(EffectKind.DestroyAtkLE, 2, TargetRule.EnemyUnit));
+            // 土・光／土・闇／光・闇
+            Unit("whitestone_sentry", "白石の番兵", 2, R, 1, 3, Keyword.Guard, Race.Golem, Fac(Faction.Paladin), Extra(L));
+            Unit("rampart_giant", "聖壁の巨人", 6, L, 4, 6, Keyword.Guard, Race.Giant, Fac(Faction.Paladin, Faction.Gate), Extra(R),
+                E(EffectKind.Buff, 0, TargetRule.AllFriendlyUnits, 1));
+            Unit("gravestone_warden", "墓石の番人", 3, K, 1, 4, Keyword.Guard, Race.Ghoul, Fac(Faction.Charon), Extra(R),
+                D(EffectKind.Damage, 1, TargetRule.EnemyPlayer));
+            Unit("netherstone_golem", "冥石のゴーレム", 6, R, 4, 5, Keyword.None, Race.Golem, Fac(Faction.Charon, Faction.Gate), Extra(K),
+                E(EffectKind.DestroyAtkLE, 3, TargetRule.EnemyUnit));
+            Spell("twilight_verdict", "薄暮の裁き", 3, K, Race.None, Fac(Faction.Charon), Extra(L),
+                P(EffectKind.DestroyAtkLE, 3, TargetRule.EnemyUnit),
+                P(EffectKind.Heal, 1, TargetRule.Self));
+            Unit("dusk_vampire_knight", "黄昏の吸血騎士", 4, L, 3, 3, Keyword.Lifesteal, Race.Vampire, Fac(Faction.Paladin, Faction.Charon), Extra(K));
         }
 
         /// <summary>データ検証。問題点の一覧を返す（空なら OK）。</summary>

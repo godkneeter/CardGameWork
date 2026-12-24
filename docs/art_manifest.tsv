@@ -214,3 +214,33 @@ se_reaction_earth	Wildfire Games	Audio/SE/se_reaction_earth.wav	0 A.D. https://r
 se_reaction_light	Wildfire Games	Audio/SE/se_reaction_light.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/complete/building/complete_temple.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 光反応。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
 se_reaction_dark	Wildfire Games	Audio/SE/se_reaction_dark.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/attack/destruction/explode_debris_20.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 闇反応。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
 se_reaction_none	Wildfire Games	Audio/SE/se_reaction_none.wav	0 A.D. https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/audio/interface/select/building/sel_temple_10.ogg	CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/	用途: 無反応。改変: 切出し、フェード、圧縮、ピーク調整、WAV変換
+steam_mermaid	pending	steam_mermaid	pending
+scalding_jet	pending	scalding_jet	pending
+firetrail_lynx	pending	firetrail_lynx	pending
+hotwind_eagle	pending	hotwind_eagle	pending
+kiln_golem	pending	kiln_golem	pending
+ash_giant	pending	ash_giant	pending
+bonfire_bannerman	pending	bonfire_bannerman	pending
+flamewing_angel	pending	flamewing_angel	pending
+searing_hex	pending	searing_hex	pending
+cinder_ghoul	pending	cinder_ghoul	pending
+seabreeze_mermaid	pending	seabreeze_mermaid	pending
+migrant_seabird	pending	migrant_seabird	pending
+marsh_crocodile	pending	marsh_crocodile	pending
+reef_whale	pending	reef_whale	pending
+purifying_drop	pending	purifying_drop	pending
+water_mirror_angel	pending	water_mirror_angel	pending
+night_mist_spirit	pending	night_mist_spirit	pending
+dark_ebb	pending	dark_ebb	pending
+terrace_gnome	pending	terrace_gnome	pending
+mountain_treant	pending	mountain_treant	pending
+tailwind_march	pending	tailwind_march	pending
+dawnwind_bird	pending	dawnwind_bird	pending
+duskwind_familiar	pending	duskwind_familiar	pending
+darkwood_panther	pending	darkwood_panther	pending
+whitestone_sentry	pending	whitestone_sentry	pending
+rampart_giant	pending	rampart_giant	pending
+gravestone_warden	pending	gravestone_warden	pending
+netherstone_golem	pending	netherstone_golem	pending
+twilight_verdict	pending	twilight_verdict	pending
+dusk_vampire_knight	pending	dusk_vampire_knight	pending

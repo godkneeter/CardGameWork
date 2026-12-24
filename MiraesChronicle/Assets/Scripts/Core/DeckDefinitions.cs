@@ -66,28 +66,32 @@ namespace MiraesChronicle.Core
         static DeckDefinitions()
         {
             Make("fire_nature", "灼熱の猛進", "火×風。速攻と貫通で一気に押し切る攻撃型。", CardColor.Fire, CardColor.Nature,
-                3, "fire_imp", 2, "squirrel", 2, "powder_boy", 3, "flame_bolt", 2, "sprout_sprite", 2, "giant_growth",
-                2, "berserker", 3, "horned_boar", 1, "harvest_spirit", 2, "mercenary", 2, "treant_guard", 2, "forest_bear",
+                3, "fire_imp", 2, "squirrel", 1, "powder_boy", 3, "flame_bolt", 2, "sprout_sprite", 2, "giant_growth",
+                2, "berserker", 3, "horned_boar", 1, "harvest_spirit", 2, "mercenary", 2, "treant_guard",
                 2, "lava_giant", 1, "volcanos", 1, "elder_oak",
-                2, "ember_scout", 2, "root_keeper", 1, "squirrel", 1, "harvest_spirit", 1, "earth_pulse", 1, "furnace", 1, "inferno", 1, "volcanos");
+                2, "root_keeper", 1, "squirrel", 1, "earth_pulse", 1, "furnace", 1, "inferno", 1, "volcanos",
+                3, "firetrail_lynx", 3, "hotwind_eagle"); // MC-20261224-02: 複合
 
             Make("water_light", "聖海の守り", "水×光。攻撃誘引と回復で耐え、大型で逆転する制御型。", CardColor.Water, CardColor.Light,
-                3, "tide_scholar", 3, "squire", 1, "healing_prayer", 2, "whirlpool", 3, "knowledge_spring", 3, "ice_guard",
-                4, "light_caller", 2, "pilgrim_priest", 1, "judgment_light", 2, "white_knight", 1, "maelstrom", 1, "deep_sage",
+                3, "tide_scholar", 3, "squire", 1, "healing_prayer", 1, "whirlpool", 3, "knowledge_spring", 3, "ice_guard",
+                3, "light_caller", 2, "pilgrim_priest", 1, "judgment_light", 1, "white_knight", 1, "maelstrom", 1, "deep_sage",
                 1, "sea_dragon", 1, "abyss_beast", 2, "seraphina",
-                2, "tidal_cycle", 2, "guiding_light", 1, "healing_prayer", 1, "pilgrim_priest", 1, "deep_sage", 1, "sea_dragon", 1, "archive_keeper", 1, "energy_golem");
+                1, "tidal_cycle", 2, "guiding_light", 1, "pilgrim_priest", 1, "deep_sage", 1, "sea_dragon", 1, "energy_golem",
+                3, "purifying_drop", 3, "water_mirror_angel"); // MC-20261224-02: 複合
 
             Make("fire_light", "紅の軍勢", "火×光。速攻とトークンで攻め、ドローで息切れを防ぐ攻撃型。", CardColor.Fire, CardColor.Light,
                 1, "fire_imp", 1, "ember_scout", 1, "flame_bolt", 2, "guiding_light", 2, "pilgrim_priest",
-                2, "berserker", 2, "light_caller", 2, "rally_call", 2, "mercenary", 2, "white_knight",
-                1, "judgment_light", 2, "guardian_angel", 2, "lava_giant", 1, "seraphina",
-                2, "powder_boy", 2, "flamethrower", 1, "inferno", 2, "old_golem", 2, "fire_lance", 1, "archive_keeper", 3, "furnace", 3, "forge_smith", 1, "seraphina");
+                1, "berserker", 2, "light_caller", 2, "rally_call", 1, "mercenary", 1, "white_knight",
+                1, "judgment_light", 1, "guardian_angel", 2, "lava_giant", 1, "seraphina",
+                2, "flamethrower", 1, "inferno", 2, "old_golem", 2, "fire_lance", 1, "archive_keeper", 3, "furnace", 3, "forge_smith", 1, "seraphina",
+                3, "bonfire_bannerman", 3, "flamewing_angel"); // MC-20261224-02: 複合
 
             Make("water_nature", "追い風の大潮", "水×風。エネルギーを加速して大型を連打する。", CardColor.Water, CardColor.Nature,
-                3, "sprout_sprite", 2, "harvest_prayer", 3, "tide_scholar", 2, "whirlpool", 2, "horned_boar", 2, "root_keeper",
-                2, "knowledge_spring", 2, "ice_guard", 2, "torrent_swordsman", 2, "treant_guard", 2, "forest_bear", 1, "deep_sage",
+                3, "sprout_sprite", 2, "harvest_prayer", 3, "tide_scholar", 2, "whirlpool", 1, "horned_boar", 2, "root_keeper",
+                1, "knowledge_spring", 1, "ice_guard", 2, "torrent_swordsman", 2, "treant_guard", 1, "forest_bear", 1, "deep_sage",
                 1, "maelstrom", 2, "sea_dragon", 1, "abyss_beast", 1, "elder_oak",
-                2, "earth_pulse", 2, "tidal_cycle", 2, "harvest_spirit", 1, "deep_sage", 1, "abyss_beast", 1, "elder_oak", 1, "mana_crystal");
+                2, "earth_pulse", 2, "tidal_cycle", 1, "harvest_spirit", 1, "abyss_beast", 1, "elder_oak", 1, "mana_crystal",
+                3, "seabreeze_mermaid", 3, "migrant_seabird"); // MC-20261224-02: 複合
 
             // v0.8 旧 4 種のキーカードと型
             SetMeta("fire_nature", "lava_giant", "速攻");
@@ -111,13 +115,17 @@ namespace MiraesChronicle.Core
             MakeEx("mono_dark", "深淵の呪い", "闇（単色）。破壊と吸命で盤面とライフを削り取る。", CardColor.Dark, CardColor.Dark, "necros", "制御",
                 2, "shadow_familiar", 1, "grave_robber", 1, "curse", 3, "ambush", 2, "shadow_assassin", 4, "night_whisper", 2, "black_market_thief", 4, "ghoul", 1, "miasma", 1, "soul_reaper", 4, "dark_pact", 1, "vampire_noble", 4, "nether_knight", 1, "death_sentence", 2, "mind_eater", 1, "necros", 2, "merchant", 4, "old_golem");
             MakeEx("earth_dark", "冥府の城塞", "土×闇。堅い壁で受け止め、闇の除去と吸命で勝ち切る。", CardColor.Earth, CardColor.Dark, "granite_armadillo", "制御",
-                3, "clay_gnome", 2, "vein_digger", 3, "rockfall", 2, "moving_wall", 3, "stone_tower_guard", 2, "stoneaxe_brute", 2, "granite_armadillo", 2, "mountain_giant", 1, "gaia_mammoth", 3, "curse", 2, "ambush", 2, "black_market_thief", 3, "soul_reaper", 2, "vampire_noble", 2, "death_sentence", 1, "mind_eater", 1, "grave_robber", 1, "shadow_altar_keeper", 1, "necros", 2, "iron_gate");
+                3, "clay_gnome", 2, "vein_digger", 3, "rockfall", 1, "moving_wall", 2, "stone_tower_guard", 2, "stoneaxe_brute", 2, "granite_armadillo", 1, "mountain_giant", 1, "gaia_mammoth", 3, "curse", 2, "ambush", 1, "black_market_thief", 2, "soul_reaper", 1, "vampire_noble", 2, "death_sentence", 1, "mind_eater", 1, "grave_robber", 1, "shadow_altar_keeper", 1, "necros", 2, "iron_gate",
+                3, "gravestone_warden", 3, "netherstone_golem"); // MC-20261224-02: 複合
             MakeEx("fire_earth", "溶岩の行進", "火×土。軽減を持つユニットを火力で援護する中速型。", CardColor.Fire, CardColor.Earth, "stoneaxe_brute", "中速",
-                3, "fire_imp", 3, "flame_bolt", 3, "berserker", 2, "flame_dancer", 1, "mercenary", 1, "ember_forge", 2, "fire_lance", 2, "blaze_knight", 1, "lava_giant", 1, "clay_gnome", 3, "vein_digger", 3, "stone_tower_guard", 3, "rockfall", 3, "stoneaxe_brute", 2, "ember_scout", 2, "rock_crusher", 1, "gaia_mammoth", 4, "merchant");
+                3, "fire_imp", 3, "flame_bolt", 3, "berserker", 2, "flame_dancer", 1, "ember_forge", 1, "fire_lance", 1, "blaze_knight", 1, "clay_gnome", 3, "vein_digger", 3, "stone_tower_guard", 3, "rockfall", 3, "stoneaxe_brute", 2, "ember_scout", 1, "rock_crusher", 1, "gaia_mammoth", 3, "merchant",
+                3, "kiln_golem", 3, "ash_giant"); // MC-20261224-02: 複合
             MakeEx("water_dark", "黒潮の囁き", "水×闇。ドローと手札破壊で相手の選択肢を奪う制御型。", CardColor.Water, CardColor.Dark, "mind_eater", "制御",
-                3, "tide_scholar", 2, "whirlpool", 2, "tidal_cycle", 3, "ice_guard", 2, "frost_wave", 2, "coral_keeper", 2, "maelstrom", 2, "deep_sage", 2, "sea_dragon", 3, "curse", 2, "ambush", 2, "night_whisper", 3, "soul_reaper", 2, "vampire_noble", 2, "death_sentence", 1, "mind_eater", 3, "grave_robber", 2, "archive_keeper");
+                3, "tide_scholar", 2, "whirlpool", 2, "tidal_cycle", 2, "ice_guard", 2, "frost_wave", 1, "coral_keeper", 1, "maelstrom", 1, "deep_sage", 2, "sea_dragon", 2, "curse", 2, "ambush", 2, "night_whisper", 2, "soul_reaper", 2, "vampire_noble", 2, "death_sentence", 1, "mind_eater", 3, "grave_robber",
+                3, "night_mist_spirit", 3, "dark_ebb", 2, "mist_priestess"); // MC-20261224-02: 複合
             MakeEx("nature_dark", "腐葉の巨獣", "風×闇。加速して大型を出し、闇の破壊で道を開く。", CardColor.Nature, CardColor.Dark, "necros", "加速",
-                3, "sprout_sprite", 3, "harvest_prayer", 2, "seed_gnome", 2, "earth_pulse", 3, "root_keeper", 2, "horned_boar", 2, "forest_bear", 2, "harvest_spirit", 1, "elder_oak", 2, "ambush", 1, "shadow_hide", 2, "shadow_assassin", 1, "blood_contractor", 3, "soul_reaper", 2, "vampire_noble", 2, "death_sentence", 2, "nether_knight", 1, "necros", 2, "curse", 2, "steel_colossus");
+                3, "sprout_sprite", 3, "harvest_prayer", 2, "seed_gnome", 1, "earth_pulse", 2, "root_keeper", 1, "horned_boar", 1, "forest_bear", 2, "harvest_spirit", 1, "elder_oak", 2, "ambush", 1, "shadow_hide", 2, "shadow_assassin", 1, "blood_contractor", 3, "soul_reaper", 1, "vampire_noble", 2, "death_sentence", 1, "nether_knight", 1, "necros", 2, "curse", 2, "steel_colossus",
+                3, "duskwind_familiar", 3, "darkwood_panther"); // MC-20261224-02: 複合
 
             // MC-20261214-01 新規デッキ2種（末尾に追加。既存デッキの構成は変更しない）
             // 無軸: 消費型5種（魔力の結晶・旅の行商人・古の書庫番・魔導ゴーレム・仮面の巨像）を中心に無15枚・残響消費13枚。
@@ -137,6 +145,20 @@ namespace MiraesChronicle.Core
                 2, "shadow_assassin", 1, "soul_reaper");
             bridge.AllowMultiColor = true;
             bridge.ColorLabelOverride = "火・風・土・光・水・闇（複合）";
+
+            // MC-20261224-02 新規デッキ5種（必ず末尾に足す）。既存デッキの無かった7ペアの複合14種を使う。
+            MakeEx("fire_water", "湯煙の波濤", "火×水。火力と補充で盤面を取り続け、海竜で押し切る中速型。", CardColor.Fire, CardColor.Water, "sea_dragon", "中速",
+                4, "steam_mermaid", 4, "scalding_jet", 2, "fire_imp", 3, "flame_bolt", 3, "flame_dancer", 3, "flamethrower", 2, "fire_lance", 2, "blaze_knight", 2, "lava_giant", 3, "tide_scholar", 3, "frost_wave", 2, "ice_guard", 2, "mermaid_singer", 2, "torrent_swordsman", 1, "deep_sage", 2, "sea_dragon");
+            MakeEx("fire_dark", "燃え殻の葬列", "火×闇。火力と闇の除去で数を減らし、重い一手で焼き切る制御型。", CardColor.Fire, CardColor.Dark, "volcanos", "制御",
+                3, "searing_hex", 4, "cinder_ghoul", 3, "inferno", 2, "fire_lance", 3, "furnace", 2, "flamethrower", 2, "fire_roc", 2, "lava_giant", 1, "volcanos", 2, "night_whisper", 3, "miasma", 3, "dark_pact", 2, "ghoul", 1, "mind_eater", 1, "necros", 2, "death_sentence", 2, "vampire_noble", 2, "grave_robber");
+            MakeEx("water_earth", "泥濘の大河", "水×土。手札に戻す効果で攻めを遅らせ、土の壁と大型で押し流す中速型。", CardColor.Water, CardColor.Earth, "rock_crusher", "中速",
+                3, "marsh_crocodile", 3, "reef_whale", 4, "tide_scholar", 4, "frost_wave", 4, "mermaid_singer", 4, "torrent_swordsman", 2, "whirlpool", 1, "sea_dragon", 2, "leviathan", 4, "rockfall", 2, "clay_gnome", 3, "stone_tower_guard", 4, "rock_crusher");
+            MakeEx("light_dark", "黄昏の誓約", "光×闇。破壊と吸収でライフ差を広げる中速型。", CardColor.Light, CardColor.Dark, "vampire_noble", "中速",
+                4, "twilight_verdict", 4, "dusk_vampire_knight", 2, "squire", 2, "guiding_light", 3, "light_caller", 3, "white_knight", 2, "judgment_light", 2, "light_archbishop", 1, "guardian_angel", 1, "seraphina", 2, "curse", 2, "ambush", 2, "night_whisper", 3, "ghoul", 3, "soul_reaper", 2, "vampire_noble", 1, "death_sentence", 1, "mind_eater");
+            var tri = MakeEx("nature_earth_light", "三界の辺境", "風×土×光。3属性の複合を橋渡しに、軽いユニットから大蛇へつなぐ中速型。", CardColor.Nature, CardColor.Earth, "jungle_serpent", "3色複合",
+                1, "terrace_gnome", 1, "mountain_treant", 1, "tailwind_march", 3, "dawnwind_bird", 1, "whitestone_sentry", 1, "rampart_giant", 3, "squirrel", 3, "sprout_sprite", 3, "swift_scout", 3, "jungle_serpent", 2, "vein_digger", 4, "rockfall", 4, "rock_crusher", 3, "squire", 2, "dawn_cleric", 2, "white_knight", 3, "light_archbishop");
+            tri.AllowMultiColor = true;
+            tri.ColorLabelOverride = "風・土・光（3色）";
         }
 
         static void SetMeta(string id, string keyCard, string archetype)

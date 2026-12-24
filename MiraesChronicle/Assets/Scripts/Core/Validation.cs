@@ -303,14 +303,14 @@ namespace MiraesChronicle.Core
             foreach (var c in cards) if (c != null && !string.IsNullOrEmpty(c.ArtKey) && !cardOfArt.ContainsKey(c.ArtKey)) cardOfArt[c.ArtKey] = c.Id;
             Func<string, string> cardOf = k => { string id; return cardOfArt.TryGetValue(k, out id) ? id : null; };
 
-            // 未入稿の交錯専用札に限り、予約中は属性色で代用できる。
+            // 未入稿の複合属性カード（交錯専用札を含む）に限り、予約中は属性色で代用できる。
             var formatErrors = new List<string>();
             var rows = CreditsGenerator.ParseManifest(input.ArtManifest, formatErrors);
             var pending = new HashSet<string>();
             foreach (var r in rows) if (r.IsPending) pending.Add(r.Key);
             var optional = new HashSet<string>();
             foreach (var c in cards)
-                if (c != null && c.IsFusionCard && pending.Contains(c.ArtKey)) optional.Add(c.ArtKey);
+                if (c != null && (c.IsFusionCard || c.IsMultiColor) && pending.Contains(c.ArtKey)) optional.Add(c.ArtKey);
             foreach (var k in required) if (!files.Contains(k) && !optional.Contains(k))
                 at(true, ArtMissing, "絵がありません: Resources/CardArt/" + k + ".png", cardOf(k));
             var used = new HashSet<string>(required);

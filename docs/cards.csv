@@ -1,106 +1,106 @@
 ﻿id,name,color,cost,type,attack,health,keywords,text,art,art_author,art_icon,preset_copies,preset_decks
-fire_imp,火花の小鬼,火,1,ユニット,1,1,疾風,疾風,yes,Lorc,imp,9,4
-powder_boy,火薬小僧,火,2,ユニット,2,1,,破壊時：相手プレイヤーに2ダメージ,yes,Lorc,powder,7,3
-flame_bolt,フレイムボルト,火,2,スペル,,,,相手ユニット1体か相手プレイヤーに3ダメージ,yes,Lorc,fireball,10,5
-flamethrower,火炎放射兵,火,3,ユニット,3,3,,登場時：相手ユニット1体に1ダメージ,yes,Delapouite,flamethrower,4,2
-berserker,爆炎の狂戦士,火,3,ユニット,3,2,疾風,疾風,yes,Delapouite,barbarian,11,5
-inferno,炎上,火,4,スペル,,,,相手ユニット全体に2ダメージ,yes,Lorc,fire-wave,5,3
-mercenary,炎の傭兵隊長,火,4,ユニット,4,3,貫通,貫通,yes,Lorc,crossed-swords,8,4
-lava_giant,溶岩の巨人,火,6,ユニット,7,6,貫通,貫通,yes,Delapouite,rock-golem,7,4
-volcanos,紅蓮竜ヴォルカノス,火,8,ユニット,7,6,疾風,疾風 / 登場時：相手ユニット全体に2ダメージ,yes,Lorc,dragon-head,3,2
+fire_imp,火花の小鬼,火,1,ユニット,1,1,疾風,疾風,yes,Lorc,imp,11,5
+powder_boy,火薬小僧,火,2,ユニット,2,1,,破壊時：相手プレイヤーに2ダメージ,yes,Lorc,powder,4,2
+flame_bolt,フレイムボルト,火,2,スペル,,,,相手ユニット1体か相手プレイヤーに3ダメージ,yes,Lorc,fireball,13,6
+flamethrower,火炎放射兵,火,3,ユニット,3,3,,登場時：相手ユニット1体に1ダメージ,yes,Delapouite,flamethrower,9,4
+berserker,爆炎の狂戦士,火,3,ユニット,3,2,疾風,疾風,yes,Delapouite,barbarian,10,5
+inferno,炎上,火,4,スペル,,,,相手ユニット全体に2ダメージ,yes,Lorc,fire-wave,8,4
+mercenary,炎の傭兵隊長,火,4,ユニット,4,3,貫通,貫通,yes,Lorc,crossed-swords,6,3
+lava_giant,溶岩の巨人,火,6,ユニット,7,6,貫通,貫通,yes,Delapouite,rock-golem,10,5
+volcanos,紅蓮竜ヴォルカノス,火,8,ユニット,7,6,疾風,疾風 / 登場時：相手ユニット全体に2ダメージ,yes,Lorc,dragon-head,4,3
 wave_sprite,小波の精,水,1,ユニット,1,2,,,yes,Lorc,water-splash,5,2
-tide_scholar,潮読みの学者,水,2,ユニット,1,3,,登場時：1枚ドロー,yes,Lorc,scroll-unfurled,17,6
-whirlpool,渦潮,水,2,スペル,,,,ユニット1体を持ち主の手札に戻す,yes,Lorc,vortex,8,5
-knowledge_spring,知識の泉,水,3,スペル,,,,2枚ドロー,yes,Lorc,fountain,9,3
-ice_guard,氷壁の守り手,水,3,ユニット,2,5,攻撃誘引,攻撃誘引,yes,Lorc,ice-shield,14,6
-torrent_swordsman,激流の剣士,水,4,ユニット,3,3,,登場時：このユニット以外のユニット1体を持ち主の手札に戻す,yes,Lorc,sword-wound,4,2
-maelstrom,大渦,水,5,スペル,,,,全ユニットに3ダメージ,yes,Lorc,big-wave,6,4
-sea_dragon,叡智の海竜,水,6,ユニット,5,5,,登場時：2枚ドロー,yes,Lorc,sea-serpent,11,5
+tide_scholar,潮読みの学者,水,2,ユニット,1,3,,登場時：1枚ドロー,yes,Lorc,scroll-unfurled,24,8
+whirlpool,渦潮,水,2,スペル,,,,ユニット1体を持ち主の手札に戻す,yes,Lorc,vortex,9,6
+knowledge_spring,知識の泉,水,3,スペル,,,,2枚ドロー,yes,Lorc,fountain,8,3
+ice_guard,氷壁の守り手,水,3,ユニット,2,5,攻撃誘引,攻撃誘引,yes,Lorc,ice-shield,14,7
+torrent_swordsman,激流の剣士,水,4,ユニット,3,3,,登場時：このユニット以外のユニット1体を持ち主の手札に戻す,yes,Lorc,sword-wound,10,4
+maelstrom,大渦,水,5,スペル,,,,全ユニットに3ダメージ,yes,Lorc,big-wave,5,4
+sea_dragon,叡智の海竜,水,6,ユニット,5,5,,登場時：2枚ドロー,yes,Lorc,sea-serpent,14,7
 abyss_beast,深淵の大海獣,水,7,ユニット,6,9,攻撃誘引,攻撃誘引,yes,Lorc,tentacle-strike,5,3
-squirrel,森の子リス,風,1,ユニット,2,1,,,yes,Delapouite,squirrel,6,2
-sprout_sprite,芽吹きの精,風,2,ユニット,1,2,,登場時：山札の上から1枚をタップ状態でエネルギーに置く,yes,Lorc,sprout,11,4
+squirrel,森の子リス,風,1,ユニット,2,1,,,yes,Delapouite,squirrel,9,3
+sprout_sprite,芽吹きの精,風,2,ユニット,1,2,,登場時：山札の上から1枚をタップ状態でエネルギーに置く,yes,Lorc,sprout,14,5
 harvest_prayer,豊穣の祈り,風,2,スペル,,,,山札の上から1枚をタップ状態でエネルギーに置く。1枚ドロー,yes,Lorc,wheat,8,3
-horned_boar,角イノシシ,風,3,ユニット,3,3,貫通,貫通,yes,Lorc,boar-tusks,12,5
+horned_boar,角イノシシ,風,3,ユニット,3,3,貫通,貫通,yes,Lorc,boar-tusks,10,5
 giant_growth,巨大化,風,2,スペル,,,,自軍ユニット1体に+3/+0（そのターン中）。自軍ユニット1体を追加行動させる,yes,Lorc,muscle-up,4,2
 forest_breath,森の息吹,風,2,スペル,,,,自軍ユニット全体に+1/+1（そのターン中）。自軍ユニットが3体以上いる場合、1枚ドロー,yes,Lorc,leaf-swirl,1,1
 treant_guard,大樹の番人,風,4,ユニット,3,6,攻撃誘引,攻撃誘引,yes,Lorc,beech,6,3
-forest_bear,森林の大熊,風,5,ユニット,5,5,,登場時：山札の上から1枚をタップ状態でエネルギーに置く,yes,Delapouite,bear-head,9,4
+forest_bear,森林の大熊,風,5,ユニット,5,5,,登場時：山札の上から1枚をタップ状態でエネルギーに置く,yes,Delapouite,bear-head,5,3
 elder_oak,古代樹エルダーオーク,風,8,ユニット,9,9,貫通,貫通,yes,Lorc,oak,6,4
 blessing,祝福,光,1,スペル,,,,自軍ユニット1体に+1/+1。自軍ユニット1体に保護を与える（次の自ターン開始まで）,yes,Lorc,angel-wings,1,1
-healing_prayer,癒しの祈り,光,2,スペル,,,,自分のライフを4回復。1枚ドロー,yes,Delapouite,healing,3,2
-squire,聖騎士見習い,光,2,ユニット,2,2,攻撃誘引,攻撃誘引,yes,Lorc,visored-helm,7,3
-light_caller,光の呼び手,光,3,ユニット,2,3,,登場時：兵士トークン(1/1)を1体出す,yes,Delapouite,trumpet,9,3
-judgment_light,裁きの光,光,4,スペル,,,,攻撃力5以下のユニット1体を破壊。自軍ユニット1体に+1/+1,yes,Lorc,sun-radiations,6,4
+healing_prayer,癒しの祈り,光,2,スペル,,,,自分のライフを4回復。1枚ドロー,yes,Delapouite,healing,2,2
+squire,聖騎士見習い,光,2,ユニット,2,2,攻撃誘引,攻撃誘引,yes,Lorc,visored-helm,12,5
+light_caller,光の呼び手,光,3,ユニット,2,3,,登場時：兵士トークン(1/1)を1体出す,yes,Delapouite,trumpet,11,4
+judgment_light,裁きの光,光,4,スペル,,,,攻撃力5以下のユニット1体を破壊。自軍ユニット1体に+1/+1,yes,Lorc,sun-radiations,8,5
 rally_call,援軍の号令,光,3,スペル,,,,兵士トークン(1/1)を3体出す,yes,Lorc,flying-flag,3,2
-white_knight,白翼の騎士,光,4,ユニット,3,4,吸収,吸収,yes,Lorc,winged-sword,8,4
-guardian_angel,守護天使,光,5,ユニット,4,5,攻撃誘引,攻撃誘引 / 破壊時：自分のライフを4回復,yes,Lorc,angel-outfit,5,3
-seraphina,天使長セラフィナ,光,7,ユニット,6,7,攻撃誘引 / 吸収,攻撃誘引・吸収,yes,Lorc,winged-emblem,7,4
+white_knight,白翼の騎士,光,4,ユニット,3,4,吸収,吸収,yes,Lorc,winged-sword,11,6
+guardian_angel,守護天使,光,5,ユニット,4,5,攻撃誘引,攻撃誘引 / 破壊時：自分のライフを4回復,yes,Lorc,angel-outfit,5,4
+seraphina,天使長セラフィナ,光,7,ユニット,6,7,攻撃誘引 / 吸収,攻撃誘引・吸収,yes,Lorc,winged-emblem,8,5
 watchdog,見張りの番犬,無,2,ユニット,2,2,攻撃誘引,攻撃誘引,yes,Lorc,wolf-head,4,2
 old_golem,古びたゴーレム,無,3,ユニット,3,4,,,yes,Delapouite,stone-bust,6,2
-merchant,旅の行商人,無,3,ユニット,2,2,,登場時：1枚ドロー。残響1個を消費してもよい。そうした場合、1枚ドロー,yes,Lorc,swap-bag,19,6
+merchant,旅の行商人,無,3,ユニット,2,2,,登場時：1枚ドロー。残響1個を消費してもよい。そうした場合、1枚ドロー,yes,Lorc,swap-bag,18,6
 steel_colossus,鋼鉄の巨兵,無,5,ユニット,6,6,,,yes,Lorc,robot-golem,4,3
-ember_scout,燃え尽きの斥候,火,2,ユニット,2,1,疾風,疾風 / 破壊時：1枚ドロー,yes,Lorc,burning-embers,6,4
-furnace,灼熱の炉,火,1,スペル,,,,タップ状態の自分のエネルギーを2枚アンタップする,yes,Delapouite,furnace,7,3
-tidal_cycle,潮の巡り,水,2,スペル,,,,1枚ドロー。このターン、もう1回チャージできる,yes,Delapouite,water-recycling,9,4
-deep_sage,深海の賢者,水,5,ユニット,3,5,,登場時：1枚ドロー。このターン、もう1回チャージできる,yes,Delapouite,wizard-face,8,4
-earth_pulse,大地の脈動,風,3,スペル,,,,山札の上から2枚をタップ状態でエネルギーに置く。1枚ドロー,yes,Lorc,earth-spit,7,4
-root_keeper,根の守り手,風,3,ユニット,2,3,攻撃誘引,攻撃誘引 / 登場時：このターン、もう1回チャージできる,yes,Lorc,root-tip,10,4
-harvest_spirit,実りの精霊,風,4,ユニット,3,3,,登場時：山札の上から1枚をタップ状態でエネルギーに置く。1枚ドロー,yes,Lorc,fruiting,7,4
-guiding_light,導きの光,光,1,スペル,,,,1枚ドロー。自分のライフを2回復,yes,Delapouite,lighthouse,8,4
+ember_scout,燃え尽きの斥候,火,2,ユニット,2,1,疾風,疾風 / 破壊時：1枚ドロー,yes,Lorc,burning-embers,4,3
+furnace,灼熱の炉,火,1,スペル,,,,タップ状態の自分のエネルギーを2枚アンタップする,yes,Delapouite,furnace,10,4
+tidal_cycle,潮の巡り,水,2,スペル,,,,1枚ドロー。このターン、もう1回チャージできる,yes,Delapouite,water-recycling,8,4
+deep_sage,深海の賢者,水,5,ユニット,3,5,,登場時：1枚ドロー。このターン、もう1回チャージできる,yes,Delapouite,wizard-face,7,5
+earth_pulse,大地の脈動,風,3,スペル,,,,山札の上から2枚をタップ状態でエネルギーに置く。1枚ドロー,yes,Lorc,earth-spit,6,4
+root_keeper,根の守り手,風,3,ユニット,2,3,攻撃誘引,攻撃誘引 / 登場時：このターン、もう1回チャージできる,yes,Lorc,root-tip,9,4
+harvest_spirit,実りの精霊,風,4,ユニット,3,3,,登場時：山札の上から1枚をタップ状態でエネルギーに置く。1枚ドロー,yes,Lorc,fruiting,5,4
+guiding_light,導きの光,光,1,スペル,,,,1枚ドロー。自分のライフを2回復,yes,Delapouite,lighthouse,10,5
 pilgrim_priest,巡礼の司祭,光,3,ユニット,2,3,攻撃誘引,攻撃誘引 / 破壊時：1枚ドロー,yes,Delapouite,monk-face,10,4
 mana_crystal,魔力の結晶,無,1,スペル,,,,残響1個を消費する。1枚ドロー,yes,Lorc,crystal-growth,3,2
-archive_keeper,古の書庫番,無,4,ユニット,2,4,,登場時：1枚ドロー。残響1個を消費してもよい。そうした場合、1枚ドロー,yes,Delapouite,bookshelf,8,5
+archive_keeper,古の書庫番,無,4,ユニット,2,4,,登場時：1枚ドロー。残響1個を消費してもよい。そうした場合、1枚ドロー,yes,Delapouite,bookshelf,5,3
 energy_golem,魔導ゴーレム,無,6,ユニット,6,6,,登場時：タップ状態の自分のエネルギーを2枚アンタップする。残響1個を消費してもよい。そうした場合、タップ状態の自分のエネルギーを1枚アンタップする,yes,Lorc,electrical-crescent,4,3
 soldier,兵士,無,0,トークン,1,1,,（トークン）,yes,Delapouite,spartan-helmet,0,0
-fire_lance,炎槍,火,4,スペル,,,,相手ユニット1体に4ダメージ,yes,Lorc,flaming-trident,8,3
-flame_dancer,炎舞の踊り子,火,3,ユニット,2,2,疾風,疾風 / 登場時：相手ユニット1体か相手プレイヤーに1ダメージ,yes,Lorc,fire-dash,5,2
+fire_lance,炎槍,火,4,スペル,,,,相手ユニット1体に4ダメージ,yes,Lorc,flaming-trident,11,5
+flame_dancer,炎舞の踊り子,火,3,ユニット,2,2,疾風,疾風 / 登場時：相手ユニット1体か相手プレイヤーに1ダメージ,yes,Lorc,fire-dash,8,3
 forge_smith,炉の鍛冶師,火,3,ユニット,3,3,,登場時：タップ状態の自分のエネルギーを1枚アンタップする,yes,Delapouite,blacksmith,7,2
-blaze_knight,業火の騎士,火,5,ユニット,6,4,疾風,疾風,yes,Lorc,fire-axe,5,3
-fire_roc,炎爪の怪鳥,火,5,ユニット,4,4,,破壊時：相手ユニット全体に2ダメージ,yes,Lorc,flaming-claw,3,1
-frost_wave,凍てつく波,水,3,スペル,,,,相手ユニット1体に2ダメージ。1枚ドロー,yes,Lorc,ice-bolt,5,2
-mermaid_singer,人魚の歌い手,水,3,ユニット,2,2,,登場時：相手ユニット1体を持ち主の手札に戻す,yes,Delapouite,mermaid,4,2
-coral_keeper,珊瑚礁の守り手,水,4,ユニット,2,4,攻撃誘引,攻撃誘引 / 登場時：1枚ドロー,yes,Delapouite,coral,3,2
+blaze_knight,業火の騎士,火,5,ユニット,6,4,疾風,疾風,yes,Lorc,fire-axe,6,4
+fire_roc,炎爪の怪鳥,火,5,ユニット,4,4,,破壊時：相手ユニット全体に2ダメージ,yes,Lorc,flaming-claw,5,2
+frost_wave,凍てつく波,水,3,スペル,,,,相手ユニット1体に2ダメージ。1枚ドロー,yes,Lorc,ice-bolt,12,4
+mermaid_singer,人魚の歌い手,水,3,ユニット,2,2,,登場時：相手ユニット1体を持ち主の手札に戻す,yes,Delapouite,mermaid,10,4
+coral_keeper,珊瑚礁の守り手,水,4,ユニット,2,4,攻撃誘引,攻撃誘引 / 登場時：1枚ドロー,yes,Delapouite,coral,2,2
 wisdom_tide,知恵の大潮,水,4,スペル,,,,手札を1枚捨てる。そうした場合、3枚ドロー,yes,Lorc,open-book,3,1
-leviathan,海王リヴァイア,水,8,ユニット,8,9,,登場時：相手ユニット1体を持ち主の手札に戻す,yes,Delapouite,fish-monster,1,1
+leviathan,海王リヴァイア,水,8,ユニット,8,9,,登場時：相手ユニット1体を持ち主の手札に戻す,yes,Delapouite,fish-monster,3,2
 seed_gnome,種まきの小人,風,2,ユニット,1,2,,破壊時：山札の上から1枚をタップ状態でエネルギーに置く,yes,Delapouite,seedling,4,2
-jungle_serpent,密林の大蛇,風,5,ユニット,5,6,貫通,貫通,yes,Lorc,snake,3,1
+jungle_serpent,密林の大蛇,風,5,ユニット,5,6,貫通,貫通,yes,Lorc,snake,6,2
 bountiful_land,豊穣の大地,風,5,スペル,,,,山札の上から1枚をタップ状態でエネルギーに置く。2枚ドロー,yes,Delapouite,cornucopia,1,1
 stag_king,森の鹿王,風,6,ユニット,5,6,,登場時：自軍ユニット全体に+1/+0（そのターン中）。自軍ユニットが4体以上いる場合、自軍ユニット最大2体を追加行動させる,yes,Lorc,stag-head,3,2
-clay_gnome,土くれの小人,土,1,ユニット,1,1,軽減1,軽減1,yes,Cathelineau,bad-gnome,7,4
+clay_gnome,土くれの小人,土,1,ユニット,1,1,軽減1,軽減1,yes,Cathelineau,bad-gnome,9,5
 stone_skin,岩の鎧,土,1,スペル,,,,自軍ユニット1体に+0/+3,yes,Delapouite,armor-upgrade,1,1
-vein_digger,地脈の掘り手,土,2,ユニット,2,2,,登場時：このターン、もう1回チャージできる,yes,Delapouite,miner,6,3
+vein_digger,地脈の掘り手,土,2,ユニット,2,2,,登場時：このターン、もう1回チャージできる,yes,Delapouite,miner,8,4
 shell_tortoise,岩殻の大亀,土,2,ユニット,1,4,攻撃誘引,攻撃誘引,yes,Lorc,turtle-shell,2,1
-rockfall,落石,土,2,スペル,,,,相手ユニット1体に3ダメージ,yes,Delapouite,falling-rocks,9,3
-stone_tower_guard,石塔の衛兵,土,3,ユニット,3,3,軽減1,軽減1,yes,Lorc,stone-tower,11,4
+rockfall,落石,土,2,スペル,,,,相手ユニット1体に3ダメージ,yes,Delapouite,falling-rocks,17,5
+stone_tower_guard,石塔の衛兵,土,3,ユニット,3,3,軽減1,軽減1,yes,Lorc,stone-tower,13,5
 cave_miner,洞窟の採掘者,土,3,ユニット,2,4,,登場時：山札の上から1枚をタップ状態でエネルギーに置く,yes,Delapouite,cave-entrance,4,1
-moving_wall,動く石壁,土,3,ユニット,1,6,攻撃誘引,攻撃誘引,yes,Delapouite,stone-wall,3,2
+moving_wall,動く石壁,土,3,ユニット,1,6,攻撃誘引,攻撃誘引,yes,Delapouite,stone-wall,2,2
 bedrock_blessing,岩盤の加護,土,3,スペル,,,,自軍ユニット全体に+0/+2。1枚ドロー,yes,Lorc,mineral-heart,2,1
 earthquake,大地震,土,4,スペル,,,,全ユニットに2ダメージ,yes,Lorc,earth-crack,2,1
 stoneaxe_brute,石斧の闘士,土,4,ユニット,4,4,軽減1,軽減1,yes,Lorc,stone-axe,8,3
 rock_ram,岩角の大羊,土,4,ユニット,3,4,貫通,貫通,yes,Delapouite,ram-profile,1,1
 granite_armadillo,岩甲獣,土,5,ユニット,3,6,攻撃誘引 / 軽減1,攻撃誘引・軽減1,yes,Delapouite,armadillo,4,2
-rock_crusher,岩砕きの巨漢,土,5,ユニット,4,5,,登場時：相手ユニット1体に2ダメージ,yes,Lorc,hammer-drop,6,2
-mountain_giant,山の巨人,土,6,ユニット,5,7,攻撃誘引,攻撃誘引,yes,Delapouite,giant,5,3
+rock_crusher,岩砕きの巨漢,土,5,ユニット,4,5,,登場時：相手ユニット1体に2ダメージ,yes,Lorc,hammer-drop,13,4
+mountain_giant,山の巨人,土,6,ユニット,5,7,攻撃誘引,攻撃誘引,yes,Delapouite,giant,4,3
 gaia_mammoth,古代獣ガイアロス,土,7,ユニット,6,7,貫通 / 軽減1,貫通・軽減1 / 登場時：このターン、もう1回チャージできる,yes,Delapouite,mammoth,4,3
 shadow_familiar,影の使い魔,闇,1,ユニット,1,1,,破壊時：相手プレイヤーに1ダメージを与え、自分のライフを1回復,yes,Delapouite,bat,2,1
-grave_robber,墓荒らし,闇,1,ユニット,1,1,,破壊時：1枚ドロー,yes,Delapouite,graveyard,5,3
-curse,呪詛,闇,2,スペル,,,,相手プレイヤーに2ダメージを与え、自分のライフを2回復,yes,Lorc,cursed-star,9,4
-ambush,闇討ち,闇,2,スペル,,,,攻撃力2以下の相手ユニット1体を破壊,yes,Lorc,backstab,9,4
+grave_robber,墓荒らし,闇,1,ユニット,1,1,,破壊時：1枚ドロー,yes,Delapouite,graveyard,7,4
+curse,呪詛,闇,2,スペル,,,,相手プレイヤーに2ダメージを与え、自分のライフを2回復,yes,Lorc,cursed-star,10,5
+ambush,闇討ち,闇,2,スペル,,,,攻撃力2以下の相手ユニット1体を破壊,yes,Lorc,backstab,11,5
 shadow_assassin,影の刺客,闇,2,ユニット,3,2,,,yes,DarkZaitzev,hooded-assassin,6,3
-night_whisper,夜の囁き,闇,3,スペル,,,,相手の手札をランダムに1枚捨てさせる。1枚ドロー,yes,Lorc,spectre,6,2
-black_market_thief,闇市の盗賊,闇,3,ユニット,2,3,,登場時：相手の手札をランダムに1枚捨てさせる,yes,Delapouite,robber,4,2
-ghoul,屍鬼,闇,3,ユニット,3,4,,,yes,Delapouite,shambling-zombie,4,1
-miasma,瘴気,闇,2,スペル,,,,相手ユニット全体に1ダメージ。1枚ドロー,yes,Lorc,smoking-orb,1,1
-soul_reaper,魂狩り,闇,4,ユニット,3,3,,登場時：攻撃力3以下の相手ユニット1体を破壊,yes,Lorc,reaper-scythe,11,5
-dark_pact,闇の契約,闇,4,スペル,,,,2枚ドロー。相手ユニット1体か相手プレイヤーに1ダメージ,yes,Lorc,evil-book,4,1
-vampire_noble,吸血の貴族,闇,5,ユニット,4,5,,登場時：相手プレイヤーに2ダメージを与え、自分のライフを2回復,yes,Delapouite,vampire-dracula,7,4
-nether_knight,冥府の騎士,闇,5,ユニット,5,4,,破壊時：1枚ドロー,yes,Delapouite,black-knight-helm,6,2
-death_sentence,死の宣告,闇,5,スペル,,,,相手ユニット1体を破壊する。自分は1ダメージを受ける。1枚ドロー,yes,Lorc,grim-reaper,7,4
-mind_eater,心喰らい,闇,7,ユニット,6,7,,登場時：相手の手札をランダムに2枚捨てさせる,yes,Lorc,psychic-waves,4,3
-necros,冥王ネクロス,闇,8,ユニット,6,7,,登場時：相手プレイヤーに3ダメージを与え、自分のライフを3回復,yes,Lorc,crowned-skull,3,3
+night_whisper,夜の囁き,闇,3,スペル,,,,相手の手札をランダムに1枚捨てさせる。1枚ドロー,yes,Lorc,spectre,10,4
+black_market_thief,闇市の盗賊,闇,3,ユニット,2,3,,登場時：相手の手札をランダムに1枚捨てさせる,yes,Delapouite,robber,3,2
+ghoul,屍鬼,闇,3,ユニット,3,4,,,yes,Delapouite,shambling-zombie,9,3
+miasma,瘴気,闇,2,スペル,,,,相手ユニット全体に1ダメージ。1枚ドロー,yes,Lorc,smoking-orb,4,2
+soul_reaper,魂狩り,闇,4,ユニット,3,3,,登場時：攻撃力3以下の相手ユニット1体を破壊,yes,Lorc,reaper-scythe,12,6
+dark_pact,闇の契約,闇,4,スペル,,,,2枚ドロー。相手ユニット1体か相手プレイヤーに1ダメージ,yes,Lorc,evil-book,7,2
+vampire_noble,吸血の貴族,闇,5,ユニット,4,5,,登場時：相手プレイヤーに2ダメージを与え、自分のライフを2回復,yes,Delapouite,vampire-dracula,9,6
+nether_knight,冥府の騎士,闇,5,ユニット,5,4,,破壊時：1枚ドロー,yes,Delapouite,black-knight-helm,5,2
+death_sentence,死の宣告,闇,5,スペル,,,,相手ユニット1体を破壊する。自分は1ダメージを受ける。1枚ドロー,yes,Lorc,grim-reaper,10,6
+mind_eater,心喰らい,闇,7,ユニット,6,7,,登場時：相手の手札をランダムに2枚捨てさせる,yes,Lorc,psychic-waves,6,5
+necros,冥王ネクロス,闇,8,ユニット,6,7,,登場時：相手プレイヤーに3ダメージを与え、自分のライフを3回復,yes,Lorc,crowned-skull,4,4
 temple_porter,聖堂の門番,光,1,ユニット,1,1,攻撃誘引,攻撃誘引,yes,Delapouite,templar-shield,3,1
-dawn_cleric,暁の僧侶,光,3,ユニット,2,4,吸収,吸収,yes,Lorc,prayer,3,1
-light_archbishop,光の大司教,光,4,ユニット,3,4,,登場時：自分のライフを3回復。1枚ドロー,yes,Delapouite,pope-crown,3,1
+dawn_cleric,暁の僧侶,光,3,ユニット,2,4,吸収,吸収,yes,Lorc,prayer,5,2
+light_archbishop,光の大司教,光,4,ユニット,3,4,,登場時：自分のライフを3回復。1枚ドロー,yes,Delapouite,pope-crown,8,3
 paladin_commander,聖騎士団長,光,5,ユニット,4,5,攻撃誘引,攻撃誘引 / 登場時：兵士トークン(1/1)を1体出す,yes,Delapouite,knight-banner,1,1
 pegasus_knight,天馬の騎士,光,6,ユニット,5,6,吸収,吸収,yes,Skoll,pegasus,1,1
 wandering_bard,旅の吟遊詩人,無,2,ユニット,1,2,,破壊時：1枚ドロー,yes,Lorc,lyre,2,1
@@ -113,16 +113,46 @@ unity_cathedral,結束の聖堂,光,5,ユニット,4,5,,登場時：残響を1�
 shadow_altar_keeper,影の祭壇守,闇,2,ユニット,2,2,,破壊時：残響を1個生成する,yes,Muse,shadow_altar_keeper,1,1
 blood_contractor,血の契約者,闇,3,ユニット,3,3,,登場時：残響を1個生成する。自分は1ダメージを受ける,yes,Muse,blood_contractor,1,1
 breeze_spirit,巡り風の精,風,4,ユニット,3,4,,登場時：残響を1個生成する。このユニットに回避を与える（次の自ターン開始まで）,yes,Muse,breeze_spirit,1,1
-swift_scout,疾風の斥候,風,2,ユニット,2,2,疾風,疾風,yes,Muse,swift_scout,3,1
+swift_scout,疾風の斥候,風,2,ユニット,2,2,疾風,疾風,yes,Muse,swift_scout,6,2
 tailwind_sprite,追い風の精,風,1,ユニット,1,1,疾風,疾風,yes,Muse,tailwind_sprite,2,1
 light_shield,光の盾,光,2,スペル,,,,自軍ユニット1体に+0/+2。自軍ユニット1体に保護を与える（次の自ターン開始まで）,yes,Muse,light_shield,1,1
 shadow_hide,影隠れ,闇,1,スペル,,,,自軍ユニット1体に+1/+0（そのターン中）。自軍ユニット1体に隠匿を与える（次の自ターン開始まで）,yes,Muse,shadow_hide,1,1
 gale_rider,烈風の騎手,火,3,ユニット,3,2,疾風,疾風 / 登場時：自軍ユニット1体に+1/+0（そのターン中）,yes,Muse,gale_rider,3,1
 radiant_wallkeeper,顕光の壁守,土,4,ユニット,2,5,攻撃誘引,攻撃誘引 / 登場時：自軍ユニット1体に保護を与える（次の自ターン開始まで）,yes,Muse,radiant_wallkeeper,3,1
-mist_priestess,霧渡りの巫女,水,3,ユニット,2,3,,登場時：相手ユニット1体に遅延を与える。1枚ドロー,yes,Muse,mist_priestess,3,1
+mist_priestess,霧渡りの巫女,水,3,ユニット,1,1,,登場時：相手ユニット1体に遅延を与える。1枚ドロー,yes,Muse,mist_priestess,5,2
 fusion_steam_runner,蒸気の早使い,火,3,ユニット,3,1,,登場時：自軍ユニット1体に+1/+0（そのターン中）（交錯専用・属性を問わず使用できる）,yes,Muse,fusion_steam_runner,0,0
 fusion_dune_sentinel,砂丘の衛兵,風,3,ユニット,1,3,,登場時：自軍ユニット1体に+0/+1（交錯専用・属性を問わず使用できる）,yes,Muse,fusion_dune_sentinel,0,0
 fusion_twilight_watcher,薄明の見張り,光,4,ユニット,3,4,,登場時：自分のライフを1回復（交錯専用・属性を問わず使用できる）,yes,Muse,fusion_twilight_watcher,0,0
 fusion_ember_shadow_beast,燻影の獣,火,4,ユニット,4,3,,登場時：相手ユニット1体に1ダメージ。自分は1ダメージを受ける（交錯専用・属性を問わず使用できる）,yes,Muse,fusion_ember_shadow_beast,0,0
 fusion_tide_rock_giant,潮岩の巨人,水,5,ユニット,3,6,,登場時：自分のライフを1回復（交錯専用・属性を問わず使用できる）,yes,Muse,fusion_tide_rock_giant,0,0
 fusion_sun_wing,日輪の渡り翼,風,5,ユニット,6,3,,登場時：自軍ユニット1体に+1/+0（そのターン中）（交錯専用・属性を問わず使用できる）,yes,Muse,fusion_sun_wing,0,0
+steam_mermaid,湯煙の人魚,火,3,ユニット,2,2,,登場時：相手ユニット1体に1ダメージ。自分のライフを2回復,no,Pending,steam_mermaid,4,1
+scalding_jet,熱水の噴流,火,4,スペル,,,,相手ユニット1体に3ダメージ。1枚ドロー,no,Pending,scalding_jet,4,1
+firetrail_lynx,火走りの山猫,火,2,ユニット,2,1,疾風,疾風,no,Pending,firetrail_lynx,3,1
+hotwind_eagle,熱風の大鷲,風,5,ユニット,4,4,貫通,貫通 / 登場時：自軍ユニット1体に+2/+0（そのターン中）,no,Pending,hotwind_eagle,3,1
+kiln_golem,窯焼きのゴーレム,火,4,ユニット,3,4,,登場時：相手ユニット1体に1ダメージ,no,Pending,kiln_golem,3,1
+ash_giant,火山灰の巨人,土,6,ユニット,5,6,攻撃誘引 / 貫通,攻撃誘引・貫通,no,Pending,ash_giant,3,1
+bonfire_bannerman,篝火の旗手,火,3,ユニット,2,3,,登場時：自軍ユニット1体に+1/+0,no,Pending,bonfire_bannerman,3,1
+flamewing_angel,炎翼の天使,光,5,ユニット,4,4,,登場時：相手ユニット1体に2ダメージ,no,Pending,flamewing_angel,3,1
+searing_hex,身焦がしの呪火,火,2,スペル,,,,相手ユニット1体か相手プレイヤーに3ダメージ。自分は1ダメージを受ける,no,Pending,searing_hex,3,1
+cinder_ghoul,燃え殻の屍,闇,4,ユニット,4,3,,破壊時：相手プレイヤーに1ダメージ,no,Pending,cinder_ghoul,4,1
+seabreeze_mermaid,潮風の人魚,水,3,ユニット,2,2,,登場時：山札の上から1枚をタップ状態でエネルギーに置く,no,Pending,seabreeze_mermaid,3,1
+migrant_seabird,渡りの海鳥,風,5,ユニット,3,4,,登場時：1枚ドロー,no,Pending,migrant_seabird,3,1
+marsh_crocodile,湿地の大鰐,土,4,ユニット,2,5,攻撃誘引,攻撃誘引 / 登場時：自分のライフを2回復,no,Pending,marsh_crocodile,3,1
+reef_whale,岩礁の大鯨,水,6,ユニット,4,5,,登場時：1枚ドロー,no,Pending,reef_whale,3,1
+purifying_drop,清めの雫,水,2,スペル,,,,自分のライフを3回復。1枚ドロー,no,Pending,purifying_drop,3,1
+water_mirror_angel,水鏡の天使,光,4,ユニット,2,4,攻撃誘引,攻撃誘引 / 登場時：自軍ユニット1体に保護を与える（次の自ターン開始まで）,no,Pending,water_mirror_angel,3,1
+night_mist_spirit,夜霧の精,闇,4,ユニット,3,3,,登場時：相手ユニット1体に遅延を与える,no,Pending,night_mist_spirit,3,1
+dark_ebb,暗い引き潮,水,4,スペル,,,,相手ユニット1体を持ち主の手札に戻す。1枚ドロー,no,Pending,dark_ebb,3,1
+terrace_gnome,段丘の小人,土,3,ユニット,2,3,,登場時：自軍ユニット1体に+0/+1,no,Pending,terrace_gnome,1,1
+mountain_treant,山背負いの大樹,風,7,ユニット,6,7,貫通,貫通 / 登場時：山札の上から1枚をタップ状態でエネルギーに置く,no,Pending,mountain_treant,1,1
+tailwind_march,追い風の進軍,光,3,スペル,,,,兵士トークン(1/1)を2体出す。自軍ユニット全体に+1/+0（そのターン中）,no,Pending,tailwind_march,1,1
+dawnwind_bird,暁風の大鳥,風,5,ユニット,4,4,,登場時：自軍ユニット1体を追加行動させる,no,Pending,dawnwind_bird,3,1
+duskwind_familiar,宵風の使い魔,風,3,ユニット,3,1,,登場時：このユニットに隠匿を与える（次の自ターン開始まで）,no,Pending,duskwind_familiar,3,1
+darkwood_panther,闇森の黒豹,闇,5,ユニット,4,3,,登場時：攻撃力2以下の相手ユニット1体を破壊,no,Pending,darkwood_panther,3,1
+whitestone_sentry,白石の番兵,土,2,ユニット,1,3,攻撃誘引,攻撃誘引,no,Pending,whitestone_sentry,1,1
+rampart_giant,聖壁の巨人,光,6,ユニット,4,6,攻撃誘引,攻撃誘引 / 登場時：自軍ユニット全体に+0/+1,no,Pending,rampart_giant,1,1
+gravestone_warden,墓石の番人,闇,3,ユニット,1,4,攻撃誘引,攻撃誘引 / 破壊時：相手プレイヤーに1ダメージ,no,Pending,gravestone_warden,3,1
+netherstone_golem,冥石のゴーレム,土,6,ユニット,4,5,,登場時：攻撃力3以下の相手ユニット1体を破壊,no,Pending,netherstone_golem,3,1
+twilight_verdict,薄暮の裁き,闇,3,スペル,,,,攻撃力3以下の相手ユニット1体を破壊。自分のライフを1回復,no,Pending,twilight_verdict,4,1
+dusk_vampire_knight,黄昏の吸血騎士,光,4,ユニット,3,3,吸収,吸収,no,Pending,dusk_vampire_knight,4,1
