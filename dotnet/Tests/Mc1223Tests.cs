@@ -81,6 +81,7 @@ namespace MiraesChronicle.Tests
                 string root = ProjectRoot;
                 string res = Path.Combine(root, "MiraesChronicle", "Assets", "Resources");
                 var rows = CreditsGenerator.ParseManifest(File.ReadAllText(Path.Combine(root, "docs", "art_manifest.tsv")));
+                rows.RemoveAll(r => r.IsPending); // MC-20261224-02: 未入稿の予約行は同梱物ではない
                 var listed = new HashSet<string>(rows.Where(r => !r.IsGameIcon).Select(r => r.FileName).Concat(rows.Where(r => r.IsGameIcon).Select(r => "CardArt/" + r.Key + ".png")));
                 string credits = File.ReadAllText(Path.Combine(root, "docs", "CREDITS.txt"));
                 var shipped = Directory.GetFiles(res, "*", SearchOption.AllDirectories).Where(f => !f.EndsWith(".meta") && !f.EndsWith("Credits.txt"))

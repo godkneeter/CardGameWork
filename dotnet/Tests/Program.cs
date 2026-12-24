@@ -130,6 +130,7 @@ namespace MiraesChronicle.Tests
             RunMc2307Tests(); // MC-20261223-07
             RunMc2308Tests(); // MC-20261223-08
             RunMc2309Tests(); // MC-20261223-09
+            RunMc2402Tests(); // MC-20261224-02
             RunProjectValidationOnFiles(root);
             Console.WriteLine("Unit tests: passed " + passed + ", failed " + failed);
             foreach (var f in failures) Console.WriteLine("  FAIL " + f);
@@ -249,7 +250,7 @@ namespace MiraesChronicle.Tests
                 var ids = new GameConfig().FusionPoolIds;
                 Check(ids.SequenceEqual(new[] { "fusion_steam_runner", "fusion_dune_sentinel", "fusion_twilight_watcher",
                     "fusion_ember_shadow_beast", "fusion_tide_rock_giant", "fusion_sun_wing" }), "絵のIDと順序");
-                Check(CardDatabase.All.Skip(121).Select(d => d.Id).SequenceEqual(ids), "末尾");
+                Check(CardDatabase.All.Skip(121).Take(6).Select(d => d.Id).SequenceEqual(ids), "登録順（121〜126番）");
                 foreach (var id in ids)
                 {
                     var d = CardDatabase.Get(id);
@@ -286,8 +287,8 @@ namespace MiraesChronicle.Tests
                     Check(pool.SequenceEqual(g.State.Config.FusionPoolIds), "選択・未選択とも次回候補");
                 }
             });
-            T("DATA-01 card db valid", () => { var e = CardDatabase.Validate(); Check(e.Count == 0, string.Join(",", e)); Eq(127, CardDatabase.All.Count, "card count incl token"); });
-            T("DATA-02 decks valid", () => { var e = DeckDefinitions.Validate(); Check(e.Count == 0, string.Join(",", e)); Eq(16, DeckDefinitions.All.Count, "decks"); foreach (var d in DeckDefinitions.All) Eq(40, d.Cards.Count, d.Id); });
+            T("DATA-01 card db valid", () => { var e = CardDatabase.Validate(); Check(e.Count == 0, string.Join(",", e)); Eq(157, CardDatabase.All.Count, "card count incl token"); });
+            T("DATA-02 decks valid", () => { var e = DeckDefinitions.Validate(); Check(e.Count == 0, string.Join(",", e)); Eq(21, DeckDefinitions.All.Count, "decks"); foreach (var d in DeckDefinitions.All) Eq(40, d.Cards.Count, d.Id); });
             T("DATA-03 rules text for all", () => { foreach (var c in CardDatabase.All) { var t = c.RulesText; Check(t != null, c.Id); foreach (char ch in t) Check(ch < 0xD800 || ch > 0xDFFF, "no emoji/surrogate " + c.Id); } });
 
             T("SET-01 start hands", () =>
@@ -902,7 +903,7 @@ namespace MiraesChronicle.Tests
                 var d = P(0); d[0] = "no_such_card"; d[1] = null;
                 var c = DeckRules.Check(d); Check(!c.IsValid, "invalid"); Eq(2, CountCode(c, DeckIssueCode.UnknownCard), "2 unknown");
                 Check(c.Issues.Any(i => i.CardId == "no_such_card" && i.Text.Contains("no_such_card")), "text has id");
-                Eq(38, c.ColorCounts.Sum(), "stats skip unknown"); Eq(38, c.Units + c.Spells, "u+s"); Eq(38, c.CostCurve.Sum(), "curve");
+                Eq(38, c.ColorCounts.Sum() - c.MultiColorCards, "stats skip unknown（複合は2属性に数える）"); Eq(38, c.Units + c.Spells, "u+s"); Eq(38, c.CostCurve.Sum(), "curve");
             });
             T("DR-05 W1/W2 boundaries and 29 cards", () =>
             {
@@ -968,6 +969,8 @@ namespace MiraesChronicle.Tests
                     Eq(thin ? 1 : 0, c.Issues.Count(i => i.Code == DeckIssueCode.SynergyDisconnected), d.Id + " 勢力警告");
                     if (d.Id == "composite_bridge")
                         Eq(Rules.NonNeutralColors.Count(), One(c, DeckIssueCode.ManyColors).Value, "6属性の橋渡し");
+                    else if (d.Id == "nature_earth_light")
+                        Eq(3, One(c, DeckIssueCode.ManyColors).Value, "3色デッキ"); // MC-20261224-02
                     else
                         Eq(0, c.Issues.Count(i => i.Code != DeckIssueCode.SynergyDisconnected), d.Id);
                 }

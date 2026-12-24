@@ -292,13 +292,13 @@ namespace MiraesChronicle.Tests
 
 
             // ---------------- 段階 2: カード 107 種・プリセット 14 種・旧版のマイデッキ
-            T("V8-50 card counts and ids (14 new + 6 fusion, 127 total)", () =>
+            T("V8-50 card counts and ids (14 new + 6 fusion + 30 multicolor, 157 total)", () =>
             {
-                Eq(127, CardDatabase.All.Count, "total incl token");
+                Eq(157, CardDatabase.All.Count, "total incl token");
                 foreach (var c in Rules.NonNeutralColors)
                 {
                     int added = c == CardColor.Water || c == CardColor.Earth ? 1 : 3;
-                    Eq(16 + added, CardDatabase.All.Count(d => d.Color == c && d.IsDeckCard), "主属性 " + c);
+                    Eq(16 + added + (c == CardColor.Fire ? 6 : c == CardColor.Water ? 4 : 5), CardDatabase.All.Count(d => d.Color == c && d.IsDeckCard), "主属性 " + c); // MC-20261224-02: 主属性は火6・水4・ほか5
                 }
                 Eq(10, CardDatabase.All.Count(d => d.Color == CardColor.Neutral && d.IsDeckCard), "neutral 10");
                 Eq(1, CardDatabase.All.Count(d => d.IsToken), "1 token");
@@ -357,11 +357,12 @@ namespace MiraesChronicle.Tests
                     }
                 }
             });
-            T("V8-51 16種の順序・単色6種・プリセット検証", () =>
+            T("V8-51 21種の順序・単色6種・プリセット検証", () =>
             {
                 var ids = DeckDefinitions.All.Select(d => d.Id).ToList();
                 Check(ids.SequenceEqual(new[] { "fire_nature", "water_light", "fire_light", "water_nature", "mono_fire", "mono_water", "mono_nature", "mono_earth", "mono_light", "mono_dark",
-                    "earth_dark", "fire_earth", "water_dark", "nature_dark", "neutral_axis", "composite_bridge" }), string.Join(",", ids));
+                    "earth_dark", "fire_earth", "water_dark", "nature_dark", "neutral_axis", "composite_bridge",
+                    "fire_water", "fire_dark", "water_earth", "light_dark", "nature_earth_light" }), string.Join(",", ids));
                 Eq(6, DeckDefinitions.All.Count(d => d.IsMono), "6 mono");
                 foreach (var c in Rules.NonNeutralColors) Eq(1, DeckDefinitions.All.Count(d => d.IsMono && d.ColorA == c), "one mono deck of " + c);
                 foreach (var d in DeckDefinitions.All.Where(x => x.IsMono))
