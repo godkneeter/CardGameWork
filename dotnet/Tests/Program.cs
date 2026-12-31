@@ -968,7 +968,7 @@ namespace MiraesChronicle.Tests
                     bool thin = d.Id == "mono_nature" || d.Id == "mono_light" || d.Id == "earth_dark" || d.Id == "nature_dark";
                     Eq(thin ? 1 : 0, c.Issues.Count(i => i.Code == DeckIssueCode.SynergyDisconnected), d.Id + " 勢力警告");
                     if (d.Id == "composite_bridge")
-                        Eq(Rules.NonNeutralColors.Count(), One(c, DeckIssueCode.ManyColors).Value, "6属性の橋渡し");
+                        Eq(3, One(c, DeckIssueCode.ManyColors).Value, "3色の橋渡し"); // MC-20261231-01: 6属性から3色へ
                     else if (d.Id == "nature_earth_light")
                         Eq(3, One(c, DeckIssueCode.ManyColors).Value, "3色デッキ"); // MC-20261224-02
                     else

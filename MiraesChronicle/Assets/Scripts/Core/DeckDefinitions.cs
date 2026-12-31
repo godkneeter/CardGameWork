@@ -109,11 +109,11 @@ namespace MiraesChronicle.Core
             MakeEx("mono_nature", "疾風の目覚め", "風（単色）。エネルギーを加速し、大型の貫通で押し込む。", CardColor.Nature, CardColor.Nature, "elder_oak", "加速",
                 3, "squirrel", 3, "sprout_sprite", 3, "harvest_prayer", 2, "giant_growth", 2, "seed_gnome", 3, "horned_boar", 1, "forest_breath", 2, "earth_pulse", 3, "root_keeper", 2, "treant_guard", 1, "harvest_spirit", 1, "breeze_spirit", 3, "forest_bear", 3, "jungle_serpent", 1, "bountiful_land", 2, "stag_king", 2, "elder_oak", 1, "steel_colossus", 1, "masked_colossus", 1, "energy_golem");
             MakeEx("mono_earth", "不動の岩盤", "土（単色）。軽減と攻撃誘引で耐え、追加チャージで大型を早く出す。", CardColor.Earth, CardColor.Earth, "gaia_mammoth", "中速",
-                1, "clay_gnome", 1, "stone_skin", 1, "vein_digger", 2, "shell_tortoise", 3, "rockfall", 3, "stone_tower_guard", 4, "cave_miner", 1, "moving_wall", 2, "bedrock_blessing", 2, "earthquake", 3, "stoneaxe_brute", 1, "rock_ram", 2, "granite_armadillo", 4, "rock_crusher", 2, "mountain_giant", 2, "gaia_mammoth", 2, "wandering_bard", 4, "merchant");
+                1, "clay_gnome", 1, "stone_skin", 1, "vein_digger", 4, "shell_tortoise", 3, "rockfall", 3, "stone_tower_guard", 4, "cave_miner", 1, "moving_wall", 1, "bedrock_blessing", 1, "earthquake", 3, "stoneaxe_brute", 1, "rock_ram", 3, "granite_armadillo", 4, "rock_crusher", 3, "mountain_giant", 2, "gaia_mammoth", 1, "wandering_bard", 3, "merchant");
             MakeEx("mono_light", "聖光の砦", "光（単色）。攻撃誘引と回復で耐え、トークンと吸収で押し返す。", CardColor.Light, CardColor.Light, "seraphina", "制御",
                 1, "blessing", 3, "guiding_light", 3, "temple_porter", 1, "healing_prayer", 1, "light_shield", 2, "squire", 3, "light_caller", 1, "rally_call", 2, "pilgrim_priest", 3, "dawn_cleric", 3, "judgment_light", 3, "white_knight", 3, "light_archbishop", 2, "guardian_angel", 1, "paladin_commander", 1, "pegasus_knight", 2, "seraphina", 4, "merchant", 1, "steel_colossus");
             MakeEx("mono_dark", "深淵の呪い", "闇（単色）。破壊と吸命で盤面とライフを削り取る。", CardColor.Dark, CardColor.Dark, "necros", "制御",
-                2, "shadow_familiar", 1, "grave_robber", 1, "curse", 3, "ambush", 2, "shadow_assassin", 4, "night_whisper", 2, "black_market_thief", 4, "ghoul", 1, "miasma", 1, "soul_reaper", 4, "dark_pact", 1, "vampire_noble", 4, "nether_knight", 1, "death_sentence", 2, "mind_eater", 1, "necros", 2, "merchant", 4, "old_golem");
+                1, "shadow_familiar", 2, "curse", 4, "ambush", 2, "shadow_assassin", 4, "night_whisper", 2, "black_market_thief", 4, "ghoul", 1, "miasma", 1, "soul_reaper", 4, "dark_pact", 1, "vampire_noble", 4, "nether_knight", 2, "death_sentence", 1, "mind_eater", 1, "necros", 2, "merchant", 4, "old_golem");
             MakeEx("earth_dark", "冥府の城塞", "土×闇。堅い壁で受け止め、闇の除去と吸命で勝ち切る。", CardColor.Earth, CardColor.Dark, "granite_armadillo", "制御",
                 3, "clay_gnome", 2, "vein_digger", 3, "rockfall", 1, "moving_wall", 2, "stone_tower_guard", 2, "stoneaxe_brute", 2, "granite_armadillo", 1, "mountain_giant", 1, "gaia_mammoth", 3, "curse", 2, "ambush", 1, "black_market_thief", 2, "soul_reaper", 1, "vampire_noble", 2, "death_sentence", 1, "mind_eater", 1, "grave_robber", 1, "shadow_altar_keeper", 1, "necros", 2, "iron_gate",
                 3, "gravestone_warden", 3, "netherstone_golem"); // MC-20261224-02: 複合
@@ -134,17 +134,14 @@ namespace MiraesChronicle.Core
                 2, "mana_crystal", 4, "merchant", 3, "archive_keeper", 2, "energy_golem", 2, "masked_colossus", 2, "watchdog",
                 3, "tide_scholar", 3, "wave_sprite", 1, "whirlpool", 2, "ice_guard", 2, "sea_dragon", 2, "mermaid_singer",
                 3, "dawn_priestess", 2, "unity_cathedral", 1, "judgment_light", 3, "pilgrim_priest", 1, "guardian_angel", 1, "seraphina", 1, "guiding_light");
-            // 複合橋渡し: 新規複合3種を核に6属性を橋渡しする（複合9枚＝22.5％、純属性コア31枚）。
-            var bridge = MakeEx("composite_bridge", "境界の架け橋", "複合属性カードを核に6属性を橋渡しする。複合の柔軟性で局面に対応する中速型。", CardColor.Fire, CardColor.Nature, "gale_rider", "複合",
-                3, "gale_rider", 3, "radiant_wallkeeper", 3, "mist_priestess",
+            // 複合橋渡し: MC-20261231-01 で6属性から火・風・土の3色へ作り直した（複合10枚＝25％。色源は火17・風16・土17）。
+            var bridge = MakeEx("composite_bridge", "境界の架け橋", "火×風×土。複合属性カードを核に3属性を橋渡しし、軽いユニットと火力で攻める中速型。", CardColor.Fire, CardColor.Nature, "gale_rider", "複合",
+                3, "gale_rider", 3, "kiln_golem", 2, "firetrail_lynx", 2, "hotwind_eagle",
                 2, "ember_priestess", 2, "berserker", 2, "flame_bolt", 1, "blaze_knight",
-                3, "swift_scout", 2, "tailwind_sprite", 2, "horned_boar", 1, "stag_king",
-                2, "clay_gnome", 2, "stone_tower_guard", 1, "mountain_giant",
-                2, "dawn_priestess", 2, "squire", 1, "white_knight",
-                2, "tide_scholar", 1, "ice_guard",
-                2, "shadow_assassin", 1, "soul_reaper");
+                3, "swift_scout", 2, "tailwind_sprite", 2, "horned_boar", 1, "stag_king", 1, "jungle_serpent",
+                2, "clay_gnome", 2, "stone_tower_guard", 1, "mountain_giant", 3, "rockfall", 2, "vein_digger", 2, "stoneaxe_brute", 2, "rock_crusher");
             bridge.AllowMultiColor = true;
-            bridge.ColorLabelOverride = "火・風・土・光・水・闇（複合）";
+            bridge.ColorLabelOverride = "火・風・土（3色）";
 
             // MC-20261224-02 新規デッキ5種（必ず末尾に足す）。既存デッキの無かった7ペアの複合14種を使う。
             MakeEx("fire_water", "湯煙の波濤", "火×水。火力と補充で盤面を取り続け、海竜で押し切る中速型。", CardColor.Fire, CardColor.Water, "sea_dragon", "中速",
@@ -154,9 +151,9 @@ namespace MiraesChronicle.Core
             MakeEx("water_earth", "泥濘の大河", "水×土。手札に戻す効果で攻めを遅らせ、土の壁と大型で押し流す中速型。", CardColor.Water, CardColor.Earth, "rock_crusher", "中速",
                 3, "marsh_crocodile", 3, "reef_whale", 4, "tide_scholar", 4, "frost_wave", 4, "mermaid_singer", 4, "torrent_swordsman", 2, "whirlpool", 1, "sea_dragon", 2, "leviathan", 4, "rockfall", 2, "clay_gnome", 3, "stone_tower_guard", 4, "rock_crusher");
             MakeEx("light_dark", "黄昏の誓約", "光×闇。破壊と吸収でライフ差を広げる中速型。", CardColor.Light, CardColor.Dark, "vampire_noble", "中速",
-                4, "twilight_verdict", 4, "dusk_vampire_knight", 2, "squire", 2, "guiding_light", 3, "light_caller", 3, "white_knight", 2, "judgment_light", 2, "light_archbishop", 1, "guardian_angel", 1, "seraphina", 2, "curse", 2, "ambush", 2, "night_whisper", 3, "ghoul", 3, "soul_reaper", 2, "vampire_noble", 1, "death_sentence", 1, "mind_eater");
+                3, "twilight_verdict", 4, "dusk_vampire_knight", 2, "guiding_light", 3, "light_caller", 3, "white_knight", 2, "judgment_light", 2, "light_archbishop", 1, "guardian_angel", 1, "seraphina", 3, "curse", 2, "ambush", 4, "night_whisper", 3, "ghoul", 3, "soul_reaper", 2, "vampire_noble", 1, "death_sentence", 1, "mind_eater");
             var tri = MakeEx("nature_earth_light", "三界の辺境", "風×土×光。3属性の複合を橋渡しに、軽いユニットから大蛇へつなぐ中速型。", CardColor.Nature, CardColor.Earth, "jungle_serpent", "3色複合",
-                1, "terrace_gnome", 1, "mountain_treant", 1, "tailwind_march", 3, "dawnwind_bird", 1, "whitestone_sentry", 1, "rampart_giant", 3, "squirrel", 3, "sprout_sprite", 3, "swift_scout", 3, "jungle_serpent", 2, "vein_digger", 4, "rockfall", 4, "rock_crusher", 3, "squire", 2, "dawn_cleric", 2, "white_knight", 3, "light_archbishop");
+                1, "terrace_gnome", 1, "mountain_treant", 1, "tailwind_march", 3, "dawnwind_bird", 1, "whitestone_sentry", 1, "rampart_giant", 3, "squirrel", 3, "sprout_sprite", 3, "swift_scout", 3, "jungle_serpent", 2, "vein_digger", 4, "rockfall", 4, "rock_crusher", 3, "squire", 2, "dawn_cleric", 2, "white_knight", 1, "light_archbishop", 2, "radiant_wallkeeper");
             tri.AllowMultiColor = true;
             tri.ColorLabelOverride = "風・土・光（3色）";
         }
