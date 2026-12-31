@@ -2221,9 +2221,10 @@ namespace MiraesChronicle.Core
             if (a == null) return; // 攻撃時効果で場を離れた
 
             int atk = a.Atk;
+            // 炎上連撃「そのユニットの攻撃は相手本体にも1ダメージ」。攻撃先が本体でもユニットでも足す（MC-20261231-02）。反応の本体ダメージの上限（1ターン3点）に数える
+            int bonus = Math.Min(a.AttackPlayerBonus, Math.Max(0, Rules.ReactionDirectDamageCap - me.ReactionDirectDamageUsed));
             if (t.Kind == TargetKind.Player)
             {
-                int bonus = Math.Min(a.AttackPlayerBonus, Math.Max(0, Rules.ReactionDirectDamageCap - me.ReactionDirectDamageUsed));
                 int dealt = DamagePlayer(opp.Index, atk + bonus, player, EffectOrigin.Card);
                 if (bonus > 0) me.ReactionDirectDamageUsed += Math.Min(bonus, dealt);
                 if (a.Has(Keyword.Lifesteal) && dealt > 0) HealPlayer(player, dealt);
@@ -2241,7 +2242,10 @@ namespace MiraesChronicle.Core
                     int excess = dealtToDef - healthBefore;
                     if (excess > 0) DamagePlayer(opp.Index, excess, player, EffectOrigin.Card);
                 }
-                if (a.Has(Keyword.Lifesteal) && dealtToDef > 0) HealPlayer(player, dealtToDef);
+                int bonusDealt = DamagePlayer(opp.Index, bonus, player, EffectOrigin.Reaction);
+                me.ReactionDirectDamageUsed += bonusDealt;
+                // 吸収は、本体への攻撃と同じく、このユニットの攻撃で実際に与えたダメージの合計で数える
+                if (a.Has(Keyword.Lifesteal) && dealtToDef + bonusDealt > 0) HealPlayer(player, dealtToDef + bonusDealt);
                 if (d.Has(Keyword.Lifesteal) && dealtToAtk > 0) HealPlayer(opp.Index, dealtToAtk);
             }
             StateCheck();

@@ -142,6 +142,7 @@ View の `BattleScreen` はイベントと再生用の `SfxPlayer.PlayEffect` �
 | `tools\pipeline.bat`（§4.1） | PC（エディタを閉じて） | コンパイル・Validate・ビルド版の自動テスト・写真・単体テストとシミュレーションを 1 回で実行（選べばビルドの確認・配布フォルダまで）。`PIPELINE OK`、結果は `logs\pipeline\<日時>\report.md` |
 | `bash tools/dev/check_all.sh` | コンテナ | 6 段（netstandard2.1 / Unity 6 参照のコンパイル / 単体テスト / シミュレーション / baseline 照合 / 資料の古さ）がすべて OK、終了コード 0 |
 | `cd dotnet && bash build_tests.sh && dotnet out/Tests.dll` | コンテナ | `Unit tests: passed N, failed 0`、`SIM PASS`、`DECK SIM PASS` |
+| `dotnet out/Tests.dll --puzzles` | コンテナ | パズル 12 問の全手順の総当たりだけを行う（数秒）。`failed 0`。カードの数値・反応・攻撃の処理を変えて問題が壊れたら、ここで分かる（全体の単体テストにも含まれる） |
 | `EnergyCharge/Validate Project` | エディタ | Console に `[EnergyCharge][Validate]` のエラー 0（警告は可） |
 | `EnergyCharge/Tools/Balance Simulation` | エディタ | 判定 OK／注意／NG。結果は `logs/balance/balance_*.md` `.csv` |
 | `EnergyCharge/Run AutoTest (Play Mode)` | エディタ | `logs/autotest_editor/autotest_report.txt` に `errors=0` |

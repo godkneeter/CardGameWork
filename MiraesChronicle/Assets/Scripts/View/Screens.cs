@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using MiraesChronicle.Core;
 using MiraesChronicle.Core.Presentation;
+using MiraesChronicle.Core.Puzzle;
 using MiraesChronicle.Core.Tutorial;
 using UnityEngine;
 using UnityEngine.Events;
@@ -10,7 +11,7 @@ using UnityEngine.UI;
 
 namespace MiraesChronicle.View
 {
-    public enum ReturnTo { Title, DeckList, BattleSetup, Tutorial }
+    public enum ReturnTo { Title, DeckList, BattleSetup, Tutorial, Puzzle }
 
     /// <summary>画面遷移（タイトル / 対戦の準備 / マイデッキ一覧 / デッキ編集 / 対戦）。</summary>
     public static class ScreenRouter
@@ -92,6 +93,31 @@ namespace MiraesChronicle.View
             if (step == null) ShowTutorial();
             else if (step.IsMatch) ShowTutorial(true);
             else StartTutorial(next);
+        }
+
+        // ---- MC-20261231-02: 固定局面（パズル）
+        /// <summary>問題を選ぶ画面。</summary>
+        public static PuzzleScreen ShowPuzzles()
+        {
+            ClearCurrent();
+            Return = ReturnTo.Puzzle;
+            var s = PuzzleScreen.Create(stage);
+            current = s.gameObject;
+            return s;
+        }
+
+        /// <summary>
+        /// 問題を始める。hintLevel は「最初から」で引き継ぐヒントの段階（一覧から開いたときは 0）、
+        /// retry はやり直しか（始めの説明を出さない）、showHint はヒントの枠を開いた状態で始めるか。
+        /// </summary>
+        public static BattleScreen StartPuzzle(PuzzleScenario p, int hintLevel = 0, bool retry = false, bool showHint = false)
+        {
+            ClearCurrent();
+            Return = ReturnTo.Puzzle;
+            var bs = BattleScreen.CreatePuzzle(stage, p, hintLevel, retry, showHint);
+            current = bs != null ? bs.gameObject : null;
+            if (bs == null) ShowPuzzles();
+            return bs;
         }
 
         public static DeckListScreen ShowDeckList(string selectId = null)
@@ -223,6 +249,7 @@ namespace MiraesChronicle.View
             if (Return == ReturnTo.DeckList) ShowDeckList();
             else if (Return == ReturnTo.BattleSetup) ShowBattleSetup(null, ReturnTo.BattleSetup);
             else if (Return == ReturnTo.Tutorial) ShowTutorial();
+            else if (Return == ReturnTo.Puzzle) ShowPuzzles();
             else ShowTitle();
         }
 
@@ -234,6 +261,7 @@ namespace MiraesChronicle.View
                 case ReturnTo.DeckList: return "デッキ一覧へ戻る";
                 case ReturnTo.BattleSetup: return "対戦の準備へ戻る";
                 case ReturnTo.Tutorial: return "目次へ戻る";
+                case ReturnTo.Puzzle: return "問題を選ぶ";
                 default: return "タイトルへ戻る";
             }
         }
@@ -241,7 +269,7 @@ namespace MiraesChronicle.View
 
     /// <summary>
     /// タイトル画面（MC-20261215-10 裁定2：起動時の最初の画面。メニューは「対戦開始」「デッキ編集」「設定」。
-    /// MC-20261223-07 で「チュートリアル」を足した）。
+    /// MC-20261223-07 で「チュートリアル」、MC-20261231-02 で「パズル」を足した）。
     /// 遊び方・クレジット・音量は「設定」の中に入れた。ロゴと背景は Resources/Graphics/logo・bg_title があれば使い、
     /// 無ければ現行の仮表示（文字のタイトルとグラデーション＋属性アイコン）のまま。
     /// </summary>
@@ -253,6 +281,8 @@ namespace MiraesChronicle.View
         public const string CpuPaceButtonName = "CpuPace";
         /// <summary>チュートリアルの解説の切り替えと、記録を消すボタンの名前（MC-20261223-07）。</summary>
         public const string HintsButtonName = "TutorialHints", HintsAgainButtonName = "TutorialHintsAgain";
+        /// <summary>パズルの段階を「すべて開く」の切り替えボタンの名前（MC-20261231-02）。</summary>
+        public const string PuzzleOpenButtonName = "PuzzleUnlockAll";
 
         public static RectTransform Create(RectTransform stage)
         {
@@ -306,18 +336,21 @@ namespace MiraesChronicle.View
             UIFactory.Place(pick.rectTransform, 0, 282, 1920, 50);
             UIFactory.AddOutline(pick, new Color(0, 0, 0, 0.6f), 1.5f);
 
-            // メニュー（縦に 4 個。中央 x=730、幅 460）。ボタン素材があれば 3 状態の絵にする
-            float bx = 730, bw = 460, bh = 104, by = 400, gap = 34;
+            // メニュー（縦に 5 個。中央 x=730、幅 460）。ボタン素材があれば 3 状態の絵にする
+            float bx = 730, bw = 460, bh = 96, by = 392, gap = 22;
             var battle = UIFactory.Button(root, "Battle", "対戦開始", 40, new Color(0.20f, 0.55f, 0.32f), () => StartOrPrompt(root));
             UIFactory.Place((RectTransform)battle.transform, bx, by, bw, bh);
             UIFactory.AddOutline(battle.targetGraphic, Palette.Accent, 2f);
             var tutorial = UIFactory.Button(root, "Tutorial", "チュートリアル", 36, Palette.Button, () => ScreenRouter.ShowTutorial());
             UIFactory.Place((RectTransform)tutorial.transform, bx, by + (bh + gap), bw, bh);
             UIFactory.ApplyButtonArt(tutorial);
+            var puzzles = UIFactory.Button(root, "Puzzle", "パズル", 36, Palette.Button, () => ScreenRouter.ShowPuzzles());
+            UIFactory.Place((RectTransform)puzzles.transform, bx, by + 2 * (bh + gap), bw, bh);
+            UIFactory.ApplyButtonArt(puzzles);
             var mine = UIFactory.Button(root, "MyDecks", "デッキ編集", 36, Palette.Button, () => ScreenRouter.ShowDeckList());
-            UIFactory.Place((RectTransform)mine.transform, bx, by + 2 * (bh + gap), bw, bh);
+            UIFactory.Place((RectTransform)mine.transform, bx, by + 3 * (bh + gap), bw, bh);
             var settings = UIFactory.Button(root, "Settings", "設定", 36, Palette.PanelLight, () => ShowSettings(root));
-            UIFactory.Place((RectTransform)settings.transform, bx, by + 3 * (bh + gap), bw, bh);
+            UIFactory.Place((RectTransform)settings.transform, bx, by + 4 * (bh + gap), bw, bh);
             UIFactory.ApplyButtonArt(battle);
             UIFactory.ApplyButtonArt(mine);
             UIFactory.ApplyButtonArt(settings);
@@ -351,7 +384,7 @@ namespace MiraesChronicle.View
         {
             var existing = root.Find(SettingsPanelPath);
             if (existing != null) return (RectTransform)existing;
-            var panel = HowToPanel.Modal(root, "Settings", 900, 750);
+            var panel = HowToPanel.Modal(root, "Settings", 900, 836);
             var head = UIFactory.Text(panel, "Head", "設定", 44, Palette.Accent, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIFactory.Place(head.rectTransform, 0, 20, 900, 70);
             void Row(string key, string label, float y)
@@ -401,8 +434,18 @@ namespace MiraesChronicle.View
                 UIFactory.SetButtonLabel(again, saved ? "次から、もう一度出します" : "もう一度出します（保存不可）");
             });
             UIFactory.Place((RectTransform)again.transform, 406, 512, 334, 70);
+            // MC-20261231-02: パズルの段階を、前の段階を解かなくても開く（切に戻すと、クリアの記録で決まる元の状態に戻る）
+            Button open = null;
+            string OpenLabel() => "パズルの段階：" + (SettingsStore.Puzzle.UnlockAll ? "すべて開く" : "解いて順に開く");
+            open = UIFactory.Button(panel, PuzzleOpenButtonName, OpenLabel(), 26, Palette.PanelLight, () =>
+            {
+                SettingsStore.Puzzle.UnlockAll = !SettingsStore.Puzzle.UnlockAll;
+                bool saved = SettingsStore.SavePuzzle();
+                UIFactory.SetButtonLabel(open, OpenLabel() + (saved ? "" : "（保存不可）"));
+            });
+            UIFactory.Place((RectTransform)open.transform, 160, 598, 580, 70);
             var close = UIFactory.Button(panel, "Close", "閉じる", 28, Palette.Danger, () => UnityEngine.Object.Destroy(panel.parent.gameObject));
-            UIFactory.Place((RectTransform)close.transform, 300, 620, 300, 80);
+            UIFactory.Place((RectTransform)close.transform, 300, 706, 300, 80);
             return panel;
         }
     }
@@ -723,7 +766,9 @@ namespace MiraesChronicle.View
             var b1 = UIFactory.Button(root, "Resume", "続ける", 28, Palette.Button, () => m.Toggle());
             UIFactory.Place((RectTransform)b1.transform, 90, 100, 340, 72);
             // 固定局面に降参は無い（MC-20261223-07）。代わりに最初からやり直す
-            var b2 = owner.IsTutorialScenario
+            var b2 = owner.InPuzzle
+                ? UIFactory.Button(root, "Restart", "最初からやり直す", 28, Palette.Button, () => owner.RestartPuzzle())
+                : owner.IsTutorialScenario
                 ? UIFactory.Button(root, "Restart", "最初からやり直す", 28, Palette.Button, () => ScreenRouter.StartTutorial(owner.TutorialStepNumber))
                 : UIFactory.Button(root, "Concede", "降参する", 28, Palette.Danger, () => { m.Toggle(); owner.Concede(); });
             UIFactory.Place((RectTransform)b2.transform, 90, 190, 340, 72);
@@ -863,7 +908,7 @@ namespace MiraesChronicle.View
     {
         public const string Name = "TutorialResult";
 
-        static void Buttons(RectTransform root, float w, float y, params ModalStack.Choice[] choices)
+        internal static void Buttons(RectTransform root, float w, float y, params ModalStack.Choice[] choices)
         {
             float gap = 20, bw = (w - 80 - gap * (choices.Length - 1)) / choices.Length;
             for (int i = 0; i < choices.Length; i++)
@@ -915,6 +960,107 @@ namespace MiraesChronicle.View
             var title = new ModalStack.Choice("タイトルへ", Palette.PanelLight, () => ScreenRouter.ShowTitle());
             if (win) Buttons(root, 1200, 520, setup, again, menu, title);
             else Buttons(root, 1200, 520, again, setup, menu, title);
+        }
+    }
+
+    // ==================================================================== MC-20261231-02: 固定局面（パズル）の画面
+
+    /// <summary>問題を選ぶ画面（4 段階 × 3 問。段階の解放状態とクリアの記録）。</summary>
+    public sealed class PuzzleScreen : MonoBehaviour
+    {
+        public static PuzzleScreen Create(RectTransform stage)
+        {
+            var root = UIFactory.Rect(stage, "PuzzleScreen");
+            UIFactory.Stretch(root);
+            var s = root.gameObject.AddComponent<PuzzleScreen>();
+            ModalStack.Attach(root, () => ScreenRouter.ShowTitle()); // ESC でタイトルへ
+            s.Build(root);
+            return s;
+        }
+
+        /// <summary>記録の札の文。</summary>
+        public static string StatusLabel(PuzzleStatus s)
+        {
+            return s == PuzzleStatus.ClearNoHint ? "ヒントなしでクリア" : s == PuzzleStatus.Clear ? "クリア" : "未クリア";
+        }
+
+        void Build(RectTransform root)
+        {
+            var p = SettingsStore.Puzzle;
+            var bg = UIFactory.Image(root, "Bg", new Color(0.10f, 0.09f, 0.16f), SpriteFactory.Gradient, true);
+            UIFactory.Stretch(bg.rectTransform);
+            var title = UIFactory.Text(root, "Title", "パズル", 52, Palette.Accent, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIFactory.Place(title.rectTransform, 0, 20, 1920, 70);
+            var sub = UIFactory.Text(root, "Sub", "決まった盤面から、1ターンで目標を達成しましょう。何度でもやり直せます。"
+                + (SettingsStore.Tutorial.Complete ? "" : "\nチャージや反応がはじめてなら、先に「チュートリアル」がおすすめです。"), 24, Palette.TextDim);
+            UIFactory.Place(sub.rectTransform, 0, 88, 1920, 66);
+
+            for (int level = 1; level <= Puzzles.LevelCount; level++)
+            {
+                bool open = p.IsOpen(level);
+                var row = UIFactory.Panel(root, "Level" + level, open ? Palette.Panel : new Color(0.08f, 0.09f, 0.12f, 0.95f));
+                UIFactory.Place(row.rectTransform, 160, 164 + (level - 1) * 200, 1600, 188);
+                var name = UIFactory.Text(row.transform, "Name", Puzzles.LevelName(level), 40, open ? Palette.Accent : Palette.TextDim, TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIFactory.Place(name.rectTransform, 10, 24, 220, 60);
+                var state = UIFactory.Text(row.transform, "State", open ? "クリア " + p.ClearedIn(level) + "／" + Puzzles.PerLevel
+                    : Puzzles.LevelName(level - 1) + "を" + Puzzles.NeededToUnlock + "問解くと\n開きます（あと" + (Puzzles.NeededToUnlock - p.ClearedIn(level - 1)) + "問）", open ? 24 : 20, Palette.TextDim);
+                UIFactory.Place(state.rectTransform, 10, 92, 220, 60);
+                var list = Puzzles.OfLevel(level);
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var sc = list[i];
+                    var st = p.StatusOf(sc.Id);
+                    var b = UIFactory.Button(row.transform, sc.Label, "", 24, open ? Palette.Button : Palette.ButtonDisabled, () => ScreenRouter.StartPuzzle(sc));
+                    UIFactory.Place((RectTransform)b.transform, 244 + i * 450, 16, 436, 156);
+                    UIFactory.SetInteractable(b, open);
+                    var t = UIFactory.Text(b.transform, "Name", sc.Label + (open ? "　" + sc.Title : "　？？？"), 28, open ? Palette.Text : Palette.TextDim, TextAnchor.MiddleCenter, FontStyle.Bold);
+                    UIFactory.Place(t.rectTransform, 10, 14, 416, 44);
+                    var g = UIFactory.Text(b.transform, "Goal", sc.Goal == PuzzleGoal.LifeZero ? "とどめ" : "制圧", 22, open ? Palette.Text : Palette.TextDim);
+                    UIFactory.Place(g.rectTransform, 10, 60, 416, 34);
+                    var c = UIFactory.Text(b.transform, "Status", open || st != PuzzleStatus.None ? StatusLabel(st) : "まだ開いていません", 22,
+                        st == PuzzleStatus.ClearNoHint ? Palette.Accent : st == PuzzleStatus.Clear ? Palette.Highlight : open ? Palette.Text : Palette.TextDim, TextAnchor.MiddleCenter, FontStyle.Bold);
+                    UIFactory.Place(c.rectTransform, 10, 102, 416, 36);
+                }
+            }
+
+            var note = UIFactory.Text(root, "Note", "とどめ＝相手のライフを0にする　／　制圧＝相手を全滅させ、最初からいる味方を全員残す", 22, Palette.TextDim, TextAnchor.MiddleLeft);
+            UIFactory.Place(note.rectTransform, 170, 978, 1200, 60);
+            var back = UIFactory.Button(root, "Back", "タイトルへ戻る", 26, Palette.PanelLight, () => ScreenRouter.ShowTitle());
+            UIFactory.Place((RectTransform)back.transform, 1440, 976, 320, 70);
+        }
+    }
+
+    /// <summary>パズルの結果（解けた・届かなかった）。opened は、この 1 問で新しく開いた段階（無ければ 0）。</summary>
+    public static class PuzzleResultPanel
+    {
+        public const string Name = "PuzzleResult";
+
+        public static void Show(RectTransform overlay, PuzzleSession session, int opened, bool saved)
+        {
+            var sc = session.Scenario;
+            bool cleared = session.Outcome == PuzzleOutcome.Cleared;
+            var root = HowToPanel.Modal(overlay, Name, 1100, 520);
+            var head = UIFactory.Text(root, "Head", cleared ? "クリア！" : "目標まであと少し！", 56, cleared ? Palette.Accent : new Color(0.6f, 0.75f, 0.95f), TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIFactory.Place(head.rectTransform, 0, 24, 1100, 90);
+            UIFactory.AddOutline(head, Color.black, 2f);
+            var name = UIFactory.Text(root, "Name", sc.Label + "「" + sc.Title + "」" + (cleared && session.HintLevel == 0 ? "　ヒントなしでクリア" : ""), 26, Palette.TextDim);
+            UIFactory.Place(name.rectTransform, 0, 112, 1100, 40);
+            string text = session.ResultText;
+            if (opened > 0) text += "\n\n「" + Puzzles.LevelName(opened) + "」の問題が開きました！";
+            if (cleared && !saved) text += "\n\n（記録を保存できませんでした。このゲームを閉じるまでは覚えています）";
+            var body = UIFactory.Text(root, "Info", text, 26, Palette.Text, TextAnchor.UpperLeft);
+            UIFactory.Place(body.rectTransform, 80, 172, 940, 210);
+            body.resizeTextForBestFit = true; body.resizeTextMinSize = 18; body.resizeTextMaxSize = 26;
+
+            var green = new Color(0.20f, 0.55f, 0.32f);
+            var after = Puzzles.After(sc);
+            var choices = new List<ModalStack.Choice>();
+            if (cleared && after != null && SettingsStore.Puzzle.IsOpen(after.Level))
+                choices.Add(new ModalStack.Choice("次の問題へ（" + after.Label + "）", green, () => ScreenRouter.StartPuzzle(after)));
+            choices.Add(new ModalStack.Choice(cleared ? "もう一度" : "最初から", cleared ? Palette.PanelLight : green, () => ScreenRouter.StartPuzzle(sc, cleared ? 0 : session.HintLevel, true)));
+            if (!cleared) choices.Add(new ModalStack.Choice("ヒントを見て最初から", Palette.Button, () => ScreenRouter.StartPuzzle(sc, session.HintLevel + 1, true, true)));
+            choices.Add(new ModalStack.Choice("問題を選ぶ", Palette.PanelLight, () => ScreenRouter.ShowPuzzles()));
+            TutorialResultPanel.Buttons(root, 1100, 404, choices.ToArray());
         }
     }
 }
