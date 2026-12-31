@@ -84,6 +84,7 @@ namespace MiraesChronicle.Tests
             }
             if (args.Length >= 1 && args[0] == "--levels") return RunLevels(args); // MC-20261223-02
             if (args.Length >= 1 && args[0] == "--tutorial-match") return RunTutorialMatch(args); // MC-20261223-07
+            if (args.Length == 1 && args[0] == "--puzzles") return RunPuzzlesOnly(); // MC-20261231-02
             int simGames = 400, v08Games = V08GamesPerPair; string csvOut = null, csv08Out = null, baselinePath = null, baseline08Path = null, root = null, balanceDir = null; int balanceGames = 400; bool noV08 = false; string catalogOut = null;
             for (int i = 0; i < args.Length; i++)
             {
@@ -131,6 +132,7 @@ namespace MiraesChronicle.Tests
             RunMc2308Tests(); // MC-20261223-08
             RunMc2309Tests(); // MC-20261223-09
             RunMc2402Tests(); // MC-20261224-02
+            RunMc3102Tests(); // MC-20261231-02
             RunProjectValidationOnFiles(root);
             Console.WriteLine("Unit tests: passed " + passed + ", failed " + failed);
             foreach (var f in failures) Console.WriteLine("  FAIL " + f);
