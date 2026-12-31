@@ -153,7 +153,7 @@ namespace MiraesChronicle.View
         }
 
         /// <summary>対戦画面を作る。デッキが無効なら作らずに null を返す（CardDatabase.Get の例外で画面が固まるのを防ぐ）。</summary>
-        public static BattleScreen Create(RectTransform stage, DeckSpec player, DeckSpec cpu, bool autoPlay, int seed, CardColor? fieldColor = null, CpuLevel level = CpuLevels.Default, TutorialStep tutorial = null, PuzzleSession puzzleSession = null)
+        public static BattleScreen Create(RectTransform stage, DeckSpec player, DeckSpec cpu, bool autoPlay, int seed, CardColor? fieldColor = null, CpuLevel level = CpuLevels.Default, TutorialStep tutorial = null, PuzzleSession puzzleSession = null, bool retry = false, bool showHint = false)
         {
             string w1 = ScreenRouter.BattleBlockReason(player), w2 = ScreenRouter.BattleBlockReason(cpu);
             if (w1 != null || w2 != null)
@@ -170,7 +170,7 @@ namespace MiraesChronicle.View
             bs.AutoPlay = autoPlay;
             bs.Level = level;
             bs.tutorialStep = tutorial;
-            bs.puzzle = puzzleSession;
+            bs.puzzle = puzzleSession; bs.puzzleRetry = retry; bs.puzzleShowHint = showHint;
             bs.seed = seed;
             bs.FieldColor = fieldColor ?? BattleField.MainColor(player.Cards);
             bs.BuildLayout();
@@ -2791,9 +2791,7 @@ namespace MiraesChronicle.View
             if (p == null) return null;
             var mine = DeckSpec.FromPreset(DeckDefinitions.Get(TutorialSteps.MatchPlayerDeck));
             var foe = DeckSpec.FromPreset(DeckDefinitions.Get(TutorialSteps.MatchCpuDeck));
-            var bs = Create(stage, mine, foe, false, 1, null, TutorialSteps.MatchLevel, null, new PuzzleSession(p, hintLevel));
-            if (bs != null) { bs.puzzleRetry = retry; bs.puzzleShowHint = showHint; }
-            return bs;
+            return Create(stage, mine, foe, false, 1, null, TutorialSteps.MatchLevel, null, new PuzzleSession(p, hintLevel), retry, showHint);
         }
 
         void BuildPuzzleLayout()
