@@ -173,7 +173,7 @@ namespace MiraesChronicle.Core
             Unit("seraphina", "天使長セラフィナ", 7, L, 6, 7, Keyword.Lifesteal | Keyword.Guard, Race.Angel, Fac(Faction.Paladin, Faction.Gate));
 
             // 無属性
-            Unit("watchdog", "見張りの番犬", 2, N, 2, 2, Keyword.Guard, Race.Beast, Fac(Faction.Nomad));
+            Unit("watchdog", "見張りの番犬", 2, N, 2, 3, Keyword.Guard, Race.Beast, Fac(Faction.Nomad));
             Unit("old_golem", "古びたゴーレム", 3, N, 3, 4, Keyword.None, Race.Golem, Fac(Faction.Gate));
             // 効果差替: 1枚引く。残響1個を消費してもよい。そうした場合さらに1枚引く。
             Unit("merchant", "旅の行商人", 3, N, 2, 2, Keyword.None, Race.Human, Fac(Faction.Nomad, Faction.Gate),
@@ -196,7 +196,7 @@ namespace MiraesChronicle.Core
             Spell("mana_crystal", "魔力の結晶", 1, N, Race.None, Fac(Faction.Gate),
                 Consume(P(EffectKind.Draw, 1, TargetRule.Self), 1, false));
             // 効果差替: 1枚引く。残響1個を消費してもよい。そうした場合さらに1枚引く。
-            Unit("archive_keeper", "古の書庫番", 4, N, 2, 4, Keyword.None, Race.Human, Fac(Faction.Abyss, Faction.Gate),
+            Unit("archive_keeper", "古の書庫番", 4, N, 3, 4, Keyword.None, Race.Human, Fac(Faction.Abyss, Faction.Gate),
                 E(EffectKind.Draw, 1, TargetRule.Self),
                 Consume(E(EffectKind.Draw, 1, TargetRule.Self), 1, true));
             // 効果差替: エネルギーを2枚アンタップする。残響1個を消費してもよい。そうした場合さらに1枚アンタップする。
@@ -218,7 +218,7 @@ namespace MiraesChronicle.Core
             Unit("fire_roc", "炎爪の怪鳥", 5, F, 4, 4, Keyword.None, Race.Bird, Fac(Faction.Blaze), D(EffectKind.Damage, 2, TargetRule.AllEnemyUnits));
             // v0.8 Water（水）
             Spell("frost_wave", "凍てつく波", 3, W, Race.None, Fac(Faction.Abyss), P(EffectKind.Damage, 2, TargetRule.EnemyUnit), P(EffectKind.Draw, 1, TargetRule.Self));
-            Unit("mermaid_singer", "人魚の歌い手", 3, W, 2, 2, Keyword.None, Race.Mermaid, Fac(Faction.Abyss), E(EffectKind.Bounce, 0, TargetRule.EnemyUnit));
+            Unit("mermaid_singer", "人魚の歌い手", 3, W, 2, 3, Keyword.None, Race.Mermaid, Fac(Faction.Abyss), E(EffectKind.Bounce, 0, TargetRule.EnemyUnit));
             Unit("coral_keeper", "珊瑚礁の守り手", 4, W, 2, 4, Keyword.Guard, Race.Spirit, Fac(Faction.Abyss), E(EffectKind.Draw, 1, TargetRule.Self));
             // 効果差替: 手札1枚を捨てる。捨てた場合3枚引く。
             Spell("wisdom_tide", "知恵の大潮", 4, W, Race.None, Fac(Faction.Abyss),

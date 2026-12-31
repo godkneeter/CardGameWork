@@ -331,6 +331,7 @@ namespace MiraesChronicle.Tests
                         switch (d.Id)
                         {
                             case "forge_smith": f[5] = "3"; f[6] = "3"; break;
+                            case "mermaid_singer": f[6] = "3"; break; // MC-20261231-01: 2/2→2/3
                             case "blaze_knight": f[5] = "6"; f[6] = "4"; break;
                             case "leviathan": f[5] = "8"; f[6] = "9"; break;
                             case "jungle_serpent": f[6] = "6"; break;
