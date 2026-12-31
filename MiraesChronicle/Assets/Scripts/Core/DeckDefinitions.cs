@@ -743,6 +743,19 @@ namespace MiraesChronicle.Core.Tutorial
                     if (a.Type == ActionType.Attack && ism.SelectedAttacker == a.CardId)
                         return a.Target.Kind == TargetKind.Player ? new TutorialCue(TutorialCueKind.Leader, a.Target.Player) : new TutorialCue(TutorialCueKind.Unit, a.Target.UnitId);
                     break;
+                case UiState.ChargeColor:
+                    if (a.Type == ActionType.Charge && ism.SelectedCard == a.CardId)
+                        for (int i = 0; i < ism.Options.Count; i++) if ((int)ism.Options[i].Color == a.ColorChoice) return new TutorialCue(TutorialCueKind.Option, i);
+                    break;
+                case UiState.Targeting:
+                    if (a.Type == ActionType.Play && ism.SelectedCard == a.CardId && ism.ReactLinked == linked && ism.IsHighlighted(a.Target))
+                        return a.Target.Kind == TargetKind.Player ? new TutorialCue(TutorialCueKind.Leader, a.Target.Player) : new TutorialCue(TutorialCueKind.Unit, a.Target.UnitId);
+                    break;
+                case UiState.Contact:
+                    if (a.Type == ActionType.ChooseContact)
+                        for (int i = 0; i < ism.Options.Count; i++)
+                            if (ism.Options[i].Action.ContactFaction == a.ContactFaction) return ism.SelectedOption == i ? new TutorialCue(TutorialCueKind.Confirm) : new TutorialCue(TutorialCueKind.Option, i);
+                    break;
                 case UiState.ReactMenu:
                 case UiState.LinkMenu:
                     {
@@ -759,7 +772,12 @@ namespace MiraesChronicle.Core.Tutorial
                         var targets = ism.ReactSlot == 0 ? (linked ? a.LinkedTargets : a.Targets) : a.Targets2;
                         if (targets != null)
                             foreach (var t in targets)
-                                if (ism.IsHighlighted(t) && !ism.IsReactPicked(t))
+                                if (ism.IsHighlighted(t) && !ism.IsReactPicked(t) && want.Slots[ism.ReactSlot].Rule == TargetRule.GraveyardUnit)
+                                {
+                                    // 墓地のユニットは盤面に無いので、選択肢の行を示す
+                                    for (int i = 0; i < ism.Options.Count; i++) if (ism.Options[i].Target.SameAs(t)) return new TutorialCue(TutorialCueKind.Option, i);
+                                }
+                                else if (ism.IsHighlighted(t) && !ism.IsReactPicked(t))
                                     return t.Kind == TargetKind.Player ? new TutorialCue(TutorialCueKind.Leader, t.Player) : new TutorialCue(TutorialCueKind.Unit, t.UnitId);
                         if (ism.CanConfirm) return new TutorialCue(TutorialCueKind.Confirm);
                         break;
@@ -1049,5 +1067,638 @@ namespace MiraesChronicle.Core.Tutorial
 
         static readonly LayoutBox Screen = new LayoutBox(0, 0, BattleLayout.ScreenW, BattleLayout.ScreenH);
         static float Clamp(float v, float min, float max) { return v < min ? min : v > max ? max : v; }
+    }
+}
+
+namespace MiraesChronicle.Core.Puzzle
+{
+    using System;
+    using System.Globalization;
+    using System.Text;
+
+    // ==================================================================== MC-20261231-02: 固定局面（パズル）（設計 MC-20261224-03）
+    // ルール本体（GameEngine）は使うだけ。局面は GameEngine.FromState で作る。公開後は ID（保存に使う）を変えない。
+
+    public enum PuzzleGoal
+    {
+        /// <summary>とどめ：このターンのうちに相手のライフを 0 にする。</summary>
+        LifeZero,
+        /// <summary>制圧：ターン終了の処理のあと、相手のユニットが 0 体で、最初からいた味方が全員残っている。</summary>
+        WipeKeepAll,
+    }
+
+    public sealed class PuzzleSide
+    {
+        public int Life = Rules.StartingLife;
+        public string[] Hand = new string[0];
+        public CardColor[] Energy = new CardColor[0];
+        public string[] Board = new string[0];
+        public CardColor[] Resonance = new CardColor[0];
+        public string[] Graveyard = new string[0];
+    }
+
+    public enum PuzzleMoveKind { Charge, Play, React, Attack, Contact, EndTurn }
+
+    /// <summary>
+    /// 想定解の 1 手。カードは定義 ID で書く。対象は「自分のユニット（場に無ければ自分の墓地）」、先頭に ! を付けると「相手のユニット」、! だけなら「相手本体」。
+    /// </summary>
+    public sealed class PuzzleMove
+    {
+        public PuzzleMoveKind Kind;
+        public string Card;
+        public string Target;
+        public CardColor Color = CardColor.Neutral;
+        /// <summary>反応・連動の属性の組（連動では A がカードの属性、B が残響の属性）。反応を使わなければどちらも無。</summary>
+        public CardColor A = CardColor.Neutral, B = CardColor.Neutral;
+        /// <summary>反応の 1 つ目・2 つ目の対象。</summary>
+        public string[] First = new string[0], Second = new string[0];
+        public Faction Faction;
+
+        public bool HasReaction { get { return A != CardColor.Neutral; } }
+
+        public static PuzzleMove Charge(string card, CardColor color) { return new PuzzleMove { Kind = PuzzleMoveKind.Charge, Card = card, Color = color }; }
+        public static PuzzleMove Play(string card, string target = null) { return new PuzzleMove { Kind = PuzzleMoveKind.Play, Card = card, Target = target }; }
+        public static PuzzleMove Attack(string unit, string target) { return new PuzzleMove { Kind = PuzzleMoveKind.Attack, Card = unit, Target = target }; }
+        public static PuzzleMove React(CardColor a, CardColor b, string[] first, params string[] second) { return new PuzzleMove { Kind = PuzzleMoveKind.React, A = a, B = b, First = first, Second = second }; }
+        public static PuzzleMove Contact(Faction f) { return new PuzzleMove { Kind = PuzzleMoveKind.Contact, Faction = f }; }
+        public static PuzzleMove End() { return new PuzzleMove { Kind = PuzzleMoveKind.EndTurn }; }
+        /// <summary>カードの使用に反応を連動させる。</summary>
+        public PuzzleMove Link(CardColor card, CardColor resonance, string[] first, params string[] second) { A = card; B = resonance; First = first; Second = second; return this; }
+
+        /// <summary>今の盤面での行動。カードや対象が見つからなければ null。</summary>
+        public GameAction? ToAction(GameState s, int player)
+        {
+            var me = s.Players[player];
+            switch (Kind)
+            {
+                case PuzzleMoveKind.EndTurn: return GameAction.EndTurn(player);
+                case PuzzleMoveKind.Contact: return new GameAction { Player = player, Type = ActionType.ChooseContact, ContactFaction = Faction };
+                case PuzzleMoveKind.React:
+                    {
+                        var r = GameAction.React(player, A, B);
+                        r.ReactTargetsExplicit = true;
+                        return Resolve(s, player, First, out r.Targets) && Resolve(s, player, Second, out r.Targets2) ? r : (GameAction?)null;
+                    }
+                case PuzzleMoveKind.Attack:
+                    {
+                        var u = FindDef(me.Battle, Card);
+                        Target t;
+                        return u != null && Resolve(s, player, Target, out t) ? GameAction.Attack(player, u.Id, t) : (GameAction?)null;
+                    }
+                default:
+                    {
+                        var c = FindDef(me.Hand, Card);
+                        if (c == null) return null;
+                        if (Kind == PuzzleMoveKind.Charge) { var a = GameAction.Charge(player, c.Id); a.ColorChoice = (int)Color; return a; }
+                        var t = Core.Target.None;
+                        if (Target != null && !Resolve(s, player, Target, out t)) return null;
+                        var p = GameAction.Play(player, c.Id, t);
+                        if (!HasReaction) return p;
+                        p.LinkedA = (int)A; p.LinkedB = (int)B; p.ColorChoice = (int)A;
+                        p.ReactTargetsExplicit = true;
+                        return Resolve(s, player, First, out p.LinkedTargets) && Resolve(s, player, Second, out p.Targets2) ? p : (GameAction?)null;
+                    }
+            }
+        }
+
+        static CardInstance FindDef(List<CardInstance> list, string id) { foreach (var c in list) if (c.Def.Id == id) return c; return null; }
+
+        static bool Resolve(GameState s, int player, string name, out Target t)
+        {
+            t = Core.Target.None;
+            bool enemy = name[0] == '!';
+            if (enemy && name.Length == 1) { t = Core.Target.ToPlayer(1 - player); return true; }
+            var side = s.Players[enemy ? 1 - player : player];
+            var u = FindDef(side.Battle, enemy ? name.Substring(1) : name) ?? (enemy ? null : FindDef(side.Graveyard, name));
+            if (u == null) return false;
+            t = Core.Target.ToUnit(u.Id, u.Owner);
+            return true;
+        }
+
+        static bool Resolve(GameState s, int player, string[] names, out List<Target> list)
+        {
+            list = new List<Target>();
+            foreach (var n in names) { Target t; if (!Resolve(s, player, n, out t)) return false; list.Add(t); }
+            return true;
+        }
+
+        /// <summary>行われた行動 a がこの手に当たるか。使用・反応の対象の違いは問わない（この先も解けるかは PuzzleSession が確かめる）。</summary>
+        internal bool Matches(GameAction a, GameState before)
+        {
+            var c = before.Find(a.CardId);
+            switch (Kind)
+            {
+                case PuzzleMoveKind.EndTurn: return a.Type == ActionType.EndTurn;
+                case PuzzleMoveKind.Contact: return a.Type == ActionType.ChooseContact;
+                case PuzzleMoveKind.Charge: return a.Type == ActionType.Charge && c.Def.Id == Card;
+                case PuzzleMoveKind.React: return a.Type == ActionType.React && Reactions.Get((CardColor)a.ReactionA, (CardColor)a.ReactionB) == Reactions.Get(A, B);
+                case PuzzleMoveKind.Play:
+                    return a.Type == ActionType.Play && c.Def.Id == Card && (a.LinkedA >= 0) == HasReaction
+                        && (!HasReaction || Reactions.Get((CardColor)a.LinkedA, (CardColor)a.LinkedB) == Reactions.Get(A, B));
+                default:
+                    if (a.Type != ActionType.Attack || c.Def.Id != Card) return false;
+                    if (a.Target.Kind == TargetKind.Player) return Target == "!";
+                    return "!" + before.Find(a.Target.UnitId).Def.Id == Target;
+            }
+        }
+
+        static string NameOf(string target) { return target == "!" ? "相手本体" : CardDatabase.Get(target.TrimStart('!')).Name; }
+        static string NamesOf(string[] targets) { var l = new List<string>(); foreach (var t in targets) l.Add(NameOf(t)); return string.Join("と", l.ToArray()); }
+
+        /// <summary>ヒント③に出す文。</summary>
+        public string Text
+        {
+            get
+            {
+                string react = "";
+                if (HasReaction)
+                {
+                    var r = Reactions.Get(A, B);
+                    // 2 つ目の対象は、1 つ目と同じなら書かない
+                    string targets = NamesOf(First), second = NamesOf(Second);
+                    if (second.Length > 0 && second != targets) targets += "。続けて" + second;
+                    react = "反応「" + r.Name + "」（対象：" + targets + "）";
+                }
+                switch (Kind)
+                {
+                    case PuzzleMoveKind.Charge: return NameOf(Card) + "を" + (CardDatabase.Get(Card).IsMultiColor ? Rules.ColorName(Color) + "として" : "") + "チャージする";
+                    case PuzzleMoveKind.Play: return NameOf(Card) + "を" + (Target != null ? NameOf(Target) + "に" : "") + "使う" + (react.Length > 0 ? "。連動は" + react : "");
+                    case PuzzleMoveKind.React: return react + "を起こす";
+                    case PuzzleMoveKind.Attack: return NameOf(Card) + "で" + NameOf(Target) + "を攻撃する";
+                    case PuzzleMoveKind.Contact: return "「接触」の代用で" + Rules.FactionName(Faction) + "を選ぶ";
+                    default: return "ターンを終了する";
+                }
+            }
+        }
+    }
+
+    public sealed class PuzzleScenario
+    {
+        public string Id, Title;
+        /// <summary>段階（1〜4）。</summary>
+        public int Level;
+        public PuzzleGoal Goal;
+        public PuzzleSide Me, Opponent;
+        public int Fusion;
+        /// <summary>始める前に出す短い説明（P303 の「融合」。無ければ null）。</summary>
+        public string Intro;
+        /// <summary>ヒント①着眼点・②使う反応（③は Solution を 1 手ずつ出す）。</summary>
+        public string Hint1, Hint2;
+        /// <summary>解けたあとの解説。</summary>
+        public string Note;
+        public PuzzleMove[] Solution;
+
+        /// <summary>画面に出す番号（P101 など）。</summary>
+        public string Label { get { return Id.ToUpperInvariant(); } }
+        public string GoalText
+        {
+            get { return Goal == PuzzleGoal.LifeZero ? "とどめ：このターンに相手のライフを0にする" : "制圧：相手を全滅させ、最初からいる味方を全員残す"; }
+        }
+    }
+
+    /// <summary>12 問の定義。カードはすべて既存のもの。局面と想定解は提案書 MC-20261224-03 の第 3 章。</summary>
+    public static class Puzzles
+    {
+        public const int LevelCount = 4, PerLevel = 3, NeededToUnlock = 2;
+        /// <summary>山札は古びたゴーレム 8 枚に固定する（中身を変えると P202・P401・P403 に別解が出る）。</summary>
+        public const string DeckCard = "old_golem";
+        public const int DeckCount = 8;
+        /// <summary>局面の通算ターン（先攻＝あなたの 3 ターン目）。</summary>
+        public const int StartTurn = 5;
+        /// <summary>境界融合の上限（通常の対戦と同じ）。</summary>
+        public const int MaxFusion = 12;
+        public const int MyLife = 10;
+
+        const CardColor F = CardColor.Fire, W = CardColor.Water, G = CardColor.Nature, E = CardColor.Earth, L = CardColor.Light, D = CardColor.Dark, N = CardColor.Neutral;
+
+        static string[] U(params string[] names) { return names; }
+        static CardColor[] C(params CardColor[] colors) { return colors; }
+
+        static PuzzleSide Mine(string[] board, string[] hand, CardColor[] energy, CardColor[] resonance, params string[] graveyard)
+        {
+            return new PuzzleSide { Life = MyLife, Board = board, Hand = hand, Energy = energy, Resonance = resonance, Graveyard = graveyard };
+        }
+
+        static PuzzleSide Foe(int life, params string[] board) { return new PuzzleSide { Life = life, Board = board, Hand = new[] { DeckCard, DeckCard } }; }
+
+        public static string LevelName(int level)
+        {
+            switch (level) { case 1: return "初級"; case 2: return "中級"; case 3: return "上級"; case 4: return "特級"; default: return ""; }
+        }
+
+        public static readonly IReadOnlyList<PuzzleScenario> All = Array.AsReadOnly(new[]
+        {
+            // ---------------------------------------------------------------- 初級
+            new PuzzleScenario
+            {
+                Id = "p101", Level = 1, Title = "もう一歩", Goal = PuzzleGoal.LifeZero,
+                Me = Mine(U("old_golem"), U("tailwind_sprite", "fire_imp"), C(N, N), C(G)),
+                Opponent = Foe(5, "squire"),
+                Hint1 = "どちらのカードをチャージするかで、起こせる反応が変わります。壁を倒したあと、もう一度攻撃できれば本体に届きます。",
+                Hint2 = "反応「疾風連舞」（風＋風）を使います。",
+                Note = "チャージする属性で、起こせる反応が変わります。火をチャージした「烈風連撃」では攻撃力が4になり、1足りません。",
+                Solution = new[]
+                {
+                    PuzzleMove.Charge("tailwind_sprite", G), PuzzleMove.Attack("old_golem", "!squire"), PuzzleMove.React(G, G, U("old_golem")), PuzzleMove.Attack("old_golem", "!"),
+                },
+            },
+            new PuzzleScenario
+            {
+                Id = "p102", Level = 1, Title = "貫く牙", Goal = PuzzleGoal.LifeZero,
+                Me = Mine(U("horned_boar"), U("fire_imp", "clay_gnome"), C(E, E), C(F)),
+                Opponent = Foe(5, "squire"),
+                Hint1 = "角イノシシは貫通を持ちます。壁を攻撃しても、余ったダメージは本体に届きます。",
+                Hint2 = "反応「炎上連撃」（火＋火）を使います。",
+                Note = "壁を先に倒さなくても、貫通なら越えられます。「溶岩要塞」では強化が+2なので、本体に届きません。",
+                Solution = new[] { PuzzleMove.Charge("fire_imp", F), PuzzleMove.React(F, F, U("horned_boar")), PuzzleMove.Attack("horned_boar", "!squire") },
+            },
+            new PuzzleScenario
+            {
+                Id = "p103", Level = 1, Title = "霧が晴れたら", Goal = PuzzleGoal.WipeKeepAll,
+                Me = Mine(U("old_golem"), U("wave_sprite", "clay_gnome"), C(N, N), C(F)),
+                Opponent = Foe(Rules.StartingLife, "shadow_assassin", "soldier", "soldier"),
+                Hint1 = "攻撃は1回だけです。1体を攻撃で倒し、残りをまとめて倒す方法を探しましょう。",
+                Hint2 = "反応「霧爆」（火＋水）を使います。",
+                Note = "大きい相手は戦闘で、小さい相手は反応でまとめて倒します。兵士を攻撃すると、影の刺客が残ってしまいます。",
+                Solution = new[]
+                {
+                    PuzzleMove.Charge("wave_sprite", W), PuzzleMove.Attack("old_golem", "!shadow_assassin"), PuzzleMove.React(F, W, U("old_golem")), PuzzleMove.End(),
+                },
+            },
+            // ---------------------------------------------------------------- 中級
+            new PuzzleScenario
+            {
+                Id = "p201", Level = 2, Title = "二つの顔", Goal = PuzzleGoal.LifeZero,
+                Me = Mine(U("horned_boar"), U("terrace_gnome", "tailwind_sprite"), C(F, G), C(L)),
+                Opponent = Foe(7, "shell_tortoise", "ghoul"),
+                Hint1 = "段丘の小人は土と風のカードです。どちらの属性でチャージするかを選べます。",
+                Hint2 = "追い風の精に、反応「疾風連舞」（風＋風）を連動させます。",
+                Note = "複合属性のカードは、必要な残響に合わせて属性を選べます。最初からある光の残響を使う「光翼の顕現」では、1足りません。",
+                Solution = new[]
+                {
+                    PuzzleMove.Charge("terrace_gnome", G), PuzzleMove.Play("tailwind_sprite").Link(G, G, U("horned_boar")),
+                    PuzzleMove.Attack("horned_boar", "!shell_tortoise"), PuzzleMove.Attack("horned_boar", "!"), PuzzleMove.Attack("tailwind_sprite", "!"),
+                },
+            },
+            new PuzzleScenario
+            {
+                Id = "p202", Level = 2, Title = "帰ってきた一枚", Goal = PuzzleGoal.LifeZero,
+                Me = Mine(U("horned_boar"), U("swift_scout", "whirlpool"), C(F, W, W, W), C(W, W)),
+                Opponent = Foe(7, "old_golem", "wave_sprite"),
+                Hint1 = "渦潮は、自分のユニットも手札に戻せます。攻撃を終えたユニットに、まだ使い道はないでしょうか。",
+                Hint2 = "反応「清風の巡り」（水＋風）を、疾風の斥候に使います。",
+                Note = "攻撃し終えたユニットも資源になります。手札に戻した角イノシシが、風のエネルギーと残響になりました。",
+                Solution = new[]
+                {
+                    PuzzleMove.Attack("horned_boar", "!"), PuzzleMove.Play("whirlpool", "horned_boar"), PuzzleMove.Charge("horned_boar", G), PuzzleMove.Play("swift_scout"),
+                    PuzzleMove.Attack("swift_scout", "!"), PuzzleMove.React(W, G, U("swift_scout")), PuzzleMove.Attack("swift_scout", "!"),
+                },
+            },
+            new PuzzleScenario
+            {
+                Id = "p203", Level = 2, Title = "倒れない牙", Goal = PuzzleGoal.WipeKeepAll,
+                Me = Mine(U("mercenary", "horned_boar"), U("stone_skin", "clay_gnome"), C(W, L), C(W)),
+                Opponent = Foe(Rules.StartingLife, "blaze_knight", "shell_tortoise"),
+                Hint1 = "反応の強化はターン終了で切れますが、岩の鎧の強化は残ります。切れたあとの体力まで数えましょう。",
+                Hint2 = "岩の鎧に、反応「大地の守護」（土＋土）を連動させます。",
+                Note = "反応の強化はターン終了で切れ、カードの永続の強化は残ります。「深淵の壁」では攻撃力が3のままで、業火の騎士を倒せません。",
+                Solution = new[]
+                {
+                    PuzzleMove.Charge("clay_gnome", E), PuzzleMove.Play("stone_skin", "horned_boar").Link(E, E, U("horned_boar")),
+                    PuzzleMove.Attack("mercenary", "!shell_tortoise"), PuzzleMove.Attack("horned_boar", "!blaze_knight"), PuzzleMove.End(),
+                },
+            },
+            // ---------------------------------------------------------------- 上級
+            new PuzzleScenario
+            {
+                Id = "p301", Level = 3, Title = "仲間の火種", Goal = PuzzleGoal.LifeZero,
+                Me = Mine(U("old_golem"), U("stone_skin", "swift_scout", "flame_bolt"), C(F, G, G, G), C(G)),
+                Opponent = Foe(15, "ghoul", "ice_guard"),
+                Hint1 = "疾風の斥候とフレイムボルトは、どちらもブレイズのカードです。同じ勢力の2枚目を使うと、何かが起こります。",
+                Hint2 = "疾風の斥候に「疾風連舞」（風＋風）、フレイムボルトに「溶岩要塞」（火＋土）を連動させます。",
+                Note = "2つの連動でゴーレムを育て、ブレイズの2枚目の使用で起きるシナジーが、最後の1ダメージになります。",
+                Solution = new[]
+                {
+                    PuzzleMove.Charge("stone_skin", E), PuzzleMove.Play("swift_scout").Link(G, G, U("old_golem")),
+                    PuzzleMove.Play("flame_bolt", "!ice_guard").Link(F, E, U("old_golem")), PuzzleMove.Attack("swift_scout", "!ice_guard"),
+                    PuzzleMove.Attack("old_golem", "!"), PuzzleMove.Attack("old_golem", "!"),
+                },
+            },
+            new PuzzleScenario
+            {
+                Id = "p302", Level = 3, Title = "境界が触れるとき", Goal = PuzzleGoal.LifeZero, Fusion = 2,
+                Me = Mine(U("white_knight"), U("flamewing_angel", "squirrel"), C(F, F, G, L), C(F, G)),
+                Opponent = Foe(13, "whitestone_sentry"),
+                Hint1 = "融合度は2です。反応を1回起こすと3になり、「接触」に到達します。炎翼の天使は2つの勢力を持っています。",
+                Hint2 = "炎翼の天使に「炎光の顕現」（火＋光）を連動させ、そのあと「疾風連舞」（風＋風）を起こします。",
+                Note = "反応で段階が進み、その場で接触の代用が使えるようになります。ブレイズの1ダメージが決め手です。",
+                Solution = new[]
+                {
+                    PuzzleMove.Charge("squirrel", G), PuzzleMove.Play("flamewing_angel", "!whitestone_sentry").Link(L, F, U("!whitestone_sentry"), "white_knight"),
+                    PuzzleMove.Contact(Faction.Blaze), PuzzleMove.React(G, G, U("white_knight")), PuzzleMove.Attack("white_knight", "!"), PuzzleMove.Attack("white_knight", "!"),
+                },
+            },
+            new PuzzleScenario
+            {
+                Id = "p303", Level = 3, Title = "融合の一押し", Goal = PuzzleGoal.LifeZero, Fusion = 8,
+                Me = Mine(U("old_golem", "gale_rider"), U("clay_gnome", "gale_rider"), C(L, L), C(L, L, L)),
+                Opponent = Foe(11, "ghoul", "moving_wall"),
+                Intro = "融合度が9になると、境界融合の段階「融合」に到達します。\n「融合」の間、複数の勢力を持つユニットは+1/+1されます。\n反応を起こすと融合度が1上がります（1人1ターンに1まで）。今は8です。",
+                Hint1 = "反応を1回起こすと「融合」に到達します。どちらのユニットが複数の勢力を持っているかを確かめましょう。",
+                Hint2 = "「結束の光」（光＋光）と「光翼の顕現」（風＋光）を使います。",
+                Note = "「融合」に到達すると、2つの勢力を持つ烈風の騎手だけがさらに強くなります。だから、2回攻撃するのは騎手です。",
+                Solution = new[]
+                {
+                    PuzzleMove.Charge("gale_rider", G), PuzzleMove.React(L, L, U("old_golem", "gale_rider"), "old_golem"),
+                    PuzzleMove.React(G, L, U("old_golem", "gale_rider"), "gale_rider"), PuzzleMove.Attack("gale_rider", "!moving_wall"),
+                    PuzzleMove.Attack("old_golem", "!"), PuzzleMove.Attack("gale_rider", "!"),
+                },
+            },
+            // ---------------------------------------------------------------- 特級
+            new PuzzleScenario
+            {
+                Id = "p401", Level = 4, Title = "墓地からの火", Goal = PuzzleGoal.LifeZero,
+                Me = Mine(U("ghoul"), U("rockfall", "shadow_hide", "fire_imp"), C(F, F, D), C(F, E), "berserker", "blaze_knight"),
+                Opponent = Foe(8, "ice_guard", "whitestone_sentry"),
+                Hint1 = "墓地の爆炎の狂戦士を手札に戻すと、このターンのコストが1少なくなります。壁を倒す役と、とどめの役を分けましょう。",
+                Hint2 = "火花の小鬼に「溶岩要塞」、影隠れに「記憶の継承」、爆炎の狂戦士に「炎上連撃」を連動させます。",
+                Note = "3つの連動の対象を、壁を倒す屍鬼と、とどめの小鬼に分けました。ブレイズの2枚目の1ダメージと、炎上連撃の1ダメージも効いています。",
+                Solution = new[]
+                {
+                    PuzzleMove.Charge("rockfall", E), PuzzleMove.Play("fire_imp").Link(F, E, U("ghoul")), PuzzleMove.Play("shadow_hide", "fire_imp").Link(D, E, U("berserker")),
+                    PuzzleMove.Play("berserker").Link(F, F, U("fire_imp")), PuzzleMove.Attack("ghoul", "!ice_guard"), PuzzleMove.Attack("berserker", "!whitestone_sentry"),
+                    PuzzleMove.Attack("fire_imp", "!"),
+                },
+            },
+            new PuzzleScenario
+            {
+                Id = "p402", Level = 4, Title = "二度のチャージ", Goal = PuzzleGoal.LifeZero,
+                Me = Mine(U("old_golem"), U("fire_imp", "squirrel", "vein_digger", "tailwind_sprite"), C(G, E), C(F)),
+                Opponent = Foe(11, "ice_guard"),
+                Hint1 = "地脈の掘り手を使うと、もう1回チャージできます。使える反応を見送って、残響をためるのも手です。",
+                Hint2 = "追い風の精に「疾風連舞」（風＋風）を連動させ、あとから「炎上連撃」（火＋火）を起こします。",
+                Note = "使える反応をあえて見送り、火の残響を2個ためるのが鍵です。掘り手に「溶岩要塞」を連動させると、残響が足りなくなります。",
+                Solution = new[]
+                {
+                    PuzzleMove.Charge("fire_imp", F), PuzzleMove.Play("vein_digger"), PuzzleMove.Charge("squirrel", G), PuzzleMove.Play("tailwind_sprite").Link(G, G, U("old_golem")),
+                    PuzzleMove.Attack("old_golem", "!ice_guard"), PuzzleMove.Attack("old_golem", "!"), PuzzleMove.React(F, F, U("tailwind_sprite")), PuzzleMove.Attack("tailwind_sprite", "!"),
+                },
+            },
+            new PuzzleScenario
+            {
+                Id = "p403", Level = 4, Title = "誰も欠けずに", Goal = PuzzleGoal.WipeKeepAll,
+                Me = Mine(U("berserker", "rock_ram"), U("wave_sprite", "stone_skin", "furnace"), C(W, E, E), C(G)),
+                Opponent = Foe(Rules.StartingLife, "wave_sprite", "ice_guard", "shadow_assassin"),
+                Hint1 = "2体で3体を倒すので、どちらかが2回攻撃します。ターン終了で強化が切れても倒れないように割り当てましょう。",
+                Hint2 = "岩の鎧に「溶岩要塞」（火＋土）、小波の精に「清風の巡り」（水＋風）を連動させます。",
+                Note = "だれが2回攻撃し、だれが強化を受けるかの役割分担です。強化の割り当て方は1つではなく、ほかの解き方もあります。",
+                Solution = new[]
+                {
+                    PuzzleMove.Charge("furnace", F), PuzzleMove.Play("stone_skin", "berserker").Link(E, F, U("berserker")), PuzzleMove.Play("wave_sprite").Link(W, G, U("berserker")),
+                    PuzzleMove.Attack("berserker", "!ice_guard"), PuzzleMove.Attack("berserker", "!wave_sprite"), PuzzleMove.Attack("rock_ram", "!shadow_assassin"), PuzzleMove.End(),
+                },
+            },
+        });
+
+        public static PuzzleScenario Get(string id) { foreach (var p in All) if (p.Id == id) return p; return null; }
+
+        public static List<PuzzleScenario> OfLevel(int level) { var l = new List<PuzzleScenario>(); foreach (var p in All) if (p.Level == level) l.Add(p); return l; }
+
+        /// <summary>並び順の次の問題（最後なら null）。</summary>
+        public static PuzzleScenario After(PuzzleScenario p) { for (int i = 0; i + 1 < All.Count; i++) if (All[i] == p) return All[i + 1]; return null; }
+
+        /// <summary>局面のエネルギーに置くカード（属性ごとに 1 種）。</summary>
+        static string EnergyCard(CardColor c)
+        {
+            switch (c)
+            {
+                case CardColor.Fire: return "fire_imp";
+                case CardColor.Water: return "wave_sprite";
+                case CardColor.Nature: return "tailwind_sprite";
+                case CardColor.Earth: return "clay_gnome";
+                case CardColor.Light: return "squire";
+                case CardColor.Dark: return "shadow_familiar";
+                default: return DeckCard;
+            }
+        }
+
+        public static GameState Build(PuzzleScenario sc)
+        {
+            // 融合度 9 以上で始めるなら、段階の +1/+1 と特異点の開始ターンを自分で用意する必要がある（12 問には無い）
+            if (sc.Fusion >= (int)FusionStage.Fusion) throw new NotSupportedException(sc.Id + ": Fusion " + sc.Fusion);
+            var s = new GameState { Active = 0, FirstPlayer = 0, TurnNumber = StartTurn, FusionGauge = sc.Fusion, Config = new GameConfig { MaxFusionGauge = MaxFusion } };
+            // 乱数は使わない問題だけだが、既定値（0）に依存しないよう固定の種を入れる
+            s.Seed = 1; s.RngState = GameState.InitialRngState(1);
+            for (int p = 0; p < 2; p++)
+            {
+                var side = p == 0 ? sc.Me : sc.Opponent;
+                var ps = new PlayerState { Index = p, Life = side.Life, MulliganDone = true };
+                s.Players[p] = ps;
+                for (int i = 0; i < DeckCount; i++) Add(s, ps.Deck, p, DeckCard, Zone.Deck);
+                foreach (var id in side.Hand) Add(s, ps.Hand, p, id, Zone.Hand);
+                foreach (var c in side.Energy) Add(s, ps.Energy, p, EnergyCard(c), Zone.Energy).ChargeColor = c;
+                foreach (var id in side.Board) Add(s, ps.Battle, p, id, Zone.Battle).EnterOrder = ++s.EnterCounter;
+                foreach (var id in side.Graveyard) Add(s, ps.Graveyard, p, id, Zone.Graveyard);
+                foreach (var c in side.Resonance) ps.Resonance[(int)c]++;
+            }
+            return s;
+        }
+
+        static CardInstance Add(GameState s, List<CardInstance> list, int owner, string id, Zone zone)
+        {
+            var c = new CardInstance { Id = s.NextInstanceId++, Def = CardDatabase.Get(id), Owner = owner, Zone = zone };
+            list.Add(c);
+            return c;
+        }
+    }
+
+    // ==================================================================== 進行の保存
+
+    public enum PuzzleStatus { None, Clear, ClearNoHint }
+
+    /// <summary>
+    /// パズルの記録（settings.txt の puzzle.* のキー）。読み書きは純粋関数で、ファイルには触れない。
+    /// 段階の解放は、クリアの記録と「すべて開く」から決まる（クリアの記録は消えないので、開いた段階が閉じることは無い）。
+    /// </summary>
+    public sealed class PuzzleProgress
+    {
+        public const string Prefix = "puzzle.";
+        public const string KeyVersion = Prefix + "version", KeyUnlockAll = Prefix + "unlock_all";
+        public const string ValueClear = "clear", ValueNoHint = "clear_nohint";
+        public const int FormatVersion = 1;
+
+        readonly Dictionary<string, PuzzleStatus> status = new Dictionary<string, PuzzleStatus>();
+        /// <summary>設定の「すべて開く」。</summary>
+        public bool UnlockAll;
+
+        public PuzzleStatus StatusOf(string id) { PuzzleStatus s; return id != null && status.TryGetValue(id, out s) ? s : PuzzleStatus.None; }
+
+        /// <summary>解けた。「ヒントなしでクリア」は、あとからヒントありで解いても消えない。</summary>
+        public void Clear(string id, bool usedHint)
+        {
+            if (Puzzles.Get(id) == null || StatusOf(id) == PuzzleStatus.ClearNoHint) return;
+            status[id] = usedHint ? PuzzleStatus.Clear : PuzzleStatus.ClearNoHint;
+        }
+
+        public int ClearedIn(int level) { int n = 0; foreach (var p in Puzzles.OfLevel(level)) if (StatusOf(p.Id) != PuzzleStatus.None) n++; return n; }
+        public int ClearedCount { get { return status.Count; } }
+
+        /// <summary>初級は最初から。次の段階は、前の段階を 3 問中 2 問解くと開く。</summary>
+        public bool IsOpen(int level) { return level <= 1 || UnlockAll || ClearedIn(level - 1) >= Puzzles.NeededToUnlock; }
+
+        public static PuzzleProgress Read(SettingsDoc doc)
+        {
+            var p = new PuzzleProgress();
+            if (doc == null) return p;
+            foreach (var sc in Puzzles.All)
+            {
+                string v = doc.Get(Prefix + sc.Id);
+                if (v == ValueClear) p.status[sc.Id] = PuzzleStatus.Clear;
+                else if (v == ValueNoHint) p.status[sc.Id] = PuzzleStatus.ClearNoHint;
+            }
+            p.UnlockAll = doc.Get(KeyUnlockAll) == "1";
+            return p;
+        }
+
+        /// <summary>文書に書き込む（未クリアの問題は行を作らない。ほかのキーには触れない）。</summary>
+        public void Write(SettingsDoc doc)
+        {
+            doc.Set(KeyVersion, FormatVersion.ToString(CultureInfo.InvariantCulture));
+            foreach (var sc in Puzzles.All)
+            {
+                var s = StatusOf(sc.Id);
+                doc.Set(Prefix + sc.Id, s == PuzzleStatus.Clear ? ValueClear : s == PuzzleStatus.ClearNoHint ? ValueNoHint : null);
+            }
+            doc.Set(KeyUnlockAll, UnlockAll ? "1" : null);
+        }
+    }
+
+    // ==================================================================== 1 回分の出題
+
+    public enum PuzzleOutcome { Playing, Cleared, Missed }
+
+    /// <summary>1 問を 1 回解く間の状態。行動を Apply で受け取り、目標の判定と、想定解の次の手を決める。</summary>
+    public sealed class PuzzleSession
+    {
+        public const int Human = 0, Cpu = 1, HintLevels = 3;
+        public readonly PuzzleScenario Scenario;
+        public readonly GameEngine Engine;
+        public PuzzleOutcome Outcome { get; private set; }
+        /// <summary>これまでに開いたヒントの段階（0〜3）。1 以上なら「ヒントなし」にはならない。</summary>
+        public int HintLevel { get; private set; }
+
+        readonly List<int> allies = new List<int>();
+        readonly List<GameAction> applied = new List<GameAction>();
+        readonly List<PuzzleMove> remaining;
+        PuzzleMove next;
+        int nextAt = -1;
+
+        /// <summary>hintLevel は、同じ問題を「最初から」やり直すときに引き継ぐヒントの段階。</summary>
+        public PuzzleSession(PuzzleScenario scenario, int hintLevel = 0)
+        {
+            Scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
+            Engine = GameEngine.FromState(Puzzles.Build(scenario));
+            Engine.PlayerNames = new[] { "あなた", "相手" };
+            HintLevel = Math.Max(0, Math.Min(HintLevels, hintLevel));
+            foreach (var u in Engine.State.Players[Human].Battle) allies.Add(u.Id);
+            remaining = new List<PuzzleMove>(scenario.Solution);
+        }
+
+        public ActionResult Apply(GameAction a)
+        {
+            bool mine = Outcome == PuzzleOutcome.Playing && a.Player == Human && a.Type != ActionType.Concede;
+            // 照合は適用前の盤面で行う（適用後はカードの居場所が変わる）
+            int match = mine ? remaining.FindIndex(m => MatchesSafely(m, a)) : -1;
+            var res = Engine.Apply(a);
+            if (!res.Ok || !mine) return res;
+            applied.Add(a);
+            if (match >= 0) remaining.RemoveAt(match);
+            Outcome = Judge(Scenario, Engine.State, allies);
+            return res;
+        }
+
+        bool MatchesSafely(PuzzleMove m, GameAction a)
+        {
+            bool needsCard = a.Type == ActionType.Charge || a.Type == ActionType.Play || a.Type == ActionType.Attack;
+            if (needsCard && Engine.State.Find(a.CardId) == null) return false;
+            if (a.Type == ActionType.Attack && a.Target.Kind != TargetKind.Player && Engine.State.Find(a.Target.UnitId) == null) return false;
+            return m.Matches(a, Engine.State);
+        }
+
+        /// <summary>目標の判定。「とどめ」は相手のライフが 0 になった瞬間、「制圧」はターン終了の処理が終わったあと。</summary>
+        public static PuzzleOutcome Judge(PuzzleScenario sc, GameState s, IList<int> allies)
+        {
+            bool over = s.IsOver || s.TurnNumber != Puzzles.StartTurn;
+            if (!over) return PuzzleOutcome.Playing;
+            if (sc.Goal == PuzzleGoal.LifeZero) return s.IsOver && s.Winner == Human && s.Players[Cpu].Life <= 0 ? PuzzleOutcome.Cleared : PuzzleOutcome.Missed;
+            if (s.IsOver || s.Players[Cpu].Battle.Count > 0) return PuzzleOutcome.Missed;
+            foreach (var id in allies) if (!s.Players[Human].Battle.Exists(u => u.Id == id)) return PuzzleOutcome.Missed;
+            return PuzzleOutcome.Cleared;
+        }
+
+        /// <summary>次の段階のヒントを開く（3 段階目まで）。</summary>
+        public void OpenHint() { if (HintLevel < HintLevels) HintLevel++; }
+
+        /// <summary>
+        /// 想定解の次の 1 手。順番を入れ替えていても、残りの手で目標に届くなら案内する。届かなければ null（最初からやり直すように出す）。
+        /// </summary>
+        public PuzzleMove NextMove()
+        {
+            if (Outcome != PuzzleOutcome.Playing) return null;
+            if (nextAt == applied.Count) return next;
+            nextAt = applied.Count;
+            next = null;
+            // 選択待ちの途中は盤面を複製できないので、最初から同じ行動を適用し直して試す
+            var trial = GameEngine.FromState(Puzzles.Build(Scenario));
+            foreach (var a in applied) if (!trial.Apply(a).Ok) return null;
+            foreach (var m in remaining)
+            {
+                var a = m.ToAction(trial.State, Human);
+                if (!a.HasValue || !trial.Apply(a.Value).Ok) return null;
+                var o = Judge(Scenario, trial.State, allies);
+                if (o == PuzzleOutcome.Missed) return null;
+                if (o == PuzzleOutcome.Cleared) return next = remaining[0];
+            }
+            return null;
+        }
+
+        /// <summary>光の案内に使う、次の 1 手の行動。</summary>
+        public GameAction? NextStep()
+        {
+            var m = NextMove();
+            return m != null ? m.ToAction(Engine.State, Human) : null;
+        }
+
+        /// <summary>ヒントの文（level は 1〜3）。</summary>
+        public string HintText(int level)
+        {
+            if (level == 1) return Scenario.Hint1;
+            if (level == 2) return Scenario.Hint2;
+            var m = NextMove();
+            return m != null ? "次の手：" + m.Text : "今の盤面からは、想定した手順に戻れません。「最初から」を押すと、1手目から案内します。";
+        }
+
+        /// <summary>目標の帯に出す今の状況。</summary>
+        public static string ProgressText(PuzzleGoal goal, int foeLife, int foeUnits)
+        {
+            return goal == PuzzleGoal.LifeZero ? "相手のライフ " + Math.Max(0, foeLife) + "　／　このターンのうちに" : "相手のユニット 残り" + foeUnits + "体　／　ターン終了のあとで判定";
+        }
+
+        /// <summary>結果の文（解けたら解説、届かなければ足りなかった所）。</summary>
+        public string ResultText
+        {
+            get
+            {
+                if (Outcome == PuzzleOutcome.Cleared) return Scenario.Note;
+                if (Outcome != PuzzleOutcome.Missed) return "";
+                var foe = Engine.State.Players[Cpu];
+                if (Scenario.Goal == PuzzleGoal.LifeZero) return "相手のライフが" + Math.Max(0, foe.Life) + "残りました。";
+                var sb = new StringBuilder();
+                if (foe.Battle.Count > 0) sb.Append("相手のユニットが").Append(foe.Battle.Count).Append("体残りました。");
+                foreach (var id in allies)
+                    if (!Engine.State.Players[Human].Battle.Exists(u => u.Id == id)) sb.Append("味方の").Append(Engine.State.Find(id).Def.Name).Append("が場に残りませんでした。");
+                return sb.ToString();
+            }
+        }
     }
 }
