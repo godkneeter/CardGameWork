@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using MiraesChronicle.Core;
+using MiraesChronicle.Core.Puzzle;
 using MiraesChronicle.Core.Tutorial;
 using UnityEngine;
 
@@ -78,6 +79,39 @@ namespace MiraesChronicle.View
             catch (Exception e)
             {
                 if (!warnedSave) { warnedSave = true; Debug.LogWarning("[EnergyCharge] settings.txt にチュートリアルの進行を保存できません（" + OneLine(e) + "）"); }
+                return false;
+            }
+        }
+
+        // ---- MC-20261231-02: パズルの記録（puzzle.* のキー。パズルを使わなければ行を足さない）
+        static PuzzleProgress puzzle;
+
+        /// <summary>パズルの記録。書けない環境でも、起動中はこの値で進められる。</summary>
+        public static PuzzleProgress Puzzle
+        {
+            get
+            {
+                LoadSetupOnce();
+                return puzzle ?? (puzzle = PuzzleProgress.Read(doc));
+            }
+        }
+
+        /// <summary>パズルの記録を保存する（チュートリアルと同じ原子的な書き込み）。保存できたら true。</summary>
+        public static bool SavePuzzle()
+        {
+            var p = Puzzle;
+            if (doc != null && !doc.CanSave) return false;
+            try
+            {
+                var next = doc == null ? new SettingsDoc() : SettingsCodec.Parse(SettingsCodec.Encode(doc));
+                p.Write(next);
+                DeckStore.WriteAtomic(FilePath, SettingsCodec.Encode(next), null, false);
+                doc = next;
+                return true;
+            }
+            catch (Exception e)
+            {
+                if (!warnedSave) { warnedSave = true; Debug.LogWarning("[EnergyCharge] settings.txt にパズルの記録を保存できません（" + OneLine(e) + "）"); }
                 return false;
             }
         }
@@ -210,7 +244,7 @@ namespace MiraesChronicle.View
         public static void ResetForTest()
         {
             loaded = false; warnedSave = false; warnedLoad = false;
-            doc = null; haveLast = false; lastPlayer = null; lastCpu = null; restoredPlayer = null; tutorial = null;
+            doc = null; haveLast = false; lastPlayer = null; lastCpu = null; restoredPlayer = null; tutorial = null; puzzle = null;
             LastLoadBroken = false; LastSaveWrote = false;
         }
 

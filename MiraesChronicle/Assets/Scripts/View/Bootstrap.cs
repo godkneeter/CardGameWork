@@ -200,6 +200,7 @@ namespace MiraesChronicle.View
             yield return SevenColorBattleTests();
             yield return CrossingDraftShot();
             yield return TutorialTests();
+            yield return PuzzleTests();
 
             // ---- CPU 同士の対戦。game0 は土×闇（ID を指定。-games 2 でも新しい属性が必ず出る: review_C T-2）
             var decks = DeckDefinitions.All;
@@ -1756,6 +1757,139 @@ namespace MiraesChronicle.View
                 Click(target);
             }
             yield return new WaitForSecondsRealtime(0.5f);
+        }
+
+        // ------------------------------------------------------------ MC-20261231-02: 固定局面（パズル）
+        // タイトル → 問題を選ぶ → 失敗と「最初から」→ ヒント 3 段階 → 12 問を光の案内だけで解く → 解放・記録・「すべて開く」。
+        // 音は AutoTest 全体の設定（アプリの音量 10%）のまま。写真は 42 番から。
+
+        IEnumerator PuzzleTests()
+        {
+            report.WriteLine("[puzzle]");
+            if (!ResetSettingsFile("puzzle")) yield break;
+            SettingsStore.LoadSetupOnce();
+
+            ScreenRouter.ShowTitle();
+            yield return new WaitForSecondsRealtime(0.4f);
+            Click(FindInCurrent("Puzzle"));
+            yield return new WaitForSecondsRealtime(0.4f);
+            Expect(CurrentAs<PuzzleScreen>() != null, "title > パズル opens the puzzle list");
+            Expect(PuzzleOpen("Level1/P101") && !PuzzleOpen("Level2/P201") && !PuzzleOpen("Level3/P301") && !PuzzleOpen("Level4/P401"), "only 初級 is open at first");
+            yield return Shot("42_puzzle_list");
+
+            // 何もせずにターン終了 → 届かない → 最初から（ヒントは 0 のまま）
+            Click(FindInCurrent("Level1/P101"));
+            yield return null;
+            var bs = CurrentAs<BattleScreen>();
+            yield return PuzzleWait(bs);
+            Expect(bs != null && bs.PuzzleId == "p101" && bs.transform.Find("Goal") != null && bs.transform.Find("RestartPuzzle") != null, "P101 starts with the goal strip and 最初から");
+            yield return Shot("43_puzzle_battle");
+            Click(bs.transform.Find("EndTurn").gameObject);
+            yield return PuzzleResultWait(bs);
+            Expect(bs.PuzzleOutcomeNow == MiraesChronicle.Core.Puzzle.PuzzleOutcome.Missed && SettingsStore.Puzzle.ClearedCount == 0, "ending the turn misses the goal and records nothing");
+            yield return Shot("44_puzzle_missed");
+            Click(FindInCurrent("Modal/PuzzleResultShade/PuzzleResult/Choice0"));
+            yield return null;
+            bs = CurrentAs<BattleScreen>();
+            yield return PuzzleWait(bs);
+            Expect(bs != null && bs.PuzzleId == "p101" && bs.PuzzleHintLevel == 0, "最初から restarts the same puzzle");
+
+            // ヒント：枠を開いただけでは使ったことにならない → ①②③ → ③で光が出る → 閉じると消える
+            Click(bs.transform.Find("PuzzleHint").gameObject);
+            yield return null;
+            Expect(bs.PuzzleHintText != null && bs.PuzzleHintLevel == 0, "opening the hint panel does not use a hint");
+            for (int level = 1; level <= 3; level++)
+            {
+                Click(bs.transform.Find("PuzzleHintPanel/Tab" + level).gameObject);
+                yield return null; yield return null;
+                Expect(bs.PuzzleHintLevel == level && !string.IsNullOrEmpty(bs.PuzzleHintText), "hint " + level + " opens");
+                Expect((bs.transform.Find("HintLayer/Cue") != null) == (level == 3), "the light appears only with hint 3 (level " + level + ")");
+            }
+            yield return Shot("45_puzzle_hint3");
+            Click(bs.transform.Find("PuzzleHintPanel/Close").gameObject);
+            yield return null; yield return null;
+            Expect(bs.transform.Find("PuzzleHintPanel") == null && bs.transform.Find("HintLayer/Cue") == null, "closing the panel turns the light off");
+            yield return PuzzlePlay(bs, "p101");
+            Expect(SettingsStore.Puzzle.StatusOf("p101") == MiraesChronicle.Core.Puzzle.PuzzleStatus.Clear && ReadSettingsRaw().Contains("puzzle.p101=clear"), "P101 with hints is saved as clear");
+            Click(FindInCurrent("Modal/PuzzleResultShade/PuzzleResult/Choice0"));
+            yield return null;
+            Expect(CurrentAs<BattleScreen>() != null && CurrentAs<BattleScreen>().PuzzleId == "p102", "次の問題へ opens P102");
+
+            // 残り 11 問を、画面の部品を押して解く（ヒントは開かない）
+            foreach (var p in MiraesChronicle.Core.Puzzle.Puzzles.All)
+            {
+                if (p.Id == "p101") continue;
+                bs = ScreenRouter.StartPuzzle(p);
+                yield return PuzzleWait(bs);
+                var intro = FindInCurrent("Modal/PuzzleIntroShade/PuzzleIntro/OK");
+                Expect((intro != null) == (p.Intro != null), p.Label + (p.Intro != null ? " explains 融合 first" : " has no intro"));
+                if (intro != null) { yield return Shot("46_puzzle_intro"); Click(intro); yield return null; }
+                yield return PuzzlePlay(bs, p.Id);
+                Expect(SettingsStore.Puzzle.StatusOf(p.Id) == MiraesChronicle.Core.Puzzle.PuzzleStatus.ClearNoHint, p.Label + " is recorded as ヒントなしでクリア");
+                if (p.Id == "p102" || p.Id == "p403") yield return Shot(p.Id == "p102" ? "47_puzzle_clear" : "48_puzzle_clear_wipe");
+            }
+            SettingsStore.ResetForTest(); // 起動し直しても記録が残る
+            ScreenRouter.ShowPuzzles();
+            yield return new WaitForSecondsRealtime(0.4f);
+            Expect(SettingsStore.Puzzle.ClearedCount == 12 && PuzzleOpen("Level4/P403"), "records of 12 puzzles survive a restart");
+            yield return Shot("49_puzzle_list_done");
+
+            // 設定の「すべて開く」
+            ResetSettingsFile("puzzle unlock");
+            ScreenRouter.ShowTitle();
+            yield return null;
+            Click(FindInCurrent("Settings"));
+            yield return null;
+            yield return Shot("50_settings_puzzle");
+            Click(FindInCurrent(TitleScreen.SettingsPanelPath + "/" + TitleScreen.PuzzleOpenButtonName));
+            SettingsStore.ResetForTest();
+            ScreenRouter.ShowPuzzles();
+            yield return null;
+            Expect(PuzzleOpen("Level4/P401") && ReadSettingsRaw().Contains("puzzle.unlock_all=1"), "設定の「すべて開く」 opens every level (saved)");
+
+            ScreenRouter.ShowTitle();
+            yield return new WaitForSecondsRealtime(0.3f);
+            ResetSettingsFile("puzzle end");
+        }
+
+        static bool PuzzleOpen(string path)
+        {
+            var go = FindInCurrent(path);
+            return go != null && go.GetComponent<UnityEngine.UI.Button>().interactable;
+        }
+
+        /// <summary>操作待ちになるまで待つ（最大 20 秒）。</summary>
+        IEnumerator PuzzleWait(BattleScreen bs)
+        {
+            float t0 = Time.realtimeSinceStartup;
+            while (bs != null && !bs.PuzzleWaiting && Time.realtimeSinceStartup - t0 < 20f) yield return null;
+            Expect(bs != null && bs.PuzzleWaiting, "puzzle waits for input");
+            yield return null;
+        }
+
+        IEnumerator PuzzleResultWait(BattleScreen bs)
+        {
+            float t0 = Time.realtimeSinceStartup;
+            while (bs != null && !bs.PuzzleResultShown && Time.realtimeSinceStartup - t0 < 20f) yield return null;
+            yield return new WaitForSecondsRealtime(0.4f);
+        }
+
+        /// <summary>想定解の次に押す所を、画面の部品に対して押して最後まで進める。</summary>
+        IEnumerator PuzzlePlay(BattleScreen bs, string id)
+        {
+            float t0 = Time.realtimeSinceStartup;
+            while (bs != null && !bs.PuzzleResultShown && Time.realtimeSinceStartup - t0 < 60f)
+            {
+                yield return null;
+                if (!bs.PuzzleWaiting) continue;
+                yield return null;
+                if (!bs.PuzzleWaiting) continue;
+                var target = bs.TestCueTarget();
+                if (target == null) { Expect(false, id + ": no next step to click"); yield break; }
+                Click(target);
+            }
+            yield return PuzzleResultWait(bs);
+            Expect(bs != null && bs.PuzzleResultShown && bs.PuzzleOutcomeNow == MiraesChronicle.Core.Puzzle.PuzzleOutcome.Cleared, id + " is cleared through the UI");
         }
 
         IEnumerator Shot(string name)

@@ -5,6 +5,7 @@ using MiraesChronicle.AI;
 using MiraesChronicle.Core;
 using MiraesChronicle.Core.Interaction;
 using MiraesChronicle.Core.Presentation;
+using MiraesChronicle.Core.Puzzle;
 using MiraesChronicle.Core.Tutorial;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -152,7 +153,7 @@ namespace MiraesChronicle.View
         }
 
         /// <summary>対戦画面を作る。デッキが無効なら作らずに null を返す（CardDatabase.Get の例外で画面が固まるのを防ぐ）。</summary>
-        public static BattleScreen Create(RectTransform stage, DeckSpec player, DeckSpec cpu, bool autoPlay, int seed, CardColor? fieldColor = null, CpuLevel level = CpuLevels.Default, TutorialStep tutorial = null)
+        public static BattleScreen Create(RectTransform stage, DeckSpec player, DeckSpec cpu, bool autoPlay, int seed, CardColor? fieldColor = null, CpuLevel level = CpuLevels.Default, TutorialStep tutorial = null, PuzzleSession puzzleSession = null)
         {
             string w1 = ScreenRouter.BattleBlockReason(player), w2 = ScreenRouter.BattleBlockReason(cpu);
             if (w1 != null || w2 != null)
@@ -169,6 +170,7 @@ namespace MiraesChronicle.View
             bs.AutoPlay = autoPlay;
             bs.Level = level;
             bs.tutorialStep = tutorial;
+            bs.puzzle = puzzleSession;
             bs.seed = seed;
             bs.FieldColor = fieldColor ?? BattleField.MainColor(player.Cards);
             bs.BuildLayout();
@@ -294,6 +296,7 @@ namespace MiraesChronicle.View
             UIFactory.Stretch(modal);
             escMenu = EscMenu.Create(modal, this);
             if (InTutorial) BuildTutorialLayout();
+            if (InPuzzle) BuildPuzzleLayout();
         }
 
         static Color WithAlpha(Color c, float a) { return new Color(c.r, c.g, c.b, a); }
@@ -409,24 +412,27 @@ namespace MiraesChronicle.View
         IEnumerator MainLoop()
         {
             if (tutorialStep != null && !tutorialStep.IsMatch) session = new TutorialSession(tutorialStep.Number); // MC-20261223-07: 固定局面
-            engine = session != null ? session.Engine : new GameEngine();
-            engine.PlayerNames = new[] { "あなた", "CPU" };
+            bool fixedField = session != null || puzzle != null; // 局面から始める（開始の処理・マリガンは無い）
+            engine = puzzle != null ? puzzle.Engine : session != null ? session.Engine : new GameEngine();
+            if (puzzle == null) engine.PlayerNames = new[] { "あなた", "CPU" };
             cpu = AutoPlay ? new CpuPlayer(Cpu) : new CpuPlayer(Cpu, Level);
             if (AutoPlay) autoHuman = new CpuPlayer(Human);
             var pc = new List<string>(playerDeck.Cards); var cc = new List<string>(cpuDeck.Cards);
-            mirror = session != null ? BoardMirror.FromState(engine.State) : new BoardMirror(pc.Count, cc.Count);
+            mirror = fixedField ? BoardMirror.FromState(engine.State) : new BoardMirror(pc.Count, cc.Count);
             SfxPlayer.Battle(mirror, FieldColor);
-            var startEvents = session != null ? new List<GameEvent>()
+            var startEvents = fixedField ? new List<GameEvent>()
                 : InTutorial ? engine.StartGame(seed, pc, cc, -1, TutorialSteps.MatchConfig()) // 初戦は境界融合を接触で止める
                 : engine.StartGame(seed, pc, cc, -1);
             ism = new InteractionStateMachine(engine, Human);
             ism.Lock();
-            if (session != null) AddLog("練習 S" + tutorialStep.Number + "「" + tutorialStep.Title + "」");
+            if (puzzle != null) AddLog("パズル " + puzzle.Scenario.Label + "「" + puzzle.Scenario.Title + "」" + puzzle.Scenario.GoalText);
+            else if (session != null) AddLog("練習 S" + tutorialStep.Number + "「" + tutorialStep.Title + "」");
             else AddLog("あなた：「" + UIFactory.SafeText(playerDeck.Name) + "」 / CPU：「" + UIFactory.SafeText(cpuDeck.Name) + "」" + (AutoPlay ? "" : "（強さ：" + CpuLevels.Name(Level) + "）"));
             yield return PlayEvents(startEvents);
             if (InTutorial) yield return TutorialOpening(startEvents);
+            if (InPuzzle) PuzzleOpening();
 
-            while (!engine.State.IsOver && !ScenarioEnded)
+            while (!engine.State.IsOver && !ScenarioEnded && !PuzzleEnded)
             {
                 while (TestPaused && !engine.State.IsOver) { PausedAtCheckpoint = true; yield return null; }
                 PausedAtCheckpoint = false;
@@ -467,7 +473,7 @@ namespace MiraesChronicle.View
                     if (pending == null) break;
                     var action = pending.Value;
                     pending = null;
-                    var res = session != null ? session.Apply(action) : engine.Apply(action);
+                    var res = puzzle != null ? puzzle.Apply(action) : session != null ? session.Apply(action) : engine.Apply(action);
                     BattleSounds.OnAction(res, SfxPlayer.PlayEffect);
                     if (!res.Ok)
                     {
@@ -478,10 +484,12 @@ namespace MiraesChronicle.View
                     ClearPopup();
                     yield return PlayEvents(res.Events);
                     if (InTutorial) TutorialAfterAction(res.Events);
+                    if (InPuzzle) PuzzleAfterAction();
                 }
             }
-            if (session != null) ism.Lock(); else ism.Sync();
+            if (fixedField) ism.Lock(); else ism.Sync();
             SyncBoard();
+            if (InPuzzle) { ShowPuzzleResult(); yield break; }
             if (InTutorial) { ShowTutorialResult(); yield break; }
             if (OnGameFinished != null) OnGameFinished(this);
             else
@@ -1689,6 +1697,7 @@ namespace MiraesChronicle.View
             myLifeText.text = Mathf.Max(0, me.Life).ToString();
             oppLifeText.text = Mathf.Max(0, op.Life).ToString();
             if (InTutorial) SyncGoal(op.Life);
+            if (InPuzzle && goalSub != null) goalSub.text = PuzzleSession.ProgressText(puzzle.Scenario.Goal, op.Life, op.Battle.Count);
             myLeaderText.text = "山札 " + me.DeckCount + "　墓地 " + me.GraveCount + "\n手札 " + me.Hand.Count;
             oppLeaderText.text = "山札 " + op.DeckCount + "　墓地 " + op.GraveCount + "\n手札 " + op.Hand.Count;
             if (myDeckText != null) myDeckText.text = me.DeckCount.ToString();
@@ -1699,7 +1708,7 @@ namespace MiraesChronicle.View
             {
                 var s = engine.State;
                 int a = mirror.Active < 0 ? s.Active : mirror.Active;
-                turnText.text = (a == Human ? "あなたのターン" : "CPUのターン") + "（" + Mathf.Max(1, s.PlayerTurnOf(a)) + "ターン目）";
+                turnText.text = (a == Human ? "あなたのターン" : InPuzzle ? "相手のターン" : "CPUのターン") + "（" + Mathf.Max(1, s.PlayerTurnOf(a)) + "ターン目）";
                 turnText.color = a == Human ? Palette.Highlight : new Color(1f, 0.6f, 0.55f);
             }
         }
@@ -1828,7 +1837,7 @@ namespace MiraesChronicle.View
             else if (st == UiState.CpuTurn && !es.IsOver && InteractionStateMachine.NextActor(es) == Cpu && (es.InMulligan || es.Pending.Kind != PendingChoiceKind.None))
                 banner = es.InMulligan ? "CPUがマリガン中…" : "CPUが選択中…";
             else if (session != null && !ScenarioEnded && es.Active == Cpu) banner = "練習：相手は動きません";
-            else if (myTurn && st == UiState.Idle && !AutoPlay && !InTutorial) banner = HintText(); // チュートリアルは解説の吹き出しで案内する
+            else if (myTurn && st == UiState.Idle && !AutoPlay && !InTutorial && !InPuzzle) banner = HintText(); // チュートリアルは解説の吹き出しで案内する
             bannerText.text = banner;
             bool showSkip = st == UiState.Targeting && ism.TargetOptional;
             bool showCancel = st == UiState.Targeting || st == UiState.AttackSelect;
@@ -2273,6 +2282,7 @@ namespace MiraesChronicle.View
         {
             if (AutoPlay) return;
             if (InTutorial) TickTutorial();
+            if (InPuzzle) TickPuzzle();
             // MC-20261217-06: 開発者用。F8 で相手（CPU）の速さを通常／高速に切り替える（設定画面と同じ値。保存される）
             if (Input.GetKeyDown(KeyCode.F8)) ToggleCpuPace();
             if (Input.GetKeyDown(KeyCode.Escape))
@@ -2319,7 +2329,7 @@ namespace MiraesChronicle.View
         public bool IsTutorialScenario { get { return tutorialStep != null && !tutorialStep.IsMatch; } }
         public int TutorialStepNumber { get { return tutorialStep != null ? tutorialStep.Number : 0; } }
         bool ScenarioEnded { get { return session != null && session.Outcome != TutorialOutcome.Playing; } }
-        LayoutBox DetailBox { get { return InTutorial ? TutorialLayout.Detail : BattleLayout.Detail; } }
+        LayoutBox DetailBox { get { return InTutorial || InPuzzle ? TutorialLayout.Detail : BattleLayout.Detail; } }
         /// <summary>止める型の解説が出ている（右クリック・ESC の取り消しを受け付けない）。</summary>
         bool HintBlocks { get { return hint != null && hintBlocking; } }
 
@@ -2559,9 +2569,9 @@ namespace MiraesChronicle.View
 
         void TickCue(bool waiting)
         {
-            bool on = session != null && waiting && (session.Forced || guide);
+            bool on = waiting && (puzzle != null ? PuzzleCueOn : session != null && (session.Forced || guide));
             string sig = on ? uiSig + "/" + ism.ReactSlot + "/" + (ism.ReactPicks != null ? ReactPickCount() : 0) + "/" + ism.SelectedOption : null;
-            if (sig != cueSig) { cueSig = sig; cue = on ? TutorialCue.For(ism, session.NextStep()) : default(TutorialCue); }
+            if (sig != cueSig) { cueSig = sig; cue = on ? TutorialCue.For(ism, NextGuidedStep()) : default(TutorialCue); }
             var target = CueTarget(cue);
             if (target == null) { ClearCue(); return; }
             if (cueRoot == null)
@@ -2729,8 +2739,8 @@ namespace MiraesChronicle.View
         /// <summary>案内つき・手順の光を今の盤面の正解から求め、押す物を返す（解説が無いときに使う）。</summary>
         public GameObject TestCueTarget()
         {
-            if (session == null || ism == null) return null;
-            var c = TutorialCue.For(ism, session.NextStep());
+            if ((session == null && puzzle == null) || ism == null) return null;
+            var c = TutorialCue.For(ism, NextGuidedStep());
             var rt = CueTarget(c);
             if (rt == null) return null;
             return c.Kind == TutorialCueKind.Leader ? rt.Find("Bg").gameObject : rt.gameObject;
@@ -2752,6 +2762,168 @@ namespace MiraesChronicle.View
             return ok != null ? ok.gameObject : bubble.gameObject;
         }
         public int FusionCap { get { return engine != null && engine.State != null ? engine.State.Config.MaxFusionGauge : 0; } }
+    }
+
+    // ================================================================== MC-20261231-02: 固定局面（パズル）
+    // 判定・ヒントの文・次の 1 手は Core の MiraesChronicle.Core.Puzzle にあり、ここは表示と入力だけを受け持つ。
+    // 光の案内（TickCue）と目標の帯は、チュートリアルの部品を使い回す。
+    public sealed partial class BattleScreen
+    {
+        /// <summary>ヒントの枠。相手の手札の右上（パズルの相手は手札 2 枚・エネルギー 0 なので空いている）。</summary>
+        static readonly LayoutBox PuzzleHintBox = new LayoutBox(962, 8, 530, 214);
+        static readonly string[] HintNames = { "①着眼点", "②使う反応", "③次の手" };
+
+        PuzzleSession puzzle;
+        bool puzzleRetry, puzzleShowHint;
+        RectTransform hintPanel;
+        int hintTab;            // 見ているヒント（1〜3。0 = まだ開いていない）
+        bool puzzleResultShown;
+
+        public bool InPuzzle { get { return puzzle != null; } }
+        bool PuzzleEnded { get { return puzzle != null && puzzle.Outcome != PuzzleOutcome.Playing; } }
+        /// <summary>手順の光は、ヒント③を開いて見ている間だけ出す（枠を閉じると消える）。</summary>
+        bool PuzzleCueOn { get { return hintPanel != null && hintTab == PuzzleSession.HintLevels && puzzle.HintLevel >= PuzzleSession.HintLevels; } }
+        GameAction? NextGuidedStep() { return puzzle != null ? puzzle.NextStep() : session.NextStep(); }
+
+        /// <summary>パズルの画面を作る。背景とBGMは、チュートリアルの固定局面と同じ。</summary>
+        public static BattleScreen CreatePuzzle(RectTransform stage, PuzzleScenario p, int hintLevel, bool retry, bool showHint)
+        {
+            if (p == null) return null;
+            var mine = DeckSpec.FromPreset(DeckDefinitions.Get(TutorialSteps.MatchPlayerDeck));
+            var foe = DeckSpec.FromPreset(DeckDefinitions.Get(TutorialSteps.MatchCpuDeck));
+            var bs = Create(stage, mine, foe, false, 1, null, TutorialSteps.MatchLevel, null, new PuzzleSession(p, hintLevel));
+            if (bs != null) { bs.puzzleRetry = retry; bs.puzzleShowHint = showHint; }
+            return bs;
+        }
+
+        void BuildPuzzleLayout()
+        {
+            var strip = UIFactory.Panel(stage, "Goal", new Color(0.32f, 0.24f, 0.06f, 0.96f), false);
+            PlaceBox(strip.rectTransform, TutorialLayout.Goal);
+            UIFactory.AddOutline(strip, Palette.Accent, 1.5f);
+            goalText = UIFactory.Text(strip.transform, "Text", puzzle.Scenario.GoalText, 17, Palette.Accent, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIFactory.Place(goalText.rectTransform, 6, 1, 388, 23);
+            goalText.resizeTextForBestFit = true; goalText.resizeTextMinSize = 12; goalText.resizeTextMaxSize = 17;
+            goalSub = UIFactory.Text(strip.transform, "Sub", "", 13, Palette.Text, TextAnchor.MiddleCenter);
+            UIFactory.Place(goalSub.rectTransform, 6, 23, 388, 16);
+            oppLeaderRT.Find("Name").GetComponent<Text>().text = "相手";
+
+            var again = UIFactory.Button(stage, "RestartPuzzle", "最初から", 22, Palette.PanelLight, () => RestartPuzzle());
+            UIFactory.Place((RectTransform)again.transform, 1512, 910, 128, 64);
+            var hintButton = UIFactory.Button(stage, "PuzzleHint", "ヒント", 22, Palette.Button, () => { if (hintPanel != null) CloseHintPanel(); else OpenHintPanel(); });
+            UIFactory.Place((RectTransform)hintButton.transform, 1512, 984, 128, 64);
+
+            // 重なりの順：盤面 → 演出・選択パネル → 光の案内 → メニュー・拡大表示・結果
+            hintLayer = UIFactory.Rect(stage, "HintLayer");
+            UIFactory.Stretch(hintLayer);
+            overlay.SetAsLastSibling();
+            hintLayer.SetAsLastSibling();
+            modal.SetAsLastSibling();
+        }
+
+        /// <summary>この問題を最初から。開いたヒントの段階は引き継ぐ（一覧から開き直すと、ヒントなしに戻る）。</summary>
+        public void RestartPuzzle() { ScreenRouter.StartPuzzle(puzzle.Scenario, puzzle.HintLevel, true, hintPanel != null); }
+
+        void PuzzleOpening()
+        {
+            hintTab = puzzle.HintLevel;
+            if (puzzleShowHint) OpenHintPanel();
+            if (puzzle.Scenario.Intro == null || puzzleRetry) return;
+            var root = HowToPanel.Modal(modal, "PuzzleIntro", 900, 420);
+            var head = UIFactory.Text(root, "Head", puzzle.Scenario.Label + "「" + puzzle.Scenario.Title + "」", 38, Palette.Accent, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIFactory.Place(head.rectTransform, 0, 24, 900, 60);
+            var body = UIFactory.Text(root, "Body", puzzle.Scenario.Intro, 26, Palette.Text, TextAnchor.UpperLeft);
+            UIFactory.Place(body.rectTransform, 60, 104, 780, 200);
+            var ok = UIFactory.Button(root, "OK", "はじめる", 28, new Color(0.20f, 0.55f, 0.32f), () => Destroy(root.parent.gameObject));
+            UIFactory.Place((RectTransform)ok.transform, 300, 318, 300, 76);
+        }
+
+        void PuzzleAfterAction()
+        {
+            actionsApplied++;
+            if (hintPanel != null && hintTab == PuzzleSession.HintLevels && !PuzzleEnded) OpenHintPanel(); // ③は 1 手ごとに文が変わる
+        }
+
+        void TickPuzzle()
+        {
+            if (ism == null || hintLayer == null) return;
+            bool waiting = !playing && pending == null && !engine.State.IsOver && !PuzzleEnded && ism.State != UiState.CpuTurn && ism.State != UiState.Busy;
+            if (waiting) uiSig = ism.State + "/" + ism.SelectedCard + "/" + actionsApplied;
+            TickCue(waiting);
+        }
+
+        void ShowPuzzleResult()
+        {
+            CloseHintPanel();
+            ClearCue();
+            var p = SettingsStore.Puzzle;
+            int opened = 0;
+            bool saved = true;
+            if (puzzle.Outcome == PuzzleOutcome.Cleared)
+            {
+                int next = puzzle.Scenario.Level + 1;
+                bool was = next > Puzzles.LevelCount || p.IsOpen(next);
+                p.Clear(puzzle.Scenario.Id, puzzle.HintLevel > 0);
+                if (!was && p.IsOpen(next)) opened = next;
+                saved = SettingsStore.SavePuzzle();
+                if (!engine.State.IsOver) SfxPlayer.Result(Human, Human); // 勝敗のつかない目標（制圧）
+            }
+            PuzzleResultPanel.Show(modal, puzzle, opened, saved);
+            puzzleResultShown = true;
+        }
+
+        // ------------------------------------------------------------ ヒントの枠
+
+        void CloseHintPanel()
+        {
+            if (hintPanel != null) Destroy(hintPanel.gameObject);
+            hintPanel = null;
+        }
+
+        /// <summary>
+        /// ヒントの枠を開く（開いていれば作り直す）。開いただけではヒントを使ったことにならず、段階の札を押して初めて文が出る。
+        /// 開いた段階の札は何度でも見られ、次の段階の札が「開く」になる。
+        /// </summary>
+        void OpenHintPanel()
+        {
+            CloseHintPanel();
+            if (PuzzleEnded) return;
+            var bg = UIFactory.Panel(stage, "PuzzleHintPanel", new Color(0.09f, 0.11f, 0.19f, 0.97f));
+            hintPanel = bg.rectTransform;
+            PlaceBox(hintPanel, PuzzleHintBox);
+            hintPanel.SetSiblingIndex(overlay.GetSiblingIndex()); // 選択パネルとお知らせの下に置く
+            UIFactory.AddOutline(bg, Palette.Accent, 2f);
+            for (int i = 1; i <= PuzzleSession.HintLevels; i++)
+            {
+                int level = i;
+                bool opened = level <= puzzle.HintLevel, canOpen = level == puzzle.HintLevel + 1;
+                var b = UIFactory.Button(hintPanel, "Tab" + level, HintNames[level - 1] + (opened ? "" : canOpen ? "を開く" : ""), 18,
+                    level == hintTab ? new Color(0.70f, 0.50f, 0.12f) : opened ? Palette.PanelLight : canOpen ? Palette.Button : Palette.ButtonDisabled, () =>
+                    {
+                        if (level > puzzle.HintLevel) puzzle.OpenHint();
+                        hintTab = level;
+                        OpenHintPanel();
+                    });
+                UIFactory.Place((RectTransform)b.transform, 10 + (level - 1) * 152, 10, 146, 44);
+                UIFactory.SetInteractable(b, opened || canOpen);
+            }
+            var close = UIFactory.Button(hintPanel, "Close", "×", 24, Palette.Danger, () => CloseHintPanel());
+            UIFactory.Place((RectTransform)close.transform, 474, 10, 46, 44);
+            string text = hintTab == 0 ? "①から順に開けます。\nヒントを開いてもクリアになりますが、「ヒントなしでクリア」の記録は付きません。" : puzzle.HintText(hintTab);
+            var body = UIFactory.Text(hintPanel, "Body", text, 22, Palette.Text, TextAnchor.UpperLeft);
+            UIFactory.Place(body.rectTransform, 18, 64, 494, 142);
+            body.resizeTextForBestFit = true; body.resizeTextMinSize = 16; body.resizeTextMaxSize = 22;
+        }
+
+        // ------------------------------------------------------------ AutoTest 用
+
+        public bool PuzzleWaiting { get { return puzzle != null && ism != null && !playing && pending == null && !PuzzleEnded && !engine.State.IsOver && ism.State != UiState.CpuTurn && ism.State != UiState.Busy; } }
+        public bool PuzzleResultShown { get { return puzzleResultShown; } }
+        public PuzzleOutcome PuzzleOutcomeNow { get { return puzzle != null ? puzzle.Outcome : PuzzleOutcome.Playing; } }
+        public string PuzzleId { get { return puzzle != null ? puzzle.Scenario.Id : null; } }
+        public int PuzzleHintLevel { get { return puzzle != null ? puzzle.HintLevel : 0; } }
+        /// <summary>ヒントの枠に出ている文（閉じていれば null）。</summary>
+        public string PuzzleHintText { get { return hintPanel != null ? hintPanel.Find("Body").GetComponent<Text>().text : null; } }
     }
 
     // MC-20261215-05: 盤面の同名スタックの組分け（UnitStacks）は dotnet テストのため Core（MiraesChronicle.Core.Presentation、BoardMirror.cs）へ移した。
