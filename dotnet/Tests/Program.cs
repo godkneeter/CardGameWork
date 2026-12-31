@@ -965,7 +965,8 @@ namespace MiraesChronicle.Tests
                 {
                     var c = DeckRules.Check(d.Cards);
                     Check(c.IsValid, d.Id);
-                    bool thin = d.Id == "mono_nature" || d.Id == "mono_light" || d.Id == "earth_dark" || d.Id == "nature_dark";
+                    bool thin = d.Id == "mono_nature" || d.Id == "mono_light" || d.Id == "earth_dark" || d.Id == "nature_dark"
+                        || d.Id == "composite_bridge"; // MC-20261231-01: 3色への作り直しで勢力警告（合否外）が出る
                     Eq(thin ? 1 : 0, c.Issues.Count(i => i.Code == DeckIssueCode.SynergyDisconnected), d.Id + " 勢力警告");
                     if (d.Id == "composite_bridge")
                         Eq(3, One(c, DeckIssueCode.ManyColors).Value, "3色の橋渡し"); // MC-20261231-01: 6属性から3色へ
